@@ -4,8 +4,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Badge } from "@/components/ui/badge";
-import { Megaphone, Bell, PartyPopper } from "lucide-react";
+import AppTag from "@/components/app/AppTag";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 
@@ -29,17 +28,18 @@ interface PostDetailDialogProps {
   onClose: () => void;
 }
 
-const categoryConfig: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  notice: { label: "공지", icon: Bell, color: "bg-primary text-primary-foreground" },
-  news: { label: "소식", icon: Megaphone, color: "bg-secondary text-secondary-foreground" },
-  event: { label: "이벤트", icon: PartyPopper, color: "bg-accent text-accent-foreground" },
+type CategoryTone = "gray" | "mint" | "purple";
+
+const categoryConfig: Record<string, { label: string; tone: CategoryTone }> = {
+  notice: { label: "공지", tone: "mint" },
+  news: { label: "소식", tone: "gray" },
+  event: { label: "이벤트", tone: "purple" },
 };
 
 const PostDetailDialog = ({ post, open, onClose }: PostDetailDialogProps) => {
   if (!post) return null;
 
   const config = categoryConfig[post.category] || categoryConfig.news;
-  const CategoryIcon = config.icon;
   const getImageUrls = (): string[] => {
     if (!post.image_url) return [];
     try {
@@ -54,49 +54,46 @@ const PostDetailDialog = ({ post, open, onClose }: PostDetailDialogProps) => {
 
   return (
     <Dialog open={open} onOpenChange={onClose}>
-      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto rounded-[20px] p-5">
         <DialogHeader>
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-10 h-10 rounded-full bg-secondary overflow-hidden shrink-0">
+          <div className="mb-3 flex items-center gap-3">
+            <div className="h-10 w-10 shrink-0 overflow-hidden rounded-full bg-app-mint">
               {post.academy.profile_image ? (
                 <img 
                   src={post.academy.profile_image} 
                   alt={post.academy.name}
-                  className="w-full h-full object-cover"
+                  className="h-full w-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-primary font-bold">
+                <div className="flex h-full w-full items-center justify-center text-body-md font-semibold text-app-gray-700">
                   {post.academy.name.charAt(0)}
                 </div>
               )}
             </div>
-            <div>
-              <p className="text-sm font-medium text-foreground">{post.academy.name}</p>
-              <p className="text-xs text-muted-foreground">
+            <div className="min-w-0 text-left">
+              <p className="truncate text-body-md font-semibold text-app-gray-900">{post.academy.name}</p>
+              <p className="text-body-sm text-app-gray-500">
                 {format(new Date(post.created_at), "yyyy년 M월 d일 HH:mm", { locale: ko })}
               </p>
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Badge className={`${config.color}`}>
-              <CategoryIcon className="w-3 h-3 mr-1" />
-              {config.label}
-            </Badge>
+            <AppTag tone={config.tone}>{config.label}</AppTag>
           </div>
-          <DialogTitle className="text-left text-lg">{post.title}</DialogTitle>
+          <DialogTitle className="text-left text-[18px] leading-[26px] tracking-[-0.4px] font-semibold text-app-gray-900">{post.title}</DialogTitle>
         </DialogHeader>
         
         {imageUrls.length > 0 && (
-          <div className="rounded-lg overflow-hidden my-4">
+          <div className="overflow-hidden rounded-lg">
             <img 
               src={imageUrls[0]} 
               alt={post.title}
-              className="w-full h-auto object-cover"
+              className="h-auto w-full object-cover"
             />
           </div>
         )}
         
-        <div className="text-sm text-muted-foreground whitespace-pre-wrap">
+        <div className="whitespace-pre-wrap text-body-md text-app-gray-800">
           {post.content || "내용이 없습니다."}
         </div>
       </DialogContent>

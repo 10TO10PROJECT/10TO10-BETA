@@ -5,7 +5,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
 import { useAcademyStaffForChat, AcademyStaffItem } from "@/hooks/useAcademyStaffForChat";
 import { cn } from "@/lib/utils";
 import { User } from "lucide-react";
@@ -32,24 +31,23 @@ function StaffCard({
     <button
       type="button"
       onClick={onSelect}
+      aria-pressed={isSelected}
       className={cn(
-        "w-full flex items-center gap-3 p-3 rounded-xl border-2 text-left transition-colors",
-        isSelected
-          ? "border-primary bg-primary/10"
-          : "border-border bg-card hover:border-muted-foreground/30"
+        "flex w-full items-center gap-3 rounded-xl border p-3 text-left",
+        isSelected ? "border-app-green2 bg-app-mint" : "border-app-gray-100 bg-white"
       )}
     >
-      <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden">
-        <User className="w-6 h-6 text-muted-foreground" />
+      <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-gray-100">
+        <User className="h-6 w-6 text-app-gray-400" />
       </div>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-foreground">{staff.name}</span>
-          <span className="text-xs px-2 py-0.5 rounded-full bg-muted text-muted-foreground">
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-title-md font-semibold text-app-gray-900">{staff.name}</span>
+          <span className="shrink-0 rounded bg-app-gray-50 px-1.5 py-0.5 text-caption-ss font-medium text-app-gray-800">
             {staff.roleLabel}
           </span>
         </div>
-        <p className="text-sm text-muted-foreground mt-0.5 truncate">
+        <p className="mt-1 line-clamp-2 text-body-sm text-app-gray-800">
           {staff.description}
         </p>
       </div>
@@ -83,44 +81,50 @@ const ChatStaffSelectModal = ({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-lg max-h-[85vh] flex flex-col">
-        <DialogHeader className="shrink-0">
-          <DialogTitle className="text-lg font-bold">채팅 상담</DialogTitle>
-          <p className="text-sm text-muted-foreground mt-1">
-            채팅 상담을 진행하고 싶은 상대를 선택해주세요.
-          </p>
+      <DialogContent className="flex max-h-[85vh] w-[calc(100%-2.5rem)] max-w-lg flex-col gap-0 overflow-hidden rounded-[20px] border-0 bg-white p-0 sm:rounded-[20px]">
+        <DialogHeader className="shrink-0 border-b border-app-gray-100 px-12 py-[17px] text-center sm:text-center">
+          <DialogTitle className="text-[16px] leading-[21px] font-medium tracking-[-0.2px] text-app-text">
+            채팅 상담
+          </DialogTitle>
         </DialogHeader>
 
-        <div className="flex-1 overflow-y-auto min-h-0 space-y-2 py-2">
-          {loading ? (
-            <div className="text-sm text-muted-foreground text-center py-8">
-              로딩 중...
-            </div>
-          ) : staff.length === 0 ? (
-            <div className="text-sm text-muted-foreground text-center py-8">
-              채팅 상담 가능한 담당자가 없습니다.
-            </div>
-          ) : (
-            staff.map((s) => (
-              <StaffCard
-                key={s.user_id}
-                staff={s}
-                isSelected={selectedUserId === s.user_id}
-                onSelect={() => setSelectedUserId(s.user_id)}
-              />
-            ))
-          )}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-6">
+          <h3 className="text-title-lg font-semibold text-app-gray-900">선생님과 상담하기</h3>
+          <p className="text-body-md text-app-gray-700">
+            상담하고 싶은 선생님을 선택해주세요.
+          </p>
+
+          <div className="mt-5 space-y-3">
+            {loading ? (
+              <div className="py-8 text-center text-body-md text-app-text-sub">
+                로딩 중...
+              </div>
+            ) : staff.length === 0 ? (
+              <div className="py-1 text-body-md text-app-text-sub">
+                채팅 상담 가능한 담당자가 없습니다.
+              </div>
+            ) : (
+              staff.map((s) => (
+                <StaffCard
+                  key={s.user_id}
+                  staff={s}
+                  isSelected={selectedUserId === s.user_id}
+                  onSelect={() => setSelectedUserId(s.user_id)}
+                />
+              ))
+            )}
+          </div>
         </div>
 
-        <div className="shrink-0 pt-2">
-          <Button
-            className="w-full"
-            size="lg"
+        <div className="shrink-0 border-t border-app-gray-100 bg-white px-5 pb-5 pt-3">
+          <button
+            type="button"
+            className="h-[52px] w-full rounded-lg bg-app-green2 text-title-md font-semibold text-white disabled:bg-app-gray-300"
             onClick={handleConfirm}
             disabled={!selectedUserId || selecting}
           >
-            {selecting ? "연결 중..." : "선택하기"}
-          </Button>
+            {selecting ? "연결 중..." : "상담 시작하기"}
+          </button>
         </div>
       </DialogContent>
     </Dialog>

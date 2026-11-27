@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import emptyClassImage from "@/assets/app/home/myclass-no.png";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,7 +15,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { BookOpen, Clock, Trash2, Users, Building2 } from "lucide-react";
+import { BookOpen, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface EnrolledClass {
@@ -131,102 +131,81 @@ const MyClassList = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-8">
-        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary" />
+      <div className="flex items-center justify-center py-24">
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-app-green2" />
       </div>
     );
   }
 
   if (enrollments.length === 0) {
     return (
-      <div className="space-y-4">
-        <Card className="shadow-card border-border">
-          <CardContent className="p-6 text-center">
-            <BookOpen className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground">등록된 강좌가 없습니다</p>
-            <Button
-              variant="outline"
-              size="sm"
-              className="mt-3"
-              onClick={() => navigate(`${prefix}/explore`)}
-            >
-              학원 둘러보기
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <EmptyState
+        image={emptyClassImage}
+        title="등록된 수업이 없어요"
+        message="학원에서 듣고 싶은 수업을 찾아보세요."
+        action={
+          <button
+            type="button"
+            onClick={() => navigate(`${prefix}/explore`)}
+            className="flex h-11 items-center rounded-lg border border-app-primary-dark/35 bg-app-mint px-10 text-title-md font-medium text-app-primary-dark"
+          >
+            학원 탐색하기
+          </button>
+        }
+      />
     );
   }
 
   return (
     <>
       <div className="space-y-3">
-        {enrollments.map((enrollment, index) => (
-          <Card
-            key={enrollment.id}
-            className="shadow-card border-border overflow-hidden"
-          >
-            <CardContent className="p-0">
-              <div className="flex">
+        {enrollments.map((enrollment, index) => {
+          const metaText = [
+            enrollment.class?.schedule,
+            enrollment.class?.target_grade,
+            enrollment.class?.academy?.name || "학원",
+          ].filter(Boolean).join(" · ");
+
+          return (
+            <div
+              key={enrollment.id}
+              className="flex min-h-[66px] items-center rounded-xl border border-app-gray-100 bg-white py-3 pl-4 pr-2"
+            >
+              <div
+                className="flex min-w-0 flex-1 cursor-pointer items-center"
+                onClick={() => enrollment.class?.academy?.id && navigate(`${prefix}/academy/${enrollment.class.academy.id}`)}
+              >
                 {/* Color indicator */}
-                <div className={`w-1.5 ${getClassColor(index)}`} />
-                
-                <div className="flex-1 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div 
-                      className="flex-1 cursor-pointer"
-                      onClick={() => enrollment.class?.academy?.id && navigate(`${prefix}/academy/${enrollment.class.academy.id}`)}
-                    >
-                      <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-medium text-foreground text-sm line-clamp-1">
-                          {enrollment.class?.name || "강좌"}
-                        </h4>
-                        <Badge className="bg-primary text-primary-foreground text-[10px] px-1.5 py-0">
-                          등록됨
-                        </Badge>
-                      </div>
-
-                      <div className="flex items-center gap-1 text-xs text-muted-foreground mb-2">
-                        <Building2 className="w-3 h-3" />
-                        <span>{enrollment.class?.academy?.name || "학원"}</span>
-                      </div>
-
-                      <div className="flex flex-wrap gap-2">
-                        {enrollment.class?.target_grade && (
-                          <Badge variant="outline" className="text-xs gap-1">
-                            <Users className="w-3 h-3" />
-                            {enrollment.class.target_grade}
-                          </Badge>
-                        )}
-                        {enrollment.class?.schedule && (
-                          <Badge variant="outline" className="text-xs gap-1">
-                            <Clock className="w-3 h-3" />
-                            {enrollment.class.schedule}
-                          </Badge>
-                        )}
-                      </div>
-
-                      </div>
-
-                    <button
-                      onClick={() =>
-                        setDeleteDialog({
-                          isOpen: true,
-                          id: enrollment.id,
-                          name: enrollment.class?.name || "강좌",
-                        })
-                      }
-                      className="p-1.5 hover:bg-destructive/10 rounded-full transition-colors"
-                      title="삭제"
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </button>
+                <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${getClassColor(index)}`}>
+                  <BookOpen className="h-5 w-5 text-white" />
+                </div>
+                <div className="ml-3.5 min-w-0 flex-1">
+                  <p className="truncate text-caption-md text-app-gray-500">{metaText}</p>
+                  <div className="flex items-center gap-1.5">
+                    <h4 className="truncate text-title-md font-medium text-app-gray-900">
+                      {enrollment.class?.name || "강좌"}
+                    </h4>
+                    <AppTag tone="mint" className="shrink-0">등록됨</AppTag>
                   </div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-        ))}
+
+              <button
+                onClick={() =>
+                  setDeleteDialog({
+                    isOpen: true,
+                    id: enrollment.id,
+                    name: enrollment.class?.name || "강좌",
+                  })
+                }
+                className="flex h-10 w-10 shrink-0 items-center justify-center text-app-gray-400"
+                title="삭제"
+              >
+                <Trash2 className="h-[18px] w-[18px]" />
+              </button>
+            </div>
+          );
+        })}
       </div>
 
       <AlertDialog
@@ -237,16 +216,16 @@ const MyClassList = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>강좌 삭제</AlertDialogTitle>
+            <AlertDialogTitle>수업을 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              "{deleteDialog.name}"을(를) MY CLASS에서 삭제하시겠습니까?
+              "{deleteDialog.name}"을(를) MY CLASS에서 삭제합니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteDialog.id && handleRemove(deleteDialog.id)}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-app-error-bg text-app-error"
             >
               삭제
             </AlertDialogAction>

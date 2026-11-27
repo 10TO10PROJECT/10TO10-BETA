@@ -3,10 +3,22 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcademyMembership } from "@/hooks/useAcademyMembership";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
+import EmptyState from "@/components/app/EmptyState";
+import {
+  ACADEMY_SECONDARY_BUTTON_CLASS,
+  AcademyStickyBar,
+} from "@/components/app/academy-profile/AcademyFormParts";
+import {
+  ACADEMY_TABS_LIST_CLASS,
+  ACADEMY_TABS_TRIGGER_CLASS,
+  AcademyCourseCard,
+  AcademyEmptyMessage,
+  AcademyInfoRow,
+  AcademyTeacherItem,
+  splitBioLines,
+} from "@/components/app/academy-profile/AcademyProfileParts";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Select,
@@ -15,23 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import {
-  Building2,
-  MapPin,
-  FileText,
-  Tags,
-  Users,
-  BookOpen,
-  Pencil,
-  GraduationCap,
-  Clock,
-  User,
-  Target,
-  Lock,
-  Image,
-} from "lucide-react";
+import { Lock } from "lucide-react";
 import { getTagLabel } from "@/lib/tagDictionary";
 import {
   CLASS_SUBJECT_OPTIONS,
@@ -42,6 +38,10 @@ import {
 } from "@/lib/classSubjects";
 import { cn } from "@/lib/utils";
 import type { Database } from "@/integrations/supabase/types";
+import locationIcon from "@/assets/app/common/location.png";
+
+const PAGE_TITLE = "학원 프로필 관리";
+const TAB_CONTENT_CLASS = "mt-0 flex-1 flex-col data-[state=active]:flex";
 
 type Academy = Database["public"]["Tables"]["academies"]["Row"];
 
@@ -200,17 +200,10 @@ const ProfileReadOnlyPage = () => {
 
   if (loading || membershipLoading) {
     return (
-      <div className="min-h-screen bg-app-shell pb-20">
-        <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-          <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-            <Logo size="sm" showText={false} />
-            <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-              관리자 모드
-            </span>
-          </div>
-        </header>
+      <div className="min-h-screen bg-app-shell pb-28">
+        <AppHeader title={PAGE_TITLE} divider={false} showLogo />
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-app-main" />
         </div>
         <AdminBottomNavigation />
       </div>
@@ -219,225 +212,160 @@ const ProfileReadOnlyPage = () => {
 
   if (!academy) {
     return (
-      <div className="min-h-screen bg-app-shell pb-20">
-        <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-          <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-            <Logo size="sm" showText={false} />
-            <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-              관리자 모드
-            </span>
-          </div>
-        </header>
-        <main className="max-w-lg mx-auto px-4 py-6">
-          <Card className="shadow-card border-border">
-            <CardContent className="p-8 text-center">
-              <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                <Users className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="font-semibold text-foreground mb-2">등록된 학원이 없습니다</h3>
-              <p className="text-sm text-muted-foreground">
-                학원을 등록하거나 참여 코드로 학원에 합류해주세요
-              </p>
-            </CardContent>
-          </Card>
+      <div className="min-h-screen bg-app-shell pb-28">
+        <AppHeader title={PAGE_TITLE} divider={false} showLogo />
+        <main className="mx-auto max-w-lg">
+          <EmptyState
+            title="등록된 학원이 없어요"
+            message="학원을 등록하거나 참여 코드로 학원에 합류해주세요"
+          />
         </main>
         <AdminBottomNavigation />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showText={false} />
-          <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-            관리자 모드
-          </span>
-        </div>
-      </header>
+  const bannerImage = (academy as any).banner_image as string | null | undefined;
+  const targetTags = ((academy as any).target_tags ?? []) as string[];
 
-      <main className="max-w-lg mx-auto px-4 py-6">
-        <Tabs defaultValue="profile" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="profile">프로필</TabsTrigger>
-            <TabsTrigger value="teachers">강사진</TabsTrigger>
-            <TabsTrigger value="classes">개설 강좌</TabsTrigger>
+  // 앱의 하단 버튼 자리. 편집 권한이 없으면 하단 탭 높이만큼 여백만 둔다.
+  const renderEditBar = (label: string) =>
+    hasEditPermission ? (
+      <AcademyStickyBar>
+        <Button variant="secondary" className={ACADEMY_SECONDARY_BUTTON_CLASS} onClick={handleEditClick}>
+          {label}
+        </Button>
+      </AcademyStickyBar>
+    ) : (
+      <div className="h-28 shrink-0" />
+    );
+
+  return (
+    <div className="flex min-h-screen flex-col bg-app-shell">
+      <AppHeader title={PAGE_TITLE} divider={false} showLogo />
+
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col">
+        {/* 9:4 배너 · 과목 · 학원명 · 태그 */}
+        <div className="aspect-[9/4] w-full bg-app-gray-100">
+          {bannerImage && (
+            <img src={bannerImage} alt="" className="h-full w-full object-cover" />
+          )}
+        </div>
+        <div className="px-5 py-3">
+          {academy.subject && (
+            <p className="mb-2 text-body-sm font-medium text-app-gray-600">{academy.subject}</p>
+          )}
+          <div className="flex items-center gap-3">
+            {academy.profile_image && (
+              <img
+                src={academy.profile_image}
+                alt={academy.name}
+                className="h-12 w-12 shrink-0 rounded-full border border-app-gray-100 object-cover"
+              />
+            )}
+            <h2 className="min-w-0 break-words text-title-lg font-semibold text-app-text">
+              {academy.name}
+            </h2>
+          </div>
+          {academy.tags && academy.tags.length > 0 && (
+            <div className="mt-1 flex flex-wrap gap-x-2 gap-y-1">
+              {academy.tags.map((tag, idx) => (
+                <span
+                  key={idx}
+                  className="rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <Tabs defaultValue="profile" className="flex flex-1 flex-col">
+          <TabsList className={ACADEMY_TABS_LIST_CLASS}>
+            <TabsTrigger value="profile" className={ACADEMY_TABS_TRIGGER_CLASS}>홈</TabsTrigger>
+            <TabsTrigger value="teachers" className={ACADEMY_TABS_TRIGGER_CLASS}>강사진</TabsTrigger>
+            <TabsTrigger value="classes" className={ACADEMY_TABS_TRIGGER_CLASS}>개설 강좌</TabsTrigger>
           </TabsList>
 
-          {/* Profile Tab */}
-          <TabsContent value="profile" className="space-y-4">
-            {/* Edit Button - only visible to those with permission */}
-            {hasEditPermission && (
-              <Button onClick={handleEditClick} className="w-full gap-2">
-                <Pencil className="w-4 h-4" />
-                편집하기
-              </Button>
-            )}
+          {/* 홈 탭 */}
+          <TabsContent value="profile" className={TAB_CONTENT_CLASS}>
+            <div className="flex-1 py-4">
+              {academy.address && (
+                <AcademyInfoRow icon={locationIcon}>
+                  <p className="break-words">{academy.address}</p>
+                </AcademyInfoRow>
+              )}
 
-            <Card className="shadow-card border-border">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Building2 className="w-5 h-5 text-primary" />
-                  학원 정보
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {/* Profile Image */}
-                {academy.profile_image && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground flex items-center gap-1 mb-2">
-                      <Image className="w-4 h-4" />
-                      대표 사진
-                    </label>
-                    <div className="flex justify-center">
-                      <Avatar className="w-24 h-24">
-                        <AvatarImage src={academy.profile_image} alt={academy.name} />
-                        <AvatarFallback>{academy.name.slice(0, 2)}</AvatarFallback>
-                      </Avatar>
-                    </div>
-                  </div>
-                )}
+              <div className="mt-4 h-3 w-full bg-app-gray-50" />
 
-                {/* Name */}
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">학원명</label>
-                  <p className="text-foreground mt-1">{academy.name}</p>
-                </div>
-
-                {/* Subject */}
-                <div>
-                  <label className="text-sm font-medium text-muted-foreground">과목</label>
-                  <p className="text-foreground mt-1">{academy.subject}</p>
-                </div>
-
-                {/* Address */}
-                {academy.address && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                      <MapPin className="w-4 h-4" />
-                      주소
-                    </label>
-                    <p className="text-foreground mt-1">{academy.address}</p>
-                  </div>
-                )}
-
-                {/* Description */}
+              <div className="space-y-8 pt-6">
                 {academy.description && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                      <FileText className="w-4 h-4" />
-                      소개
-                    </label>
-                    <p className="text-foreground mt-1 whitespace-pre-wrap">{academy.description}</p>
-                  </div>
+                  <section className="px-5">
+                    <h3 className="text-title-lg font-semibold text-app-text">학원 소개</h3>
+                    <p className="mt-2 whitespace-pre-wrap break-words text-body-md text-app-gray-700">
+                      {academy.description}
+                    </p>
+                  </section>
                 )}
 
-                {/* Tags */}
-                {academy.tags && academy.tags.length > 0 && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                      <Tags className="w-4 h-4" />
-                      태그
-                    </label>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {academy.tags.map((tag, idx) => (
-                        <Badge key={idx} variant="secondary">{tag}</Badge>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                {/* Target Tags */}
-                {(academy as any).target_tags && (academy as any).target_tags.length > 0 && (
-                  <div>
-                    <label className="text-sm font-medium text-muted-foreground flex items-center gap-1">
-                      <Tags className="w-4 h-4" />
+                {targetTags.length > 0 && (
+                  <section className="px-5">
+                    <h3 className="flex items-center text-title-lg font-semibold text-app-text">
                       타겟 태그
                       {(academy as any).is_profile_locked && (
-                        <Lock className="w-3 h-3 text-muted-foreground ml-1" />
+                        <Lock className="ml-1.5 h-4 w-4 text-app-gray-500" />
                       )}
-                    </label>
-                    <div className="flex flex-wrap gap-2 mt-2">
-                      {(academy as any).target_tags.map((tag: string, idx: number) => (
-                        <Badge key={idx} variant="outline">{getTagLabel(tag)}</Badge>
+                    </h3>
+                    <div className="mt-2 flex flex-wrap gap-x-2 gap-y-1">
+                      {targetTags.map((tag: string, idx: number) => (
+                        <span
+                          key={idx}
+                          className="rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800"
+                        >
+                          {getTagLabel(tag)}
+                        </span>
                       ))}
                     </div>
-                  </div>
+                  </section>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
+            {renderEditBar("정보 수정하기")}
           </TabsContent>
 
-          {/* Teachers Tab */}
-          <TabsContent value="teachers" className="space-y-4">
-            {/* Edit Button - only visible to those with permission */}
-            {hasEditPermission && (
-              <Button onClick={handleEditClick} className="w-full gap-2">
-                <Pencil className="w-4 h-4" />
-                편집하기
-              </Button>
+          {/* 강사진 탭 */}
+          <TabsContent value="teachers" className={TAB_CONTENT_CLASS}>
+            {teachers.length === 0 ? (
+              <AcademyEmptyMessage>등록된 강사가 없어요</AcademyEmptyMessage>
+            ) : (
+              <div className="flex-1 divide-y divide-app-gray-100">
+                {teachers.map((teacher) => (
+                  <AcademyTeacherItem
+                    key={teacher.id}
+                    imageUrl={teacher.image_url}
+                    name={teacher.name}
+                    caption={teacher.subject}
+                    bullets={splitBioLines(teacher.bio)}
+                  />
+                ))}
+              </div>
             )}
-
-            <Card className="shadow-card border-border">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <Users className="w-5 h-5 text-primary" />
-                  강사진
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {teachers.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-6">
-                    등록된 강사가 없습니다
-                  </p>
-                ) : (
-                  <div className="space-y-4">
-                    {teachers.map((teacher) => (
-                      <div key={teacher.id} className="flex items-start gap-4 p-4 bg-secondary/30 rounded-xl">
-                        <Avatar className="w-12 h-12">
-                          {teacher.image_url ? (
-                            <AvatarImage src={teacher.image_url} alt={teacher.name} />
-                          ) : null}
-                          <AvatarFallback>
-                            <User className="w-6 h-6" />
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="font-medium text-foreground">{teacher.name}</h4>
-                          {teacher.subject && (
-                            <p className="text-sm text-muted-foreground">{teacher.subject}</p>
-                          )}
-                          {teacher.bio && (
-                            <p className="mt-1 line-clamp-2 whitespace-pre-wrap break-words text-sm text-muted-foreground">
-                              {teacher.bio}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+            {renderEditBar("강사진 수정하기")}
           </TabsContent>
 
-          {/* Classes Tab */}
-          <TabsContent value="classes" className="space-y-4">
-            {/* Edit Button - only visible to those with permission */}
-            {hasEditPermission && (
-              <Button onClick={handleEditClick} className="w-full gap-2">
-                <Pencil className="w-4 h-4" />
-                편집하기
-              </Button>
-            )}
-
+          {/* 개설 강좌 탭 */}
+          <TabsContent value="classes" className={TAB_CONTENT_CLASS}>
             {classes.length > 0 && (
-              <div className="space-y-2">
-                <Label className="text-sm">과목별 보기</Label>
+              <div className="flex items-center justify-between px-5 pt-4">
+                <span className="text-[13px] font-semibold text-app-text">과목별 보기</span>
                 <Select value={classListSubjectFilter} onValueChange={setClassListSubjectFilter}>
-                  <SelectTrigger className={CLASS_SUBJECT_FILTER_TRIGGER_CLASS}>
+                  <SelectTrigger
+                    className={cn(
+                      CLASS_SUBJECT_FILTER_TRIGGER_CLASS,
+                      "h-9 w-36 rounded border-app-gray-100 text-body-md text-app-text"
+                    )}
+                  >
                     <SelectValue placeholder="전체" />
                   </SelectTrigger>
                   <SelectContent>
@@ -453,114 +381,65 @@ const ProfileReadOnlyPage = () => {
               </div>
             )}
 
-            <Card className="shadow-card border-border">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <BookOpen className="w-5 h-5 text-primary" />
-                  개설 강좌
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                {classes.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-6">
-                    등록된 강좌가 없습니다
-                  </p>
-                ) : filteredClasses.length === 0 ? (
-                  <p className="text-muted-foreground text-center py-6 text-sm">
-                    선택한 조건에 맞는 강좌가 없습니다
-                  </p>
-                ) : (
-                  <div className="space-y-4">
-                    {filteredClasses.map((cls) => {
-                      const teacher = teachers.find(t => t.id === cls.teacher_id);
-                      const isActive = cls.is_active !== false;
-                      return (
-                        <div
-                          key={cls.id}
-                          className={cn(
-                            "p-4 rounded-xl space-y-3",
-                            isActive ? "bg-secondary/30" : "bg-muted/50 text-muted-foreground opacity-90"
-                          )}
-                        >
-                          <div className="flex items-center justify-between">
-                            <h4
-                              className={cn(
-                                "font-medium",
-                                isActive ? "text-foreground" : "text-muted-foreground"
-                              )}
-                            >
-                              {cls.name}
-                            </h4>
-                            <div className="flex items-center gap-2">
-                              {cls.is_recruiting && (
-                                <Badge className="bg-green-100 text-green-700 text-xs">모집중</Badge>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                            {cls.subject && (
-                              <span className="flex items-center gap-1">
-                                <BookOpen className="w-3 h-3" />
-                                과목: {cls.subject}
-                              </span>
-                            )}
-                            {cls.target_grade && (
-                              <span className="flex items-center gap-1">
-                                <GraduationCap className="w-3 h-3" />
-                                {cls.target_grade}
-                              </span>
-                            )}
-                            {cls.fee && (
-                              <span>₩{cls.fee.toLocaleString()}</span>
-                            )}
-                          </div>
-
-                          {cls.schedule && (
-                            <div className="flex items-center gap-2 text-sm bg-primary/10 text-primary px-3 py-1.5 rounded-lg">
-                              <Clock className="w-4 h-4 flex-shrink-0" />
-                              <span className="font-medium">{cls.schedule}</span>
-                            </div>
-                          )}
-
+            {classes.length === 0 ? (
+              <AcademyEmptyMessage>등록된 강좌가 없어요</AcademyEmptyMessage>
+            ) : filteredClasses.length === 0 ? (
+              <AcademyEmptyMessage>선택한 조건에 맞는 강좌가 없어요</AcademyEmptyMessage>
+            ) : (
+              <div className="flex-1 space-y-4 p-5">
+                {filteredClasses.map((cls) => {
+                  const teacher = teachers.find(t => t.id === cls.teacher_id);
+                  const isActive = cls.is_active !== false;
+                  return (
+                    <AcademyCourseCard
+                      key={cls.id}
+                      status={cls.is_recruiting ? "모집중" : "마감"}
+                      tags={cls.subject ? [cls.subject] : []}
+                      title={cls.name}
+                      active={isActive}
+                      target={cls.target_grade}
+                      schedule={cls.schedule}
+                      price={cls.fee ? `${cls.fee.toLocaleString()}원` : null}
+                      extra={
+                        <>
                           {teacher && (
-                            <div className="flex items-center gap-2 text-sm text-foreground">
-                              <User className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                              <span>담당: <span className="font-medium">{teacher.name}</span></span>
-                            </div>
+                            <p className="mt-2 text-body-sm text-app-gray-700">
+                              담당 <span className="font-medium text-app-gray-900">{teacher.name}</span>
+                            </p>
                           )}
 
                           {cls.description && (
-                            <p className="text-sm text-muted-foreground line-clamp-2">
+                            <p className="mt-2 line-clamp-2 text-body-sm text-app-gray-600">
                               {cls.description}
                             </p>
                           )}
 
-                          {/* Curriculum Preview */}
+                          {/* 커리큘럼 미리보기 */}
                           {cls.curriculum && cls.curriculum.length > 0 && (
-                            <div className="mt-2 pt-2 border-t border-border">
-                              <p className="text-xs font-medium text-muted-foreground mb-1">커리큘럼</p>
-                              <div className="space-y-1">
+                            <div className="mt-3 rounded bg-app-gray-50 px-3 py-2.5">
+                              <p className="text-caption-md font-semibold text-app-gray-700">커리큘럼</p>
+                              <div className="mt-1 space-y-0.5">
                                 {cls.curriculum.slice(0, 3).map((step, idx) => (
-                                  <p key={idx} className="text-xs text-muted-foreground">
+                                  <p key={idx} className="text-body-sm text-app-gray-600">
                                     {idx + 1}. {step.title}
                                   </p>
                                 ))}
                                 {cls.curriculum.length > 3 && (
-                                  <p className="text-xs text-muted-foreground">
+                                  <p className="text-body-sm text-app-gray-500">
                                     ...외 {cls.curriculum.length - 3}개
                                   </p>
                                 )}
                               </div>
                             </div>
                           )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
+                        </>
+                      }
+                    />
+                  );
+                })}
+              </div>
+            )}
+            {renderEditBar("강좌 수정하기")}
           </TabsContent>
         </Tabs>
       </main>

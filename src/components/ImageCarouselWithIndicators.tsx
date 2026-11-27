@@ -50,7 +50,7 @@ const ImageCarouselWithIndicators = ({ imageUrls, title }: ImageCarouselWithIndi
             className="shrink-0 w-full snap-center"
             style={{ scrollSnapAlign: 'center' }}
           >
-            <div className="bg-gradient-to-br from-primary/20 via-accent/10 to-secondary/30 overflow-hidden">
+            <div className="overflow-hidden bg-app-gray-100">
               <img
                 src={url}
                 alt={`${title} - ${idx + 1}`}
@@ -67,18 +67,18 @@ const ImageCarouselWithIndicators = ({ imageUrls, title }: ImageCarouselWithIndi
           <button
             key={idx}
             onClick={() => scrollToIndex(idx)}
-            className={`w-2 h-2 rounded-full transition-all duration-200 ${
+            className={`h-1.5 rounded-full transition-all duration-200 ${
               idx === currentIndex 
-                ? "bg-primary w-4" 
-                : "bg-card/60 hover:bg-card/80"
+                ? "w-4 bg-white" 
+                : "w-1.5 bg-white/50"
             }`}
-            aria-label={`Go to image ${idx + 1}`}
+            aria-label={`${idx + 1}번째 이미지로 이동`}
           />
         ))}
       </div>
 
       {/* Image Counter */}
-      <div className="absolute top-4 right-4 bg-card/90 backdrop-blur-sm px-2 py-1 rounded-full text-xs font-medium text-foreground">
+      <div className="absolute right-4 top-4 rounded-full bg-black/50 px-2 py-0.5 text-body-sm font-medium text-white">
         {currentIndex + 1} / {imageUrls.length}
       </div>
     </div>

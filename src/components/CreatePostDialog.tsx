@@ -9,7 +9,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -17,7 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import MultiImageUpload from "@/components/MultiImageUpload";
+import ImageAttachStrip from "@/components/app/community/ImageAttachStrip";
 import { Megaphone, Calendar, PartyPopper, Loader2, Link2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -50,6 +49,11 @@ const postTypes = [
   { value: 'seminar', label: '설명회', icon: Calendar, description: '설명회 안내' },
   { value: 'event', label: '이벤트', icon: PartyPopper, description: '이벤트/프로모션' },
 ];
+
+const FIELD_LABEL_CLASS = "text-caption-lg font-medium text-app-text-sub";
+const FIELD_HELPER_CLASS = "text-body-sm text-app-gray-500";
+const FIELD_INPUT_CLASS =
+  "rounded border-app-gray-100 px-3 text-body-md text-app-text placeholder:text-app-gray-500";
 
 const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPost }: CreatePostDialogProps) => {
   const { toast } = useToast();
@@ -208,16 +212,18 @@ const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPos
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{isEditing ? "소식 수정" : "새 소식 작성"}</DialogTitle>
+      <DialogContent className="max-h-[90vh] max-w-md gap-0 overflow-y-auto rounded-[20px] p-5 sm:rounded-[20px]">
+        <DialogHeader className="flex h-9 justify-center space-y-0 text-center sm:text-center">
+          <DialogTitle className="text-title-md font-semibold text-app-gray-900">
+            {isEditing ? "게시글 수정" : "게시글 작성"}
+          </DialogTitle>
         </DialogHeader>
         
-        <div className="space-y-4 py-4">
+        <div className="space-y-5 pt-4">
           <div className="space-y-2">
-            <Label>유형 *</Label>
+            <p className={FIELD_LABEL_CLASS}>분류 *</p>
             <Select value={type} onValueChange={setType}>
-              <SelectTrigger>
+              <SelectTrigger className={`h-11 ${FIELD_INPUT_CLASS}`}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -226,9 +232,9 @@ const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPos
                   return (
                     <SelectItem key={postType.value} value={postType.value}>
                       <div className="flex items-center gap-2">
-                        <Icon className="w-4 h-4" />
+                        <Icon className="h-4 w-4 text-app-gray-600" />
                         <span>{postType.label}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className={FIELD_HELPER_CLASS}>
                           - {postType.description}
                         </span>
                       </div>
@@ -242,15 +248,15 @@ const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPos
           {/* Seminar Link - shown for seminar and event types */}
           {(type === 'seminar' || type === 'event') && seminars.length > 0 && (
             <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <Link2 className="w-4 h-4" />
+              <p className={`flex items-center gap-1.5 ${FIELD_LABEL_CLASS}`}>
+                <Link2 className="h-3.5 w-3.5" />
                 설명회 연결 (선택)
-              </Label>
+              </p>
               <Select 
                 value={selectedSeminarId || "none"} 
                 onValueChange={(val) => setSelectedSeminarId(val === "none" ? "" : val)}
               >
-                <SelectTrigger>
+                <SelectTrigger className={`h-11 ${FIELD_INPUT_CLASS}`}>
                   <SelectValue placeholder="연결할 설명회를 선택하세요" />
                 </SelectTrigger>
                 <SelectContent>
@@ -259,7 +265,7 @@ const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPos
                     <SelectItem key={seminar.id} value={seminar.id}>
                       <div className="flex flex-col">
                         <span className="font-medium">{seminar.title}</span>
-                        <span className="text-xs text-muted-foreground">
+                        <span className={FIELD_HELPER_CLASS}>
                           {formatSeminarDate(seminar.date)} · {seminar.status === 'recruiting' ? '모집중' : '마감'}
                         </span>
                       </div>
@@ -267,42 +273,47 @@ const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPos
                   ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">
+              <p className={FIELD_HELPER_CLASS}>
                 연결된 설명회는 소식 본문에 링크로 표시됩니다
               </p>
             </div>
           )}
 
           <div className="space-y-2">
-            <Label>제목 *</Label>
+            <div className="flex items-end justify-between">
+              <p className={FIELD_LABEL_CLASS}>제목 *</p>
+              <p className={FIELD_HELPER_CLASS}>{title.length}/100</p>
+            </div>
             <Input
               placeholder="소식 제목을 입력하세요"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={100}
+              className={`h-11 ${FIELD_INPUT_CLASS}`}
             />
-            <p className="text-xs text-muted-foreground text-right">
-              {title.length}/100
-            </p>
           </div>
 
           <div className="space-y-2">
-            <Label>내용</Label>
+            <div className="flex items-end justify-between">
+              <p className={FIELD_LABEL_CLASS}>내용</p>
+              <p className={FIELD_HELPER_CLASS}>{body.length}/2000</p>
+            </div>
             <Textarea
-              placeholder="소식 내용을 입력하세요"
+              placeholder={"재원생, 학부모에게 전할 소식을 작성해 보세요.\n(욕설은 자동 차단됩니다)"}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={4}
               maxLength={2000}
+              className={`h-60 resize-none py-3 leading-[21px] ${FIELD_INPUT_CLASS}`}
             />
-            <p className="text-xs text-muted-foreground text-right">
-              {body.length}/2000
-            </p>
           </div>
 
-          <div className="space-y-2">
-            <Label>이미지 (선택, 최대 5장)</Label>
-            <MultiImageUpload
+          <div>
+            <p className={`mb-2 ${FIELD_LABEL_CLASS}`}>
+              사진
+              <span className="text-body-sm font-normal text-app-gray-500">{"  |  "}최대 5장</span>
+            </p>
+            <ImageAttachStrip
               values={imageUrls}
               onChange={setImageUrls}
               folder="feed-posts"
@@ -311,12 +322,13 @@ const CreatePostDialog = ({ open, onOpenChange, academyId, onSuccess, editingPos
           </div>
 
           <Button 
-            className="w-full" 
+            size="lg"
+            className="h-14 w-full rounded-lg bg-app-main text-title-lg font-semibold hover:bg-app-main/90 disabled:bg-app-gray-100 disabled:text-app-gray-500"
             onClick={handleSubmit}
             disabled={loading || !title.trim()}
           >
-            {loading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-            {loading ? (isEditing ? "수정 중..." : "등록 중...") : (isEditing ? "소식 수정" : "소식 등록")}
+            {loading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {loading ? (isEditing ? "수정 중..." : "등록 중...") : (isEditing ? "수정하기" : "추가하기")}
           </Button>
         </div>
       </DialogContent>

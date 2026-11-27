@@ -19,7 +19,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useBusinessVerification } from "@/hooks/useBusinessVerification";
 import { useAcademyMembership } from "@/hooks/useAcademyMembership";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
 import ImageUpload from "@/components/ImageUpload";
 import NicknameSettingsDialog from "@/components/NicknameSettingsDialog";
 import TargetRegionSelector from "@/components/TargetRegionSelector";
@@ -30,11 +29,10 @@ import CurriculumEditor from "@/components/CurriculumEditor";
 import ClassScheduleInput from "@/components/ClassScheduleInput";
 import AddressSearch from "@/components/AddressSearch";
 import { loadNaverMapScript, geocodeAddress } from "@/utils/naverMap";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   Dialog,
@@ -72,24 +70,16 @@ import { useToast } from "@/hooks/use-toast";
 import { toast as sonnerToast } from "sonner";
 import {
   Building2,
-  Image,
-  FileText,
-  Tags,
-  X,
   Plus,
-  Save,
   Users,
-  BookOpen,
   Pencil,
   Trash2,
   MoreVertical,
   Copy,
-  GraduationCap,
   ShieldCheck,
   Clock,
   ShieldAlert,
   ChevronRight,
-  User,
   MapPin,
   Target,
   Lock,
@@ -99,6 +89,27 @@ import type { Database } from "@/integrations/supabase/types";
 import { logError } from "@/lib/errorLogger";
 import { academyProfileSchema, teacherSchema, classSchema, validateInput } from "@/lib/validation";
 import { SortableProfileRow } from "@/components/SortableProfileRow";
+import AppHeader from "@/components/app/AppHeader";
+import {
+  ACADEMY_FIELD_CLASS,
+  ACADEMY_SAVE_BUTTON_CLASS,
+  ACADEMY_SECONDARY_BUTTON_CLASS,
+  ACADEMY_SELECT_TRIGGER_CLASS,
+  ACADEMY_TEXTAREA_CLASS,
+  AcademyChip,
+  AcademyFormSection,
+  AcademySectionDivider,
+  AcademySectionTitle,
+  AcademyStaticChip,
+  AcademyStickyBar,
+} from "@/components/app/academy-profile/AcademyFormParts";
+import {
+  ACADEMY_TABS_LIST_CLASS,
+  ACADEMY_TABS_TRIGGER_CLASS,
+  AcademyCourseCard,
+  AcademyTeacherItem,
+  splitBioLines,
+} from "@/components/app/academy-profile/AcademyProfileParts";
 import { cn } from "@/lib/utils";
 import {
   CLASS_SUBJECT_OPTIONS,
@@ -109,6 +120,12 @@ import {
 } from "@/lib/classSubjects";
 
 type Academy = Database["public"]["Tables"]["academies"]["Row"];
+
+const TAB_CONTENT_CLASS = "mt-0 flex-1 flex-col data-[state=active]:flex";
+const DIALOG_CONTENT_CLASS =
+  "w-[calc(100vw-2rem)] max-h-[90vh] overflow-y-auto overflow-x-hidden rounded-2xl border-0 bg-white p-5 shadow-lg sm:rounded-2xl";
+const DIALOG_TITLE_CLASS = "text-center text-title-md font-medium text-app-text";
+const ICON_BUTTON_CLASS = "h-9 w-9 text-app-gray-600";
 
 interface Teacher {
   id: string;
@@ -174,80 +191,57 @@ function OpenedClassCourseCard({
 }: OpenedClassCourseCardProps) {
   const isActive = cls.is_active !== false;
   return (
-    <Card
-      className={cn(
-        "shadow-card transition-colors",
-        !isActive && "border-muted-foreground/25 bg-muted/35 opacity-[0.92]"
-      )}
-    >
-      <CardContent className="p-4">
-        <div className="mb-2 flex items-start justify-between gap-2">
-          <div className="flex min-w-0 flex-1 items-start gap-2">
-            {dragHandle}
-            <div className="min-w-0">
-              <h4
-                className={cn(
-                  "font-medium",
-                  isActive ? "text-foreground" : "text-muted-foreground"
-                )}
+    <AcademyCourseCard
+      status={cls.is_recruiting ? "모집중" : "마감"}
+      tags={[cls.subject || "과목 미지정", ...(Array.isArray(cls.tags) ? cls.tags : [])]}
+      title={cls.name}
+      active={isActive}
+      target={cls.target_grade || "대상 학년 미정"}
+      schedule={cls.schedule}
+      price={cls.fee ? `${cls.fee.toLocaleString()}원` : null}
+      actions={
+        <>
+          <Button
+            variant="ghost"
+            size="icon"
+            className={ICON_BUTTON_CLASS}
+            onClick={() => onEdit(cls)}
+            aria-label="강좌 편집"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className={ICON_BUTTON_CLASS} aria-label="강좌 더보기">
+                <MoreVertical className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              <DropdownMenuItem
+                onClick={() => onToggleActive(cls.id, !isActive)}
               >
-                {cls.name}
-              </h4>
-              <p className="text-xs text-muted-foreground">
-                {cls.subject ? `과목: ${cls.subject}` : "과목 미지정"}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {cls.target_grade || "대상 학년 미정"}
-              </p>
-            </div>
-          </div>
-          <div className="flex shrink-0 gap-1">
-            <Button variant="ghost" size="icon" onClick={() => onEdit(cls)} aria-label="강좌 편집">
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label="강좌 더보기">
-                  <MoreVertical className="h-4 w-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem
-                  onClick={() => onToggleActive(cls.id, !isActive)}
-                >
-                  {isActive ? "강좌 비활성화하기" : "강좌 활성화하기"}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => onCopy(cls)}>
-                  강좌 복사하기
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onClick={() => onRequestDelete(cls)}
-                >
-                  삭제하기
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
-        <div className="space-y-1 text-xs text-muted-foreground">
-          {cls.schedule && <p>📅 {cls.schedule}</p>}
-          {cls.fee && <p>💰 {cls.fee.toLocaleString()}원</p>}
-        </div>
-        {Array.isArray(cls.tags) && cls.tags.length > 0 && (
-          <div className="mt-2 flex flex-wrap gap-1">
-            {cls.tags.map((tag) => (
-              <Badge key={tag} variant="secondary" className="px-2 py-0.5 text-[10px]">
-                {tag}
-              </Badge>
-            ))}
-          </div>
-        )}
-        <div className="mt-3 flex items-center justify-between border-t border-border pt-3">
-          <span className="text-xs text-muted-foreground">모집 상태</span>
+                {isActive ? "강좌 비활성화하기" : "강좌 활성화하기"}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => onCopy(cls)}>
+                강좌 복사하기
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-app-error focus:text-app-error"
+                onClick={() => onRequestDelete(cls)}
+              >
+                삭제하기
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {dragHandle}
+        </>
+      }
+      footer={
+        <div className="mt-3 flex items-center justify-between border-t border-app-gray-100 pt-3">
+          <span className="text-body-sm text-app-gray-600">모집 상태</span>
           <div className="flex items-center gap-2">
             <span
-              className={`text-xs font-medium ${cls.is_recruiting ? "text-primary" : "text-muted-foreground"}`}
+              className={`text-body-sm font-medium ${cls.is_recruiting ? "text-app-primary-dark" : "text-app-gray-500"}`}
             >
               {cls.is_recruiting ? "모집중" : "마감"}
             </span>
@@ -257,8 +251,8 @@ function OpenedClassCourseCard({
             />
           </div>
         </div>
-      </CardContent>
-    </Card>
+      }
+    />
   );
 }
 
@@ -1081,7 +1075,7 @@ const ProfileManagementPage = () => {
   if (loading || verificationLoading || membershipLoading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-app-main" />
       </div>
     );
   }
@@ -1148,101 +1142,89 @@ const ProfileManagementPage = () => {
 
   if (!academy) {
     return (
-      <div className="min-h-screen bg-app-shell pb-20">
-        <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-          <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-            <Logo size="sm" showText={false} />
-            <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-              학원 계정 설정
-            </span>
-          </div>
-        </header>
-        <main className="max-w-lg mx-auto px-4 py-6 space-y-4">
+      <div className="min-h-screen bg-app-shell pb-28">
+        <AppHeader title="학원 계정 설정" showBack={false} showLogo />
+        <main className="max-w-lg mx-auto px-5 py-6 space-y-4">
           {/* Pending Membership Notice */}
           {pendingMembership && (
-            <Card className="shadow-card border-warning/30 bg-warning/5">
-              <CardContent className="p-4">
-                <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-warning/10 flex items-center justify-center flex-shrink-0">
-                    <Clock className="w-6 h-6 text-warning" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-medium text-foreground mb-1">승인 대기 중</h3>
-                    <p className="text-sm text-muted-foreground mb-2">
-                      <strong>{pendingMembership.name}</strong> 학원에 참여 요청을 보냈습니다.
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      학원 원장님이 승인하면 학원 관리 기능을 이용할 수 있습니다.
-                    </p>
-                  </div>
+            <div className="rounded-lg bg-app-yellow-bg p-4">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white">
+                  <Clock className="h-5 w-5 text-app-coral" />
                 </div>
-              </CardContent>
-            </Card>
+                <div className="flex-1">
+                  <h3 className="mb-1 text-title-md font-semibold text-app-text">승인 대기 중</h3>
+                  <p className="mb-2 text-body-md text-app-gray-700">
+                    <strong>{pendingMembership.name}</strong> 학원에 참여 요청을 보냈습니다.
+                  </p>
+                  <p className="text-body-sm text-app-gray-600">
+                    학원 원장님이 승인하면 학원 관리 기능을 이용할 수 있습니다.
+                  </p>
+                </div>
+              </div>
+            </div>
           )}
 
           {!pendingMembership && (
-            <div className="text-center mb-6">
-              <Building2 className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <h2 className="text-lg font-bold text-foreground mb-1">학원 계정을 설정해주세요</h2>
-              <p className="text-sm text-muted-foreground">
+            <div className="mb-6 pt-2">
+              <h2 className="mb-1 text-headline font-semibold text-app-text">학원 계정을 설정해주세요</h2>
+              <p className="text-body-md text-app-gray-600">
                 새 학원을 등록하거나, 기존 학원에 참여할 수 있습니다
               </p>
             </div>
           )}
 
           {/* Option 1: Register New Academy */}
-          <Card 
-            className={`shadow-card border-border cursor-pointer transition-colors ${
-              isVerified ? 'hover:border-primary/50' : 'opacity-90'
+          <div
+            className={`cursor-pointer rounded-lg border border-app-gray-100 bg-white transition-colors ${
+              isVerified ? 'hover:border-app-green2' : 'opacity-90'
             }`}
             onClick={handleRegisterNewAcademy}
           >
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                <Building2 className="w-6 h-6 text-primary" />
+            <div className="flex items-center gap-3 p-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-app-mint">
+                <Building2 className="h-5 w-5 text-app-primary-dark" />
               </div>
               <div className="flex-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="font-medium text-foreground">새 학원 등록하기</h4>
+                  <h4 className="text-title-md font-medium text-app-text">새 학원 등록하기</h4>
                   {!verificationLoading && !isVerified && (
-                    <Lock className="w-4 h-4 text-muted-foreground" />
+                    <Lock className="h-4 w-4 text-app-gray-500" />
                   )}
                 </div>
-                <p className="text-sm text-muted-foreground">
-                  {isVerified 
+                <p className="text-body-sm text-app-gray-600">
+                  {isVerified
                     ? "원장으로서 새 학원을 등록합니다"
                     : "사업자 인증 후 등록 가능합니다"
                   }
                 </p>
               </div>
-              <ChevronRight className="w-5 h-5 text-muted-foreground" />
-            </CardContent>
-          </Card>
+              <ChevronRight className="h-5 w-5 text-app-gray-500" />
+            </div>
+          </div>
 
           {/* Divider */}
           <div className="flex items-center gap-4 py-2">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-xs text-muted-foreground">또는</span>
-            <div className="flex-1 h-px bg-border" />
+            <div className="h-px flex-1 bg-app-gray-100" />
+            <span className="text-body-sm text-app-gray-500">또는</span>
+            <div className="h-px flex-1 bg-app-gray-100" />
           </div>
 
           {/* Option 2: Join Existing Academy */}
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
-                  <Users className="w-6 h-6 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <CardTitle className="text-base">기존 학원에 참여하기</CardTitle>
-                  <CardDescription className="text-xs">
-                    참여 코드로 학원 관리자가 됩니다
-                  </CardDescription>
-                </div>
+          <div className="rounded-lg border border-app-gray-100 bg-white p-4">
+            <div className="flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-app-mint">
+                <Users className="h-5 w-5 text-app-primary-dark" />
               </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <p className="text-sm text-muted-foreground">
+              <div className="flex-1">
+                <h4 className="text-title-md font-medium text-app-text">기존 학원에 참여하기</h4>
+                <p className="text-body-sm text-app-gray-600">
+                  참여 코드로 학원 관리자가 됩니다
+                </p>
+              </div>
+            </div>
+            <div className="mt-4 space-y-3">
+              <p className="text-body-md text-app-gray-700">
                 학원 원장님에게 받은 6자리 참여 코드를 입력하세요.
               </p>
               <div className="flex gap-2">
@@ -1251,58 +1233,59 @@ const ProfileManagementPage = () => {
                   value={joinCode}
                   onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
                   maxLength={6}
-                  className="uppercase text-center tracking-widest font-mono"
+                  className={cn(ACADEMY_FIELD_CLASS, "uppercase text-center tracking-widest font-mono")}
                 />
-                <Button 
+                <Button
                   onClick={handleJoinByCode}
                   disabled={joining || !joinCode.trim()}
+                  className="h-11 shrink-0 px-5"
                 >
                   {joining ? <Loader2 className="w-4 h-4 animate-spin" /> : "참여"}
                 </Button>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
 
           {/* Business Verification Link (if not verified) */}
           {!isVerified && !verificationLoading && (
-            <Card 
-              className="shadow-card border-warning/20 bg-warning/5 cursor-pointer hover:border-warning/50 transition-colors"
+            <div
+              className="cursor-pointer rounded-lg bg-app-yellow-bg transition-colors"
               onClick={() => navigate("/admin/verification")}
             >
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
-                  <ShieldCheck className="w-5 h-5 text-warning" />
+              <div className="flex items-center gap-3 p-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
+                  <ShieldCheck className="h-5 w-5 text-app-coral" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-medium text-foreground text-sm">사업자 인증하기</h4>
-                  <p className="text-xs text-muted-foreground">
+                  <h4 className="text-body-md font-medium text-app-text">사업자 인증하기</h4>
+                  <p className="text-body-sm text-app-gray-600">
                     새 학원을 등록하려면 사업자 인증이 필요합니다
                   </p>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              </CardContent>
-            </Card>
+                <ChevronRight className="h-5 w-5 text-app-gray-500" />
+              </div>
+            </div>
           )}
 
           {/* Verification Status (if pending) */}
           {isPending && (
-            <Card 
-              className="shadow-card border-warning/20 bg-warning/5 cursor-pointer"
+            <div
+              className="cursor-pointer rounded-lg bg-app-yellow-bg"
               onClick={() => navigate("/admin/verification")}
             >
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-warning/10 flex items-center justify-center">
-                  <Clock className="w-5 h-5 text-warning" />
+              <div className="flex items-center gap-3 p-4">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-white">
+                  <Clock className="h-5 w-5 text-app-coral" />
                 </div>
                 <div className="flex-1">
-                  <h4 className="font-medium text-foreground text-sm">사업자 인증 심사 중</h4>
-                  <p className="text-xs text-muted-foreground">
+                  <h4 className="text-body-md font-medium text-app-text">사업자 인증 심사 중</h4>
+                  <p className="text-body-sm text-app-gray-600">
                     영업일 1-2일 내 심사가 완료됩니다
                   </p>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
-              </CardContent>
-            </Card>
+                <ChevronRight className="h-5 w-5 text-app-gray-500" />
+              </div>
+            </div>
           )}
         </main>
         <AdminBottomNavigation />
@@ -1311,294 +1294,207 @@ const ProfileManagementPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showText={false} />
-          <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">프로필 관리</span>
-        </div>
-      </header>
+    <div className="flex min-h-screen flex-col bg-app-shell">
+      <AppHeader title="정보 수정하기" divider={false} showLogo />
 
-      <main className="max-w-lg mx-auto px-4 py-6">
-        <Tabs defaultValue="profile" className="w-full">
-          <TabsList className="w-full grid grid-cols-3 mb-6">
-            <TabsTrigger value="profile" className="gap-1 text-xs">
-              <Building2 className="w-3 h-3" />
+      <main className="mx-auto flex w-full max-w-lg flex-1 flex-col">
+        <Tabs defaultValue="profile" className="flex w-full flex-1 flex-col">
+          <TabsList className={ACADEMY_TABS_LIST_CLASS}>
+            <TabsTrigger value="profile" className={ACADEMY_TABS_TRIGGER_CLASS}>
               프로필
             </TabsTrigger>
-            <TabsTrigger value="teachers" className="gap-1 text-xs">
-              <Users className="w-3 h-3" />
+            <TabsTrigger value="teachers" className={ACADEMY_TABS_TRIGGER_CLASS}>
               강사진
             </TabsTrigger>
-            <TabsTrigger value="classes" className="gap-1 text-xs">
-              <BookOpen className="w-3 h-3" />
+            <TabsTrigger value="classes" className={ACADEMY_TABS_TRIGGER_CLASS}>
               개설 강좌
             </TabsTrigger>
           </TabsList>
 
           {/* Profile Tab */}
-          <TabsContent value="profile" className="space-y-4">
-
-            <Card className="shadow-card">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Image className="w-4 h-4 text-primary" />
-                  로고 이미지 (정사각형)
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  프로필 목록, 검색 결과에 표시됩니다
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ImageUpload
-                  value={profileImage}
-                  onChange={setProfileImage}
-                  folder="academies"
+          <TabsContent value="profile" className={TAB_CONTENT_CLASS}>
+            <div className="flex-1 px-5 pb-6 pt-5">
+              <section>
+                <AcademySectionTitle
+                  title="로고 이미지"
+                  hint="정사각형 | 프로필 목록, 검색 결과에 표시됩니다"
                 />
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Image className="w-4 h-4 text-primary" />
-                  배너 사진 (직사각형)
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  학원 상세 페이지 상단에 표시됩니다
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ImageUpload
-                  value={bannerImage}
-                  onChange={setBannerImage}
-                  folder="academies"
-                />
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-primary" />
-                  학원명
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Input value={name} onChange={(e) => setName(e.target.value)} />
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <MapPin className="w-4 h-4 text-primary" />
-                  학원 주소
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <AddressSearch 
-                  value={address} 
-                  onChange={setAddress} 
-                  placeholder="주소를 검색해주세요"
-                />
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <FileText className="w-4 h-4 text-primary" />
-                  학원 소개글
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Textarea
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={4}
-                />
-              </CardContent>
-            </Card>
-
-            <Card className="shadow-card">
-              <CardHeader className="pb-1">
-                <CardTitle className="text-sm font-medium flex items-center gap-2">
-                  <Tags className="w-4 h-4 text-primary" />
-                  특징 태그
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="flex flex-wrap gap-2 mb-2">
-                  {tags.map((tag) => (
-                    <Badge key={tag} variant="secondary" className="gap-1 pr-1">
-                      {tag}
-                      <button onClick={() => handleRemoveTag(tag)} className="ml-1 p-0.5">
-                        <X className="w-3 h-3" />
-                      </button>
-                    </Badge>
-                  ))}
+                <div className="mt-3">
+                  <ImageUpload
+                    value={profileImage}
+                    onChange={setProfileImage}
+                    folder="academies"
+                  />
                 </div>
-                <div className="flex gap-2">
+              </section>
+
+              <AcademySectionDivider />
+
+              <section>
+                <AcademySectionTitle
+                  title="배너 사진"
+                  hint="직사각형 | 학원 상세 페이지 상단에 표시됩니다"
+                />
+                <div className="mt-3">
+                  <ImageUpload
+                    value={bannerImage}
+                    onChange={setBannerImage}
+                    folder="academies"
+                  />
+                </div>
+              </section>
+
+              <AcademySectionDivider />
+
+              <section>
+                <AcademySectionTitle title="학원명" />
+                <div className="mt-3">
                   <Input
-                    placeholder="태그 입력"
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder="학원명을 입력해주세요"
+                    className={ACADEMY_FIELD_CLASS}
+                  />
+                </div>
+              </section>
+
+              <AcademySectionDivider />
+
+              <section>
+                <AcademySectionTitle title="주소" />
+                <div className="mt-3">
+                  <AddressSearch
+                    value={address}
+                    onChange={setAddress}
+                    placeholder="주소를 검색해주세요"
+                  />
+                </div>
+              </section>
+
+              <AcademySectionDivider />
+
+              <section>
+                <AcademySectionTitle title="학원 소개" />
+                <div className="mt-3">
+                  <Textarea
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    rows={4}
+                    placeholder="소개글을 적어주세요"
+                    className={ACADEMY_TEXTAREA_CLASS}
+                  />
+                </div>
+              </section>
+
+              <AcademySectionDivider />
+
+              <section>
+                <AcademySectionTitle title="학원 특징" hint="학원의 주요 수업과 특징을 입력해주세요" />
+                {tags.length > 0 && (
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {tags.map((tag) => (
+                      <AcademyStaticChip
+                        key={tag}
+                        onRemove={() => handleRemoveTag(tag)}
+                        removeLabel={`${tag} 삭제`}
+                      >
+                        {tag}
+                      </AcademyStaticChip>
+                    ))}
+                  </div>
+                )}
+                <div className="mt-3 flex gap-2">
+                  <Input
+                    placeholder="예) 원어민 수업"
                     value={newTag}
                     onChange={(e) => setNewTag(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleAddTag()}
+                    className={ACADEMY_FIELD_CLASS}
                   />
-                  <Button variant="outline" size="icon" onClick={handleAddTag}>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    className="h-11 w-11 shrink-0 rounded border-app-gray-100"
+                    onClick={handleAddTag}
+                    aria-label="특징 추가"
+                  >
                     <Plus className="w-4 h-4" />
                   </Button>
                 </div>
-              </CardContent>
-            </Card>
+              </section>
 
-            {/* Target Region Selector */}
-            {isProfileLocked ? (
-              <Card className="shadow-card border-warning/30 bg-warning/5">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-medium flex items-center gap-2 text-warning">
-                    <Lock className="w-4 h-4" />
-                    타겟 설정 잠금됨
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-xs text-muted-foreground mb-3">
+              <AcademySectionDivider />
+
+              {/* Target Region Selector */}
+              {isProfileLocked ? (
+                <section>
+                  <AcademySectionTitle
+                    title="타겟 설정 잠금됨"
+                    trailing={<Lock className="h-4 w-4 text-app-coral" />}
+                  />
+                  <p className="mt-3 rounded bg-app-yellow-bg px-3 py-2.5 text-body-sm text-app-gray-700">
                     슈퍼관리자에 의해 타겟 지역 및 타겟 태그 설정이 잠금되었습니다.
                     변경이 필요하시면 슈퍼관리자에게 문의해주세요.
                   </p>
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap gap-1">
+                  <div className="mt-3 space-y-2">
+                    <div className="flex flex-wrap gap-x-2 gap-y-1">
                       {targetRegions.map(region => (
-                        <Badge key={region} variant="secondary" className="text-xs">
-                          <MapPin className="w-3 h-3 mr-1" />
+                        <span
+                          key={region}
+                          className="inline-flex items-center rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800"
+                        >
+                          <MapPin className="mr-1 h-3 w-3 text-app-gray-500" />
                           {region}
-                        </Badge>
+                        </span>
                       ))}
                     </div>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-wrap gap-x-2 gap-y-1">
                       {targetTags.map(tag => (
-                        <Badge key={tag} variant="outline" className="text-xs">
-                          <Target className="w-3 h-3 mr-1" />
+                        <span
+                          key={tag}
+                          className="inline-flex items-center rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800"
+                        >
+                          <Target className="mr-1 h-3 w-3 text-app-gray-500" />
                           {tag}
-                        </Badge>
+                        </span>
                       ))}
                     </div>
                   </div>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                <TargetRegionSelector
-                  selectedRegions={targetRegions}
-                  onChange={setTargetRegions}
-                />
+                </section>
+              ) : (
+                <>
+                  <TargetRegionSelector
+                    selectedRegions={targetRegions}
+                    onChange={setTargetRegions}
+                  />
 
-                {/* Target Tags Editor for Recommendation */}
-                <AcademyTargetTagsEditor
-                  selectedTags={targetTags}
-                  onChange={setTargetTags}
-                />
-              </>
-            )}
+                  <AcademySectionDivider />
 
+                  {/* Target Tags Editor for Recommendation */}
+                  <AcademyTargetTagsEditor
+                    selectedTags={targetTags}
+                    onChange={setTargetTags}
+                  />
+                </>
+              )}
+            </div>
 
-            <Button className="w-full gap-2" onClick={handleSaveProfile} disabled={saving}>
-              <Save className="w-4 h-4" />
-              {saving ? "저장 중..." : "프로필 저장"}
-            </Button>
+            <AcademyStickyBar className="px-4">
+              <Button className={ACADEMY_SAVE_BUTTON_CLASS} onClick={handleSaveProfile} disabled={saving}>
+                {saving ? "저장 중..." : "저장"}
+              </Button>
+            </AcademyStickyBar>
           </TabsContent>
 
           {/* Teachers Tab */}
-          <TabsContent value="teachers" className="space-y-4">
-            <Dialog open={isTeacherDialogOpen} onOpenChange={setIsTeacherDialogOpen}>
-              <DialogTrigger asChild>
-                <Button className="w-full" onClick={() => openTeacherDialog()}>
-                  <Plus className="w-4 h-4 mr-2" />
-                  강사 추가
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-sm max-h-[90vh] overflow-y-auto">
-                <DialogHeader>
-                  <DialogTitle>{editingTeacher ? "강사 수정" : "강사 추가"}</DialogTitle>
-                </DialogHeader>
-                <div className="space-y-4 py-4">
-                  {/* Link to Academy Member */}
-                  <div className="space-y-2">
-                    <Label>관리자 연동</Label>
-                    <Select 
-                      value={teacherMemberId || "none"} 
-                      onValueChange={(value) => {
-                        const newValue = value === "none" ? "" : value;
-                        setTeacherMemberId(newValue);
-                        // Auto-fill name from member
-                        if (newValue) {
-                          const member = academyMembers.find(m => m.id === newValue);
-                          if (member?.profile?.user_name) {
-                            setTeacherName(member.profile.user_name);
-                          }
-                        }
-                      }}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="관리자 선택 (선택사항)" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="none">연동 안함</SelectItem>
-                        {academyMembers.map((member) => (
-                          <SelectItem key={member.id} value={member.id}>
-                            {getMemberDisplayName(member)}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <p className="text-xs text-muted-foreground">
-                      관리자와 연동하면 이름과 등급이 자동으로 표시됩니다
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label>이름 *</Label>
-                    <Input 
-                      value={teacherName} 
-                      onChange={(e) => setTeacherName(e.target.value)} 
-                      disabled={!!teacherMemberId}
-                      placeholder={teacherMemberId ? "관리자 이름이 자동 적용됩니다" : "강사 이름"}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>담당 과목</Label>
-                    <Input value={teacherSubject} onChange={(e) => setTeacherSubject(e.target.value)} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>약력</Label>
-                    <Textarea value={teacherBio} onChange={(e) => setTeacherBio(e.target.value)} rows={3} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>프로필 사진</Label>
-                    <ImageUpload
-                      value={teacherImage}
-                      onChange={setTeacherImage}
-                      folder="teachers"
-                    />
-                  </div>
-                  <Button className="w-full" onClick={handleSaveTeacher}>
-                    저장
-                  </Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-
+          <TabsContent value="teachers" className={TAB_CONTENT_CLASS}>
             {teachers.length === 0 ? (
-              <Card className="shadow-card">
-                <CardContent className="p-6 text-center">
-                  <Users className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-                  <p className="text-sm text-muted-foreground">등록된 강사가 없습니다</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    관리자 탭에서 등록된 멤버를 강사로 추가할 수 있습니다
-                  </p>
-                </CardContent>
-              </Card>
+              <div className="flex flex-1 flex-col items-center justify-center px-5 py-20 text-center">
+                <p className="text-title-md text-app-gray-600">등록된 강사가 없어요</p>
+                <p className="mt-2 text-body-sm text-app-gray-500">
+                  관리자 탭에서 등록된 멤버를 강사로 추가할 수 있습니다
+                </p>
+              </div>
             ) : (
               <DndContext
                 sensors={sensors}
@@ -1609,59 +1505,49 @@ const ProfileManagementPage = () => {
                   items={teachers.map((t) => t.id)}
                   strategy={verticalListSortingStrategy}
                 >
-                  <div className="space-y-3">
+                  <div className="flex-1">
                     {teachers.map((teacher) => {
                       const displayInfo = getTeacherDisplayInfo(teacher);
                       return (
-                        <SortableProfileRow key={teacher.id} id={teacher.id}>
+                        <SortableProfileRow
+                          key={teacher.id}
+                          id={teacher.id}
+                          className="relative border-b border-app-gray-100"
+                        >
                           {(dragHandle) => (
-                            <Card className="shadow-card">
-                              <CardContent className="p-4">
-                                <div className="flex items-center gap-2">
+                            <AcademyTeacherItem
+                              imageUrl={teacher.image_url}
+                              name={displayInfo.name}
+                              role={displayInfo.grade || null}
+                              caption={teacher.subject || "과목 미지정"}
+                              bullets={splitBioLines(teacher.bio)}
+                              trailing={
+                                <>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className={ICON_BUTTON_CLASS}
+                                    aria-label="강사 수정"
+                                    onClick={() => openTeacherDialog(teacher)}
+                                  >
+                                    <Pencil className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className={ICON_BUTTON_CLASS}
+                                    aria-label="강사 삭제"
+                                    onClick={() => {
+                                      const info = getTeacherDisplayInfo(teacher);
+                                      setPendingDelete({ kind: "teacher", id: teacher.id, name: info.name });
+                                    }}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
                                   {dragHandle}
-                                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
-                                      {teacher.image_url ? (
-                                        <img src={teacher.image_url} alt={displayInfo.name} className="h-full w-full object-cover" />
-                                      ) : (
-                                        <GraduationCap className="h-6 w-6 text-primary" />
-                                      )}
-                                    </div>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex items-center gap-2">
-                                        <h4 className="font-medium text-foreground">{displayInfo.name}</h4>
-                                        {displayInfo.grade && (
-                                          <Badge variant="secondary" className="text-xs">
-                                            {displayInfo.grade}
-                                          </Badge>
-                                        )}
-                                      </div>
-                                      <p className="text-xs text-muted-foreground">{teacher.subject || "과목 미지정"}</p>
-                                    </div>
-                                  </div>
-                                  <div className="flex shrink-0 gap-1">
-                                    <Button variant="ghost" size="icon" onClick={() => openTeacherDialog(teacher)}>
-                                      <Pencil className="h-4 w-4" />
-                                    </Button>
-                                    <Button
-                                      variant="ghost"
-                                      size="icon"
-                                      onClick={() => {
-                                        const info = getTeacherDisplayInfo(teacher);
-                                        setPendingDelete({ kind: "teacher", id: teacher.id, name: info.name });
-                                      }}
-                                    >
-                                      <Trash2 className="h-4 w-4 text-destructive" />
-                                    </Button>
-                                  </div>
-                                </div>
-                                {teacher.bio && (
-                                  <p className="mt-2 line-clamp-2 whitespace-pre-wrap break-words text-xs text-muted-foreground">
-                                    {teacher.bio}
-                                  </p>
-                                )}
-                              </CardContent>
-                            </Card>
+                                </>
+                              }
+                            />
                           )}
                         </SortableProfileRow>
                       );
@@ -1670,155 +1556,116 @@ const ProfileManagementPage = () => {
                 </SortableContext>
               </DndContext>
             )}
-          </TabsContent>
 
-          <TabsContent
-            value="classes"
-            className="bg-transparent border-0 focus-visible:ring-0 focus-visible:outline-none p-0"
-          >
-            <div className="space-y-4">
-              <Dialog open={isClassDialogOpen} onOpenChange={setIsClassDialogOpen}>
+            <AcademyStickyBar>
+              <Dialog open={isTeacherDialogOpen} onOpenChange={setIsTeacherDialogOpen}>
                 <DialogTrigger asChild>
-                  <Button className="w-full" onClick={() => openClassDialog()}>
-                    <Plus className="w-4 h-4 mr-2" />
-                    강좌 추가
+                  <Button
+                    variant="secondary"
+                    className={ACADEMY_SECONDARY_BUTTON_CLASS}
+                    onClick={() => openTeacherDialog()}
+                  >
+                    강사 추가하기
                   </Button>
                 </DialogTrigger>
-              <DialogContent className="w-[calc(100vw-2rem)] max-w-md max-h-[90vh] overflow-y-auto overflow-x-hidden bg-card border-0 shadow-lg">
+                <DialogContent className={cn(DIALOG_CONTENT_CLASS, "max-w-sm")}>
                   <DialogHeader>
-                    <DialogTitle>{editingClass ? "강좌 수정" : "강좌 추가"}</DialogTitle>
+                    <DialogTitle className={DIALOG_TITLE_CLASS}>
+                      {editingTeacher ? "강사 수정" : "강사 추가"}
+                    </DialogTitle>
                   </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="space-y-2">
-                      <Label>강좌명 *</Label>
-                      <Input value={className} onChange={(e) => setClassName(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>과목</Label>
+                  <div className="space-y-6 pt-2">
+                    {/* Link to Academy Member */}
+                    <AcademyFormSection title="관리자 연동" hint="선택">
                       <Select
-                        value={classSubject || "__none__"}
-                        onValueChange={(v) => setClassSubject(v === "__none__" ? "" : v)}
+                        value={teacherMemberId || "none"}
+                        onValueChange={(value) => {
+                          const newValue = value === "none" ? "" : value;
+                          setTeacherMemberId(newValue);
+                          // Auto-fill name from member
+                          if (newValue) {
+                            const member = academyMembers.find(m => m.id === newValue);
+                            if (member?.profile?.user_name) {
+                              setTeacherName(member.profile.user_name);
+                            }
+                          }
+                        }}
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="과목을 선택하세요" />
+                        <SelectTrigger className={ACADEMY_SELECT_TRIGGER_CLASS}>
+                          <SelectValue placeholder="관리자 선택 (선택사항)" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="__none__">선택 안 함</SelectItem>
-                          {CLASS_SUBJECT_OPTIONS.map((s) => (
-                            <SelectItem key={s} value={s}>
-                              {s}
+                          <SelectItem value="none">연동 안함</SelectItem>
+                          {academyMembers.map((member) => (
+                            <SelectItem key={member.id} value={member.id}>
+                              {getMemberDisplayName(member)}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>대상 학년</Label>
-                      <div className="flex flex-wrap gap-2">
-                        {gradeChipOptions.map((year) => (
-                          <Button
-                            key={year}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className={`rounded-full px-3 h-8 text-xs min-w-[44px] ${
-                              classYears.includes(year)
-                                ? "bg-primary text-primary-foreground border-primary"
-                                : "bg-background text-foreground"
-                            }`}
-                            onClick={() => toggleClassYear(year)}
-                          >
-                            {year}
-                          </Button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <ClassScheduleInput value={classSchedule} onChange={setClassSchedule} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>수강료 (원)</Label>
-                      <Input type="number" value={classFee} onChange={(e) => setClassFee(e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>담당 강사</Label>
-                      <Select value={classTeacherId} onValueChange={setClassTeacherId}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="선택" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {teachers.map((t) => (
-                            <SelectItem key={t.id} value={t.id}>
-                              {t.name}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label className="flex items-center gap-2">
-                        <Tags className="w-4 h-4 text-primary" />
-                        특징 태그
-                      </Label>
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        {classTags.map((tag) => (
-                          <Badge key={tag} variant="secondary" className="gap-1 pr-1">
-                            {tag}
-                            <button onClick={() => handleRemoveClassTag(tag)} className="ml-1 p-0.5">
-                              <X className="w-3 h-3" />
-                            </button>
-                          </Badge>
-                        ))}
-                      </div>
-                      <div className="flex gap-2">
-                        <Input
-                          placeholder="태그 입력"
-                          value={classNewTag}
-                          onChange={(e) => setClassNewTag(e.target.value)}
-                          onKeyDown={(e) => e.key === "Enter" && handleAddClassTag()}
-                        />
-                        <Button variant="outline" size="icon" onClick={handleAddClassTag}>
-                          <Plus className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>설명</Label>
-                      <Textarea value={classDescription} onChange={(e) => setClassDescription(e.target.value)} rows={3} />
-                    </div>
-                    
-                    {/* Curriculum Editor */}
-                    <div className="border-t pt-4">
-                      <CurriculumEditor
-                        curriculum={classCurriculum}
-                        onChange={setClassCurriculum}
+                      <p className="mt-1.5 text-body-sm text-app-gray-500">
+                        관리자와 연동하면 이름과 등급이 자동으로 표시됩니다
+                      </p>
+                    </AcademyFormSection>
+
+                    <AcademyFormSection title="이름 *">
+                      <Input
+                        value={teacherName}
+                        onChange={(e) => setTeacherName(e.target.value)}
+                        disabled={!!teacherMemberId}
+                        placeholder={teacherMemberId ? "관리자 이름이 자동 적용됩니다" : "강사 이름을 입력해주세요"}
+                        className={ACADEMY_FIELD_CLASS}
                       />
-                    </div>
-                    
-                    <Button className="w-full" onClick={handleSaveClass}>
-                      저장
+                    </AcademyFormSection>
+                    <AcademyFormSection title="담당 과목">
+                      <Input
+                        value={teacherSubject}
+                        onChange={(e) => setTeacherSubject(e.target.value)}
+                        placeholder="담당 과목을 입력해주세요"
+                        className={ACADEMY_FIELD_CLASS}
+                      />
+                    </AcademyFormSection>
+                    <AcademyFormSection title="이력">
+                      <Textarea
+                        value={teacherBio}
+                        onChange={(e) => setTeacherBio(e.target.value)}
+                        rows={4}
+                        placeholder={"한 줄에 하나씩 입력해주세요\n예) 서울대학교 국문과 졸업\n(전) 대단한학원 원장"}
+                        className={cn(ACADEMY_TEXTAREA_CLASS, "min-h-[104px]")}
+                      />
+                    </AcademyFormSection>
+                    <AcademyFormSection title="프로필 사진">
+                      <ImageUpload
+                        value={teacherImage}
+                        onChange={setTeacherImage}
+                        folder="teachers"
+                      />
+                    </AcademyFormSection>
+                    <Button className={ACADEMY_SAVE_BUTTON_CLASS} onClick={handleSaveTeacher}>
+                      {editingTeacher ? "수정하기" : "추가하기"}
                     </Button>
                   </div>
                 </DialogContent>
               </Dialog>
+            </AcademyStickyBar>
+          </TabsContent>
 
-              {classes.length === 0 ? (
-                <Card className="shadow-card">
-                  <CardContent className="p-6 text-center">
-                    <BookOpen className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">등록된 강좌가 없습니다</p>
-                  </CardContent>
-                </Card>
-              ) : (
-                <>
-                  <div className="space-y-2">
-                    <Label className="text-sm">과목별 보기</Label>
-                    <div className="flex flex-wrap items-center justify-between gap-3">
+          <TabsContent value="classes" className={TAB_CONTENT_CLASS}>
+            {classes.length === 0 ? (
+              <div className="flex flex-1 items-center justify-center px-5 py-20 text-center">
+                <p className="text-title-md text-app-gray-600">등록된 강좌가 없어요</p>
+              </div>
+            ) : (
+              <div className="flex flex-1 flex-col">
+                <div className="space-y-2 px-5 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <span className="text-[13px] font-semibold text-app-text">과목별 보기</span>
                       <Select value={classListSubjectFilter} onValueChange={setClassListSubjectFilter}>
                         <SelectTrigger
                           className={cn(
                             CLASS_SUBJECT_FILTER_TRIGGER_CLASS,
-                            "h-9 w-36 max-w-[42vw] shrink-0"
+                            "h-9 w-32 max-w-[42vw] shrink-0 rounded border-app-gray-100 text-body-md text-app-text"
                           )}
                         >
                           <SelectValue placeholder="전체" />
@@ -1833,86 +1680,229 @@ const ProfileManagementPage = () => {
                           ))}
                         </SelectContent>
                       </Select>
-                      <div className="flex items-center gap-2">
-                        <Label
-                          htmlFor="class-active-filter-only"
-                          className="text-sm font-normal whitespace-nowrap text-foreground"
-                        >
-                          활성화 강좌
-                        </Label>
-                        <Switch
-                          id="class-active-filter-only"
-                          checked={classActiveFilterOnly}
-                          onCheckedChange={setClassActiveFilterOnly}
-                        />
-                      </div>
                     </div>
-                    {(classListSubjectFilter !== CLASS_SUBJECT_FILTER_ALL || classActiveFilterOnly) && (
-                      <p className="text-xs text-muted-foreground">
-                        과목 필터를 사용하거나 「활성화 강좌」만 켜 두면 순서 변경(드래그)을 사용할 수 없습니다. 전체
-                        과목·비활성 강좌까지 표시하면 드래그로 순서를 바꿀 수 있습니다.
-                      </p>
-                    )}
-                  </div>
-                  {classesForListView.length === 0 ? (
-                    <Card className="shadow-card">
-                      <CardContent className="p-6 text-center">
-                        <p className="text-sm text-muted-foreground">
-                          선택한 조건에 맞는 강좌가 없습니다
-                        </p>
-                      </CardContent>
-                    </Card>
-                  ) : canReorderClasses ? (
-                    <DndContext
-                      sensors={sensors}
-                      collisionDetection={closestCenter}
-                      onDragEnd={handleClassDragEnd}
-                    >
-                      <SortableContext
-                        items={classes.map((c) => c.id)}
-                        strategy={verticalListSortingStrategy}
+                    <div className="flex items-center gap-2">
+                      <Label
+                        htmlFor="class-active-filter-only"
+                        className="whitespace-nowrap text-body-md font-normal text-app-gray-800"
                       >
-                        <div className="space-y-3">
-                          {classes.map((cls) => (
-                            <SortableProfileRow key={cls.id} id={cls.id}>
-                              {(dragHandle) => (
-                                <OpenedClassCourseCard
-                                  cls={cls}
-                                  dragHandle={dragHandle}
-                                  onEdit={openClassDialog}
-                                  onCopy={openClassDialogAsCopy}
-                                  onRequestDelete={(c) =>
-                                    setPendingDelete({ kind: "class", id: c.id, name: c.name })
-                                  }
-                                  onToggleActive={handleToggleClassActive}
-                                  onToggleRecruiting={handleToggleRecruiting}
-                                />
-                              )}
-                            </SortableProfileRow>
+                        활성화 강좌
+                      </Label>
+                      <Switch
+                        id="class-active-filter-only"
+                        checked={classActiveFilterOnly}
+                        onCheckedChange={setClassActiveFilterOnly}
+                      />
+                    </div>
+                  </div>
+                  {(classListSubjectFilter !== CLASS_SUBJECT_FILTER_ALL || classActiveFilterOnly) && (
+                    <p className="text-body-sm text-app-gray-500">
+                      과목 필터를 사용하거나 「활성화 강좌」만 켜 두면 순서 변경(드래그)을 사용할 수 없습니다. 전체
+                      과목·비활성 강좌까지 표시하면 드래그로 순서를 바꿀 수 있습니다.
+                    </p>
+                  )}
+                </div>
+                {classesForListView.length === 0 ? (
+                  <div className="flex flex-1 items-center justify-center px-5 py-20 text-center">
+                    <p className="text-title-md text-app-gray-600">
+                      선택한 조건에 맞는 강좌가 없어요
+                    </p>
+                  </div>
+                ) : canReorderClasses ? (
+                  <DndContext
+                    sensors={sensors}
+                    collisionDetection={closestCenter}
+                    onDragEnd={handleClassDragEnd}
+                  >
+                    <SortableContext
+                      items={classes.map((c) => c.id)}
+                      strategy={verticalListSortingStrategy}
+                    >
+                      <div className="space-y-4 p-5">
+                        {classes.map((cls) => (
+                          <SortableProfileRow key={cls.id} id={cls.id} className="relative">
+                            {(dragHandle) => (
+                              <OpenedClassCourseCard
+                                cls={cls}
+                                dragHandle={dragHandle}
+                                onEdit={openClassDialog}
+                                onCopy={openClassDialogAsCopy}
+                                onRequestDelete={(c) =>
+                                  setPendingDelete({ kind: "class", id: c.id, name: c.name })
+                                }
+                                onToggleActive={handleToggleClassActive}
+                                onToggleRecruiting={handleToggleRecruiting}
+                              />
+                            )}
+                          </SortableProfileRow>
+                        ))}
+                      </div>
+                    </SortableContext>
+                  </DndContext>
+                ) : (
+                  <div className="space-y-4 p-5">
+                    {classesForListView.map((cls) => (
+                      <OpenedClassCourseCard
+                        key={cls.id}
+                        cls={cls}
+                        onEdit={openClassDialog}
+                        onCopy={openClassDialogAsCopy}
+                        onRequestDelete={(c) =>
+                          setPendingDelete({ kind: "class", id: c.id, name: c.name })
+                        }
+                        onToggleActive={handleToggleClassActive}
+                        onToggleRecruiting={handleToggleRecruiting}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <AcademyStickyBar>
+              <Dialog open={isClassDialogOpen} onOpenChange={setIsClassDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button
+                    variant="secondary"
+                    className={ACADEMY_SECONDARY_BUTTON_CLASS}
+                    onClick={() => openClassDialog()}
+                  >
+                    강좌 추가하기
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className={cn(DIALOG_CONTENT_CLASS, "max-w-md")}>
+                  <DialogHeader>
+                    <DialogTitle className={DIALOG_TITLE_CLASS}>
+                      {editingClass ? "강좌 수정" : "강좌 추가"}
+                    </DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-6 pt-2">
+                    <AcademyFormSection title="강좌명 *">
+                      <Input
+                        value={className}
+                        onChange={(e) => setClassName(e.target.value)}
+                        placeholder="강좌명을 입력해주세요"
+                        className={ACADEMY_FIELD_CLASS}
+                      />
+                    </AcademyFormSection>
+                    <AcademyFormSection title="과목">
+                      <Select
+                        value={classSubject || "__none__"}
+                        onValueChange={(v) => setClassSubject(v === "__none__" ? "" : v)}
+                      >
+                        <SelectTrigger className={ACADEMY_SELECT_TRIGGER_CLASS}>
+                          <SelectValue placeholder="과목을 선택하세요" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__none__">선택 안 함</SelectItem>
+                          {CLASS_SUBJECT_OPTIONS.map((s) => (
+                            <SelectItem key={s} value={s}>
+                              {s}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </AcademyFormSection>
+                    <AcademyFormSection title="수강 대상">
+                      <div className="flex flex-wrap gap-2">
+                        {gradeChipOptions.map((year) => (
+                          <AcademyChip
+                            key={year}
+                            selected={classYears.includes(year)}
+                            onClick={() => toggleClassYear(year)}
+                          >
+                            {year}
+                          </AcademyChip>
+                        ))}
+                      </div>
+                    </AcademyFormSection>
+                    <div>
+                      <ClassScheduleInput value={classSchedule} onChange={setClassSchedule} />
+                    </div>
+                    <AcademyFormSection title="가격">
+                      <div className="flex items-center gap-2.5">
+                        <Input
+                          type="number"
+                          value={classFee}
+                          onChange={(e) => setClassFee(e.target.value)}
+                          placeholder="0"
+                          className={ACADEMY_FIELD_CLASS}
+                        />
+                        <span className="shrink-0 text-[13.5px] font-medium text-app-text-sub">원 / 월</span>
+                      </div>
+                    </AcademyFormSection>
+                    <AcademyFormSection title="담당 강사">
+                      <Select value={classTeacherId} onValueChange={setClassTeacherId}>
+                        <SelectTrigger className={ACADEMY_SELECT_TRIGGER_CLASS}>
+                          <SelectValue placeholder="선택" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {teachers.map((t) => (
+                            <SelectItem key={t.id} value={t.id}>
+                              {t.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </AcademyFormSection>
+                    <AcademyFormSection title="강좌 특징">
+                      {classTags.length > 0 && (
+                        <div className="mb-2.5 flex flex-wrap gap-2">
+                          {classTags.map((tag) => (
+                            <AcademyStaticChip
+                              key={tag}
+                              onRemove={() => handleRemoveClassTag(tag)}
+                              removeLabel={`${tag} 삭제`}
+                            >
+                              {tag}
+                            </AcademyStaticChip>
                           ))}
                         </div>
-                      </SortableContext>
-                    </DndContext>
-                  ) : (
-                    <div className="space-y-3">
-                      {classesForListView.map((cls) => (
-                        <OpenedClassCourseCard
-                          key={cls.id}
-                          cls={cls}
-                          onEdit={openClassDialog}
-                          onCopy={openClassDialogAsCopy}
-                          onRequestDelete={(c) =>
-                            setPendingDelete({ kind: "class", id: c.id, name: c.name })
-                          }
-                          onToggleActive={handleToggleClassActive}
-                          onToggleRecruiting={handleToggleRecruiting}
+                      )}
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="예) 특강"
+                          value={classNewTag}
+                          onChange={(e) => setClassNewTag(e.target.value)}
+                          onKeyDown={(e) => e.key === "Enter" && handleAddClassTag()}
+                          className={ACADEMY_FIELD_CLASS}
                         />
-                      ))}
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-11 w-11 shrink-0 rounded border-app-gray-100"
+                          onClick={handleAddClassTag}
+                          aria-label="특징 추가"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </AcademyFormSection>
+                    <AcademyFormSection title="설명">
+                      <Textarea
+                        value={classDescription}
+                        onChange={(e) => setClassDescription(e.target.value)}
+                        rows={3}
+                        placeholder="강좌 설명을 입력해주세요"
+                        className={cn(ACADEMY_TEXTAREA_CLASS, "min-h-[88px]")}
+                      />
+                    </AcademyFormSection>
+
+                    {/* Curriculum Editor */}
+                    <div>
+                      <CurriculumEditor
+                        curriculum={classCurriculum}
+                        onChange={setClassCurriculum}
+                      />
                     </div>
-                  )}
-                </>
-              )}
-            </div>
+
+                    <Button className={ACADEMY_SAVE_BUTTON_CLASS} onClick={handleSaveClass}>
+                      {editingClass ? "수정하기" : "추가하기"}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </AcademyStickyBar>
           </TabsContent>
 
         </Tabs>
@@ -1942,8 +1932,8 @@ const ProfileManagementPage = () => {
             <AlertDialogDescription>
               {pendingDelete && (
                 <>
-                  <span className="font-medium text-foreground">{pendingDelete.name}</span> 항목을 삭제하시겠습니까?
-                  삭제된 항목은 복구할 수 없습니다.
+                  <span className="font-medium text-app-text">{pendingDelete.name}</span> 항목을 삭제할까요?
+                  삭제한 {pendingDelete.kind === "teacher" ? "강사" : "강좌"} 정보는 되돌릴 수 없어요.
                 </>
               )}
             </AlertDialogDescription>
@@ -1956,7 +1946,7 @@ const ProfileManagementPage = () => {
                 handleConfirmDelete();
               }}
               disabled={deleteSubmitting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-app-error-bg text-app-error"
             >
               {deleteSubmitting ? "삭제 중..." : "삭제"}
             </AlertDialogAction>

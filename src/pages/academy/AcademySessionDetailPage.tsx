@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import QRCode from "react-qr-code";
-import { ArrowLeft, MoreHorizontal } from "lucide-react";
+import { BarChart3, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 
+import AppHeader from "@/components/app/AppHeader";
+import AcademyActionSheet from "@/components/app/academy-seminar/AcademyActionSheet";
+import {
+  AcademyBenefitCard,
+  AcademyFieldHint,
+  AcademyInfoLine,
+  AcademyLoading,
+  AcademySaveBar,
+  AcademyStatsBar,
+} from "@/components/app/academy-seminar/AcademyUi";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,14 +24,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { supabase } from "@/integrations/supabase/client";
 import {
   deleteAcademySession,
@@ -35,6 +37,10 @@ import {
   type SessionBenefitRow,
 } from "@/lib/academySession";
 import { logError } from "@/lib/errorLogger";
+import clockIcon from "@/assets/app/common/clock.png";
+import locationIcon from "@/assets/app/common/location.png";
+import editIcon from "@/assets/app/academy/seminar_edit.png";
+import deleteIcon from "@/assets/app/academy/seminar_delete.png";
 
 const AcademySessionDetailPage = () => {
   const { sessionId } = useParams<{ sessionId: string }>();
@@ -45,6 +51,8 @@ const AcademySessionDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  // 헤더 더보기 액션시트
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     if (!sessionId) {
@@ -115,7 +123,7 @@ const AcademySessionDetailPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <AcademyLoading />
       </div>
     );
   }
@@ -135,105 +143,103 @@ const AcademySessionDetailPage = () => {
         : [];
 
   return (
-    <div className="min-h-screen bg-app-shell pb-28">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/sessions")}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-semibold text-foreground truncate">{session.title}</h1>
-            <p className="text-xs text-muted-foreground truncate">{formatSessionDateTime(session.date)}</p>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <MoreHorizontal className="w-5 h-5" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => navigate(`/admin/sessions/${session.id}/edit`)}>
-                수정하기
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate(`/admin/sessions/${session.id}/report`)}>
-                리포트 보기
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-destructive focus:text-destructive"
-                onClick={() => setDeleteOpen(true)}
-              >
-                삭제하기
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <div className="min-h-screen bg-app-shell pb-40">
+      <AppHeader
+        title="체크인 코드"
+        onBack={() => navigate("/admin/sessions")}
+        trailing={
+          <button
+            type="button"
+            aria-label="더보기"
+            onClick={() => setMenuOpen(true)}
+            className="flex h-9 w-9 items-center justify-center text-app-gray-900"
+          >
+            <MoreHorizontal className="h-6 w-6" strokeWidth={1.75} />
+          </button>
+        }
+      />
+
+      <main className="max-w-lg mx-auto px-5 pt-6 pb-6">
+        <h2 className="text-[18px] font-bold leading-[26px] text-app-text">{session.title}</h2>
+        <div className="mt-2 space-y-1.5">
+          <AcademyInfoLine icon={clockIcon}>{formatSessionDateTime(session.date)}</AcademyInfoLine>
+          {location.name && <AcademyInfoLine icon={locationIcon}>{location.name}</AcademyInfoLine>}
         </div>
-      </header>
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        {location.name && (
-          <p className="text-sm text-muted-foreground">{location.name}</p>
-        )}
-
-        <div className="bg-white rounded-3xl p-6 shadow-soft flex flex-col items-center">
-          <QRCode value={checkInUrl} size={220} />
+        <div className="flex flex-col items-center py-10">
+          <QRCode value={checkInUrl} size={176} />
           {session.check_in_code && (
-            <p className="text-xs text-muted-foreground mt-4">세션 코드: {session.check_in_code}</p>
+            <p className="mt-3 text-[15px] font-semibold leading-[22px] text-app-text">
+              {session.check_in_code}
+            </p>
           )}
         </div>
 
-        <div className="grid grid-cols-3 gap-3 text-center">
-          <div className="bg-card border border-border rounded-2xl p-3">
-            <p className="text-xs text-muted-foreground">발급</p>
-            <p className="text-xl font-bold text-foreground">{session.issued_count ?? 0}</p>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-3">
-            <p className="text-xs text-muted-foreground">사용</p>
-            <p className="text-xl font-bold text-primary">{session.used_count ?? 0}</p>
-          </div>
-          <div className="bg-card border border-border rounded-2xl p-3">
-            <p className="text-xs text-muted-foreground">만료</p>
-            <p className="text-xl font-bold text-muted-foreground">{session.expired_count ?? 0}</p>
-          </div>
-        </div>
+        <AcademyStatsBar
+          items={[
+            { label: "발급", value: session.issued_count ?? 0 },
+            { label: "사용", value: session.used_count ?? 0, valueClassName: "text-app-green2" },
+            { label: "만료", value: session.expired_count ?? 0, valueClassName: "text-app-gray-500" },
+          ]}
+        />
 
-        <div className="bg-card border border-border rounded-2xl p-4 text-sm space-y-3">
-          <p className="font-medium text-foreground">
-            발급 혜택 {displayBenefits.length > 0 ? `${displayBenefits.length}개` : ""}
+        <div className="mt-7">
+          <p className="text-[16px] font-bold leading-[22px] text-app-text">
+            참석자 혜택 {displayBenefits.length > 0 ? `${displayBenefits.length}개` : ""}
           </p>
-          {displayBenefits.map((benefit, index) => (
-            <div
-              key={benefit.id}
-              className={index > 0 ? "pt-3 border-t border-border" : undefined}
-            >
-              <p className="font-medium text-foreground">{benefit.benefitLabel}</p>
-              <p className="text-primary font-bold mt-1">{benefit.discountValue}</p>
-            </div>
-          ))}
+          <div className="mt-3.5 space-y-3">
+            {displayBenefits.map((benefit) => (
+              <AcademyBenefitCard
+                key={benefit.id}
+                title={benefit.benefitLabel}
+                value={benefit.discountValue}
+              />
+            ))}
+          </div>
           {session.coupon_usage_condition && (
-            <p className="text-muted-foreground pt-2 border-t border-border">{session.coupon_usage_condition}</p>
+            <AcademyFieldHint className="mt-4">{session.coupon_usage_condition}</AcademyFieldHint>
           )}
         </div>
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border p-4 z-50">
-        <div className="max-w-lg mx-auto space-y-2">
-          <Button
-            className="w-full h-14 text-base font-semibold"
-            size="xl"
-            onClick={() => navigate(`/admin/sessions/${session.id}/redeem`)}
-          >
-            쿠폰 사용 처리
-          </Button>
+      <AcademySaveBar
+        onClick={() => navigate(`/admin/sessions/${session.id}/redeem`)}
+        footer={
           <button
             type="button"
-            className="w-full text-sm text-primary hover:underline"
+            className="mt-2 flex h-9 w-full items-center justify-center text-[13px] font-medium text-app-gray-600"
             onClick={() => navigate(`/admin/sessions/${session.id}/report`)}
           >
             리포트 보기
           </button>
-        </div>
-      </div>
+        }
+      >
+        쿠폰 사용 처리
+      </AcademySaveBar>
+
+      <AcademyActionSheet
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        title={session.title}
+        items={[
+          {
+            asset: editIcon,
+            label: "수정하기",
+            onSelect: () => navigate(`/admin/sessions/${session.id}/edit`),
+          },
+          {
+            icon: <BarChart3 />,
+            label: "리포트 보기",
+            onSelect: () => navigate(`/admin/sessions/${session.id}/report`),
+          },
+          {
+            asset: deleteIcon,
+            label: "삭제하기",
+            destructive: true,
+            onSelect: () => setDeleteOpen(true),
+          },
+        ]}
+      />
 
       <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <AlertDialogContent>
@@ -248,7 +254,7 @@ const AcademySessionDetailPage = () => {
             <AlertDialogAction
               onClick={handleDelete}
               disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="bg-app-error-bg text-app-error"
             >
               {deleting ? "삭제 중..." : "삭제하기"}
             </AlertDialogAction>

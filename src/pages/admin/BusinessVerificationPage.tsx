@@ -3,34 +3,33 @@ import { useNavigate } from "react-router-dom";
 import { useBusinessVerification } from "@/hooks/useBusinessVerification";
 import { supabase } from "@/integrations/supabase/client";
 import { logError } from "@/lib/errorLogger";
-import Logo from "@/components/Logo";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
+import {
+  AcademyFieldError,
+  AcademyLoading,
+  AccountNotice,
+  SIGNUP_FIELD_CLASS,
+  SignupFieldLabel,
+  SignupStepHeading,
+} from "@/components/app/academy-seminar/AcademyUi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { 
-  FileCheck, 
-  Upload, 
-  Clock, 
-  CheckCircle2, 
-  XCircle, 
-  ArrowLeft,
-  Building2,
-  FileText
-} from "lucide-react";
-import { 
-  formatBusinessNumber, 
-  validateBusinessNumber, 
-  handleBusinessNumberInput 
+import { CheckCircle2, Hourglass, XCircle } from "lucide-react";
+import {
+  formatBusinessNumber,
+  validateBusinessNumber,
+  handleBusinessNumberInput
 } from "@/lib/businessNumber";
+import { cn } from "@/lib/utils";
+import fileIcon from "@/assets/app/common/file.png";
+import imageIcon from "@/assets/app/common/image.png";
 
 const BusinessVerificationPage = () => {
   const navigate = useNavigate();
   const { verification, loading, isVerified, isPending, isRejected, submitVerification } = useBusinessVerification();
-  
+
   const [businessName, setBusinessName] = useState("");
   const [businessNumber, setBusinessNumber] = useState("");
   const [businessNumberError, setBusinessNumberError] = useState<string | null>(null);
@@ -63,7 +62,7 @@ const BusinessVerificationPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!businessName.trim()) {
       toast.error("상호명을 입력해주세요");
       return;
@@ -97,7 +96,7 @@ const BusinessVerificationPage = () => {
       // Upload document
       const fileExt = documentFile.name.split('.').pop();
       const fileName = `${session.user.id}/${Date.now()}.${fileExt}`;
-      
+
       const { error: uploadError } = await supabase.storage
         .from('verification-documents')
         .upload(fileName, documentFile);
@@ -132,228 +131,174 @@ const BusinessVerificationPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <AcademyLoading />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader title="사업자 인증" divider={false} showLogo />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        {/* Status Card */}
+      <main className="max-w-lg mx-auto px-6 pb-6">
+        {/* Status */}
         {verification && (
-          <Card className="shadow-card">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                {isPending && (
-                  <>
-                    <div className="w-12 h-12 rounded-full bg-warning/10 flex items-center justify-center">
-                      <Clock className="w-6 h-6 text-warning" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground">심사 대기 중</h3>
-                      <p className="text-sm text-muted-foreground">
-                        제출하신 서류를 검토 중입니다. 영업일 기준 1-2일 내 처리됩니다.
-                      </p>
-                    </div>
-                    <Badge variant="secondary" className="bg-warning/10 text-warning">
-                      대기중
-                    </Badge>
-                  </>
-                )}
-                {isVerified && (
-                  <>
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <CheckCircle2 className="w-6 h-6 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground">인증 완료</h3>
-                      <p className="text-sm text-muted-foreground">
-                        사업자 인증이 완료되었습니다. 이제 학원 프로필을 등록할 수 있습니다.
-                      </p>
-                    </div>
-                    <Badge className="bg-primary text-primary-foreground">
-                      승인됨
-                    </Badge>
-                  </>
-                )}
-                {isRejected && (
-                  <>
-                    <div className="w-12 h-12 rounded-full bg-destructive/10 flex items-center justify-center">
-                      <XCircle className="w-6 h-6 text-destructive" />
-                    </div>
-                    <div className="flex-1">
-                      <h3 className="font-semibold text-foreground">인증 거절</h3>
-                      <p className="text-sm text-muted-foreground">
-                        {verification.rejection_reason || "서류 검토 결과 인증이 거절되었습니다. 다시 제출해주세요."}
-                      </p>
-                    </div>
-                    <Badge variant="destructive">
-                      거절됨
-                    </Badge>
-                  </>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <div className="pt-12">
+            {isPending && (
+              <AccountNotice
+                icon={<Hourglass strokeWidth={1.75} />}
+                title="학원 승인을 기다리고 있어요"
+                message={"제출하신 서류를 검토 중입니다.\n영업일 기준 1-2일 내 처리됩니다."}
+              />
+            )}
+            {isVerified && (
+              <AccountNotice
+                icon={<CheckCircle2 strokeWidth={1.75} />}
+                title="인증 완료"
+                message={"사업자 인증이 완료되었습니다.\n이제 학원 프로필을 등록할 수 있습니다."}
+              >
+                {/* Action Buttons for Verified Users */}
+                <Button className="w-full" size="lg" onClick={() => navigate('/academy/setup')}>
+                  학원 프로필 등록하기
+                </Button>
+              </AccountNotice>
+            )}
+            {isRejected && (
+              <AccountNotice
+                icon={<XCircle strokeWidth={1.75} className="text-app-error" />}
+                title="인증 거절"
+                message={verification.rejection_reason || "서류 검토 결과 인증이 거절되었습니다. 다시 제출해주세요."}
+              />
+            )}
+          </div>
         )}
 
         {/* Verification Info */}
         {verification && (
-          <Card className="shadow-card">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-primary" />
-                제출 정보
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div>
-                <Label className="text-muted-foreground text-sm">상호명</Label>
-                <p className="font-medium">{verification.business_name}</p>
+          <div className="mt-8 rounded-lg bg-app-gray-50 px-4 py-4">
+            <p className="text-body-md font-semibold text-app-text">제출 정보</p>
+            <dl className="mt-3 space-y-2.5">
+              <div className="flex justify-between gap-4">
+                <dt className="shrink-0 text-body-sm text-app-gray-600">상호명</dt>
+                <dd className="text-right text-body-md font-medium text-app-text">{verification.business_name}</dd>
               </div>
-              <div>
-                <Label className="text-muted-foreground text-sm">사업자등록번호</Label>
-                <p className="font-medium">{verification.business_number}</p>
+              <div className="flex justify-between gap-4">
+                <dt className="shrink-0 text-body-sm text-app-gray-600">사업자등록번호</dt>
+                <dd className="text-right text-body-md font-medium text-app-text">{verification.business_number}</dd>
               </div>
-              <div>
-                <Label className="text-muted-foreground text-sm">제출일</Label>
-                <p className="font-medium">
+              <div className="flex justify-between gap-4">
+                <dt className="shrink-0 text-body-sm text-app-gray-600">제출일</dt>
+                <dd className="text-right text-body-md font-medium text-app-text">
                   {new Date(verification.created_at).toLocaleDateString('ko-KR')}
-                </p>
+                </dd>
               </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Action Buttons for Verified Users */}
-        {isVerified && (
-          <Button 
-            className="w-full" 
-            size="lg"
-            onClick={() => navigate('/academy/setup')}
-          >
-            <Building2 className="w-5 h-5 mr-2" />
-            학원 프로필 등록하기
-          </Button>
+            </dl>
+          </div>
         )}
 
         {/* Submission Form (only show if no verification or rejected) */}
         {(!verification || isRejected) && (
-          <Card className="shadow-card">
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <FileCheck className="w-5 h-5 text-primary" />
-                {isRejected ? "인증 재신청" : "사업자 인증 신청"}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="businessName">상호명 *</Label>
-                  <Input
-                    id="businessName"
-                    placeholder="예: 10to10 수학학원"
-                    value={businessName}
-                    onChange={(e) => setBusinessName(e.target.value)}
-                    maxLength={100}
-                  />
-                </div>
+          <div className={cn(isRejected ? "mt-10" : "pt-10")}>
+            <SignupStepHeading
+              title={isRejected ? "인증 재신청" : "사업자 인증 신청"}
+              description="첨부된 서류는 검토 후 승인됩니다"
+            />
+            <form onSubmit={handleSubmit} className="mt-8">
+              <div>
+                <SignupFieldLabel htmlFor="businessName">상호명</SignupFieldLabel>
+                <Input
+                  id="businessName"
+                  placeholder="예: 10to10 수학학원"
+                  value={businessName}
+                  onChange={(e) => setBusinessName(e.target.value)}
+                  maxLength={100}
+                  className={SIGNUP_FIELD_CLASS}
+                />
+              </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="businessNumber">사업자등록번호 *</Label>
-                  <Input
-                    id="businessNumber"
-                    placeholder="예: 123-45-67890"
-                    value={businessNumber}
-                    onChange={handleBusinessNumberChange}
-                    maxLength={12}
-                    className={businessNumberError ? "border-destructive" : ""}
-                  />
-                  {businessNumberError && (
-                    <p className="text-xs text-destructive">{businessNumberError}</p>
-                  )}
-                </div>
+              <div className="mt-5">
+                <SignupFieldLabel htmlFor="businessNumber">사업자등록번호</SignupFieldLabel>
+                <Input
+                  id="businessNumber"
+                  placeholder="예: 123-45-67890"
+                  value={businessNumber}
+                  onChange={handleBusinessNumberChange}
+                  maxLength={12}
+                  className={cn(SIGNUP_FIELD_CLASS, businessNumberError && "border-app-error")}
+                />
+                {businessNumberError && (
+                  <AcademyFieldError>{businessNumberError}</AcademyFieldError>
+                )}
+              </div>
 
-                <div className="space-y-2">
-                  <Label>사업자등록증 *</Label>
-                  <div className="border-2 border-dashed border-border rounded-lg p-6 text-center">
-                    <input
-                      type="file"
-                      accept=".pdf,.jpg,.jpeg,.png"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      id="document-upload"
-                    />
-                    <label 
-                      htmlFor="document-upload"
-                      className="cursor-pointer flex flex-col items-center gap-2"
-                    >
-                      {documentFile ? (
-                        <>
-                          <FileText className="w-10 h-10 text-primary" />
-                          <span className="text-sm font-medium text-foreground">
-                            {documentFile.name}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            클릭하여 다른 파일 선택
-                          </span>
-                        </>
-                      ) : (
-                        <>
-                          <Upload className="w-10 h-10 text-muted-foreground" />
-                          <span className="text-sm text-muted-foreground">
-                            PDF, JPG, PNG 파일 (최대 10MB)
-                          </span>
-                          <span className="text-xs text-primary font-medium">
-                            클릭하여 업로드
-                          </span>
-                        </>
-                      )}
-                    </label>
-                  </div>
-                </div>
-
-                <div className="bg-secondary/50 rounded-lg p-4">
-                  <h4 className="font-medium text-foreground text-sm mb-2">안내사항</h4>
-                  <ul className="text-xs text-muted-foreground space-y-1">
-                    <li>• 사업자등록증 사본을 업로드해주세요</li>
-                    <li>• 영업일 기준 1-2일 내 심사가 완료됩니다</li>
-                    <li>• 인증 완료 후 학원 프로필 등록이 가능합니다</li>
-                  </ul>
-                </div>
-
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  size="lg"
-                  disabled={uploading}
+              <div className="mt-5">
+                <SignupFieldLabel>사업자등록증</SignupFieldLabel>
+                <input
+                  type="file"
+                  accept=".pdf,.jpg,.jpeg,.png"
+                  onChange={handleFileChange}
+                  className="hidden"
+                  id="document-upload"
+                />
+                <label
+                  htmlFor="document-upload"
+                  className="flex cursor-pointer flex-col items-center rounded-xl border-[2.5px] border-dashed border-app-gray-200 bg-white p-6 text-center"
                 >
-                  {uploading ? (
+                  <span className="flex h-[45px] w-[45px] items-center justify-center rounded-full bg-app-green2/20">
+                    <img
+                      src={documentFile ? fileIcon : imageIcon}
+                      alt=""
+                      className="h-[22.5px] w-[22.5px] object-contain"
+                    />
+                  </span>
+                  {documentFile ? (
                     <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2" />
-                      제출 중...
+                      <span className="mt-2 max-w-full break-all text-title-md font-medium text-app-text">
+                        {documentFile.name}
+                      </span>
+                      <span className="mt-1 text-body-sm text-app-gray-600">
+                        클릭하여 다른 파일 선택
+                      </span>
                     </>
                   ) : (
                     <>
-                      <FileCheck className="w-5 h-5 mr-2" />
-                      인증 신청하기
+                      <span className="mt-2 text-title-md font-medium text-app-text">
+                        클릭하여 업로드
+                      </span>
+                      <span className="mt-1 text-body-sm text-app-gray-600">
+                        PDF, JPG, PNG 파일 (최대 10MB)
+                      </span>
                     </>
                   )}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
+                </label>
+              </div>
+
+              <div className="mt-5 rounded-lg bg-app-gray-50 p-4">
+                <h4 className="text-body-md font-semibold text-app-text">안내사항</h4>
+                <ul className="mt-2 space-y-1 text-body-sm text-app-gray-600">
+                  <li>• 사업자등록증 사본을 업로드해주세요</li>
+                  <li>• 영업일 기준 1-2일 내 심사가 완료됩니다</li>
+                  <li>• 인증 완료 후 학원 프로필 등록이 가능합니다</li>
+                </ul>
+              </div>
+
+              <Button
+                type="submit"
+                className="mt-8 w-full rounded-lg"
+                size="lg"
+                disabled={uploading}
+              >
+                {uploading ? (
+                  <>
+                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                    제출 중...
+                  </>
+                ) : (
+                  "인증 신청하기"
+                )}
+              </Button>
+            </form>
+          </div>
         )}
       </main>
 

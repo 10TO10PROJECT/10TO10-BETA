@@ -2,11 +2,16 @@ import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Mail, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { logError } from "@/lib/errorLogger";
 import type { AuthRole } from "@/lib/sendIdTokenToBackend";
+
+// 앱 SignupOptionTile: 선택 시 green2 테두리 · 연한 green2 배경
+const ROLE_TILE_CLASS =
+  "h-11 rounded-lg border border-app-gray-100 bg-white px-1 text-body-md text-app-gray-300 transition-colors";
+const ROLE_TILE_SELECTED_CLASS =
+  "h-11 rounded-lg border border-app-green2 bg-app-green2/[0.12] px-1 text-body-md text-app-green2 transition-colors";
 
 interface EmailSignupDialogProps {
   open: boolean;
@@ -19,12 +24,14 @@ const EmailSignupDialog = ({ open, onOpenChange, onSuccess, defaultRole = "paren
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [selectedRole, setSelectedRole] = useState<AuthRole>(defaultRole);
+  // 학생 가입은 아직 열지 않아, 기본값이 학생이면 학부모로 바꾼다.
+  const initialRole: AuthRole = defaultRole === "student" ? "parent" : defaultRole;
+  const [selectedRole, setSelectedRole] = useState<AuthRole>(initialRole);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (open) setSelectedRole(defaultRole);
-  }, [open, defaultRole]);
+    if (open) setSelectedRole(initialRole);
+  }, [open, initialRole]);
 
   const handleSignup = async () => {
     if (!email.trim() || !password.trim() || !confirmPassword.trim()) {
@@ -95,68 +102,67 @@ const EmailSignupDialog = ({ open, onOpenChange, onSuccess, defaultRole = "paren
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
-        <DialogHeader>
-          <DialogTitle className="text-center">회원가입</DialogTitle>
+      <DialogContent className="w-[calc(100%-4rem)] max-w-sm gap-0 rounded-[20px] border-0 p-5 sm:rounded-[20px]">
+        <DialogHeader className="text-left">
+          <DialogTitle className="text-[18px] font-semibold leading-[26px] tracking-normal text-app-text">
+            회원가입
+          </DialogTitle>
         </DialogHeader>
-        <div className="space-y-4 pt-2">
-          <div className="grid grid-cols-3 gap-2">
-            <Button
-              variant={selectedRole === "parent" ? "default" : "outline"}
-              className="h-12 text-sm px-2"
+        <div className="pt-4">
+          <p className="text-body-sm text-app-text">가입 유형</p>
+          <div className="mt-2 grid grid-cols-3 gap-2">
+            <button
+              type="button"
+              aria-pressed={selectedRole === "parent"}
+              className={selectedRole === "parent" ? ROLE_TILE_SELECTED_CLASS : ROLE_TILE_CLASS}
               onClick={() => setSelectedRole("parent")}
             >
               학부모
-            </Button>
-            <Button
-              variant={selectedRole === "student" ? "default" : "outline"}
-              className="h-12 text-sm px-2"
-              onClick={() => setSelectedRole("student")}
+            </button>
+            <button
+              type="button"
+              disabled
+              aria-disabled
+              title="학생 가입은 준비 중이에요"
+              className={`${ROLE_TILE_CLASS} cursor-not-allowed bg-app-gray-50 text-app-gray-400`}
             >
-              학생
-            </Button>
-            <Button
-              variant={selectedRole === "admin" ? "default" : "outline"}
-              className="h-12 text-sm px-2"
+              학생 (준비 중)
+            </button>
+            <button
+              type="button"
+              aria-pressed={selectedRole === "admin"}
+              className={selectedRole === "admin" ? ROLE_TILE_SELECTED_CLASS : ROLE_TILE_CLASS}
               onClick={() => setSelectedRole("admin")}
             >
               학원 관리자
-            </Button>
+            </button>
           </div>
-          <div className="relative">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              type="email"
-              placeholder="이메일"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="pl-12 h-14 text-lg"
-            />
-          </div>
-          <div className="relative">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              type="password"
-              placeholder="비밀번호"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pl-12 h-14 text-lg"
-            />
-          </div>
-          <div className="relative">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              type="password"
-              placeholder="비밀번호 재입력"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="pl-12 h-14 text-lg"
-            />
-          </div>
+          <Input
+            type="email"
+            placeholder="이메일"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="mt-5 h-12 px-3.5"
+          />
+          <Input
+            type="password"
+            placeholder="비밀번호"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="mt-2.5 h-12 px-3.5"
+          />
+          <Input
+            type="password"
+            placeholder="비밀번호 재입력"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            className="mt-2.5 h-12 px-3.5"
+          />
           <Button
             onClick={handleSignup}
             disabled={loading}
-            className="w-full h-14 text-base"
+            size="lg"
+            className="mt-6 w-full"
           >
             {loading ? "처리 중..." : "회원가입"}
           </Button>

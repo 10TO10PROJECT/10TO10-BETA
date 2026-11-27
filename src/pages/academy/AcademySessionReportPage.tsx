@@ -1,9 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import AppHeader from "@/components/app/AppHeader";
+import {
+  AcademyEmptyText,
+  AcademyLoading,
+  AcademySaveBar,
+  AcademySectionDivider,
+  AcademyStatsBar,
+  AcademyStatusBadge,
+} from "@/components/app/academy-seminar/AcademyUi";
 import {
   downloadSessionReportCsv,
   fetchSessionReport,
@@ -98,7 +106,7 @@ const AcademySessionReportPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <AcademyLoading />
       </div>
     );
   }
@@ -108,121 +116,80 @@ const AcademySessionReportPage = () => {
   const { summary } = report;
 
   return (
-    <div className="min-h-screen bg-app-shell pb-28">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/admin/sessions/${sessionId}`)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="font-semibold text-foreground">사후 리포트</h1>
-            <p className="text-xs text-muted-foreground truncate">
-              {report.seminar_title} · {formatSessionDateTime(report.seminar_date)}
-            </p>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-32">
+      <AppHeader title="사후 리포트" onBack={() => navigate(`/admin/sessions/${sessionId}`)} />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        <div className="bg-card border border-border rounded-2xl p-4 space-y-4 shadow-card">
-          <div className="grid grid-cols-3 gap-3 text-center">
-            <div>
-              <p className="text-xs text-muted-foreground">발급</p>
-              <p className="text-xl font-bold text-foreground">{summary.issued}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">사용</p>
-              <p className="text-xl font-bold text-primary">{summary.used}</p>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">만료</p>
-              <p className="text-xl font-bold text-muted-foreground">{summary.expired}</p>
-            </div>
-          </div>
-          <div className="flex items-center justify-between pt-2 border-t border-border">
-            <div>
-              <p className="text-xs text-muted-foreground">등록 전환률</p>
-              <p className="text-lg font-bold text-foreground">{summary.conversion_rate}%</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-muted-foreground">등록</p>
-              <p className="text-lg font-bold text-foreground">{summary.enrolled}명</p>
-            </div>
+      <main className="max-w-lg mx-auto">
+        <div className="p-5">
+          <h2 className="text-[18px] font-semibold leading-[26px] text-app-text">{report.seminar_title}</h2>
+          <p className="mt-0.5 text-[14px] leading-5 text-app-text">
+            {formatSessionDateTime(report.seminar_date)}
+          </p>
+
+          <div className="mt-4 space-y-2">
+            <AcademyStatsBar
+              items={[
+                { label: "발급", value: summary.issued },
+                { label: "사용", value: summary.used, valueClassName: "text-app-green2" },
+                { label: "만료", value: summary.expired, valueClassName: "text-app-gray-500" },
+              ]}
+            />
+            <AcademyStatsBar
+              items={[
+                { label: "등록 전환률", value: `${summary.conversion_rate}%` },
+                { label: "등록", value: `${summary.enrolled}명` },
+              ]}
+            />
           </div>
         </div>
 
-        <div className="space-y-3">
-          <p className="text-sm font-medium text-foreground">학부모 목록</p>
+        <AcademySectionDivider />
+
+        <div className="pt-5">
+          <p className="px-5 text-[16px] font-bold leading-[22px] text-app-text">학부모 목록</p>
 
           {report.rows.length === 0 ? (
-            <div className="bg-card border border-border rounded-2xl p-8 text-center">
-              <p className="text-sm text-muted-foreground">발급된 쿠폰이 없습니다.</p>
-            </div>
+            <AcademyEmptyText className="py-[60px] font-normal">발급된 쿠폰이 없습니다.</AcademyEmptyText>
           ) : (
-            report.rows.map((row) => (
-              <div
-                key={row.coupon_id}
-                className="bg-card border border-border rounded-2xl p-4 space-y-3"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="font-medium text-foreground">{row.parent_name_masked}</p>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      ***-{row.phone_suffix} · {formatReportDate(row.issued_at)} 발급
+            <div className="mt-1.5">
+              {report.rows.map((row) => (
+                <div key={row.coupon_id} className="flex items-center gap-2.5 px-5 py-3.5">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold leading-[22px] text-app-text">
+                      {row.parent_name_masked}
+                    </p>
+                    <p className="truncate text-[12px] leading-[18px] text-app-gray-500">
+                      ***-{row.phone_suffix} | {formatReportDate(row.issued_at)} 발급
                     </p>
                   </div>
-                  <div className="flex flex-col items-end gap-1 shrink-0">
-                    <span
-                      className={
-                        row.status === "used"
-                          ? "text-xs font-medium text-primary"
-                          : "text-xs text-muted-foreground"
-                      }
-                    >
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <AcademyStatusBadge size="md" tone={row.status === "used" ? "upcoming" : "closed"}>
                       {row.status === "used" ? "사용" : row.is_expired ? "만료" : "미사용"}
-                    </span>
-                    <span
-                      className={
-                        row.enrolled_at
-                          ? "text-xs font-medium text-foreground"
-                          : "text-xs text-muted-foreground"
-                      }
-                    >
-                      {row.enrolled_at ? "등록됨" : "미등록"}
-                    </span>
+                    </AcademyStatusBadge>
+                    {row.enrolled_at ? (
+                      <AcademyStatusBadge size="md" tone="ongoing">등록됨</AcademyStatusBadge>
+                    ) : (
+                      <button
+                        type="button"
+                        className="inline-flex h-[34px] items-center justify-center rounded border border-app-gray-300 bg-app-mint px-3 text-[12px] font-semibold text-app-gray-800 disabled:opacity-40"
+                        disabled={enrollingId === row.coupon_id}
+                        onClick={() => handleEnroll(row)}
+                      >
+                        {enrollingId === row.coupon_id ? "처리 중..." : "등록 처리"}
+                      </button>
+                    )}
                   </div>
                 </div>
-
-                {!row.enrolled_at && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full"
-                    disabled={enrollingId === row.coupon_id}
-                    onClick={() => handleEnroll(row)}
-                  >
-                    {enrollingId === row.coupon_id ? "처리 중..." : "등록 처리"}
-                  </Button>
-                )}
-              </div>
-            ))
+              ))}
+            </div>
           )}
         </div>
       </main>
 
-      <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border p-4 z-50">
-        <div className="max-w-lg mx-auto">
-          <Button
-            className="w-full h-14 text-base font-semibold gap-2"
-            size="xl"
-            disabled={!report.rows.length}
-            onClick={handleDownloadCsv}
-          >
-            <Download className="w-5 h-5" />
-            CSV 다운로드
-          </Button>
-        </div>
-      </div>
+      <AcademySaveBar disabled={!report.rows.length} onClick={handleDownloadCsv}>
+        <Download className="h-5 w-5" />
+        CSV 다운로드
+      </AcademySaveBar>
     </div>
   );
 };

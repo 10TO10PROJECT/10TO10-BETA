@@ -1,7 +1,7 @@
 import { useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Upload, X, Loader2, Image as ImageIcon } from "lucide-react";
+import { Upload, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface ImageUploadProps {
@@ -83,13 +83,14 @@ const ImageUpload = ({ value, onChange, folder = "general", className }: ImageUp
   return (
     <div className={className}>
       {value ? (
-        <div className="relative w-full h-40 rounded-xl overflow-hidden bg-muted">
+        <div className="relative h-40 w-full overflow-hidden rounded-lg bg-app-gray-100">
           <img src={value} alt="Preview" className="w-full h-full object-cover" />
           <Button
             type="button"
-            variant="destructive"
+            variant="ghost"
             size="icon"
-            className="absolute top-2 right-2 h-8 w-8"
+            aria-label="이미지 삭제"
+            className="absolute right-2 top-2 h-7 w-7 rounded-full bg-black/50 text-white hover:bg-black/60"
             onClick={handleRemove}
           >
             <X className="w-4 h-4" />
@@ -97,10 +98,10 @@ const ImageUpload = ({ value, onChange, folder = "general", className }: ImageUp
         </div>
       ) : (
         <div
-          className={`relative w-full h-40 rounded-xl border-2 border-dashed transition-colors cursor-pointer flex flex-col items-center justify-center gap-2 ${
+          className={`relative flex h-40 w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-[10px] border-[1.5px] border-dashed transition-colors ${
             dragActive
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-primary/50 bg-muted/30"
+              ? "border-app-green2 bg-app-mint"
+              : "border-app-gray-200 bg-white hover:border-app-green2"
           }`}
           onDragEnter={handleDrag}
           onDragLeave={handleDrag}
@@ -110,18 +111,16 @@ const ImageUpload = ({ value, onChange, folder = "general", className }: ImageUp
         >
           {uploading ? (
             <>
-              <Loader2 className="w-8 h-8 text-primary animate-spin" />
-              <span className="text-sm text-muted-foreground">업로드 중...</span>
+              <Loader2 className="h-7 w-7 animate-spin text-app-primary-dark" />
+              <span className="text-body-md text-app-text-sub">업로드 중...</span>
             </>
           ) : (
             <>
-              <div className="p-3 rounded-full bg-primary/10">
-                <Upload className="w-6 h-6 text-primary" />
-              </div>
-              <span className="text-sm text-muted-foreground">
+              <Upload className="h-6 w-6 text-app-primary-dark" />
+              <span className="text-body-md font-medium text-app-primary-dark">
                 클릭하거나 이미지를 드래그하세요
               </span>
-              <span className="text-xs text-muted-foreground">
+              <span className="text-body-sm text-app-gray-500">
                 최대 5MB (JPG, PNG, GIF)
               </span>
             </>

@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Calendar, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { parseScheduleMultiple, CLASS_COLORS } from "@/hooks/useClassEnrollments";
+import { parseScheduleMultiple } from "@/hooks/useClassEnrollments";
 
 interface TodayClass {
   id: string;
@@ -35,16 +34,22 @@ const getScheduleStatus = (
   return "completed";
 };
 
+// 앱 홈 _scheduleStatusStyle 과 같은 문구·색
 const getStatusLabel = (status: ScheduleStatus): { text: string; className: string } => {
   switch (status) {
     case "upcoming":
-      return { text: "예정", className: "bg-primary/20 text-primary" };
+      return { text: "예정", className: "bg-app-blue" };
     case "inProgress":
-      return { text: "진행중", className: "bg-green-500 text-white" };
+      return { text: "진행 중", className: "bg-app-green" };
     case "completed":
-      return { text: "완료", className: "bg-muted text-muted-foreground" };
+      return { text: "종료", className: "bg-app-gray-400" };
   }
 };
+
+const formatTime = (hour: number, minute: number) =>
+  `${hour.toString().padStart(2, "0")}:${minute.toString().padStart(2, "0")}`;
+
+const SECTION_TITLE_CLASS = "px-5 pb-3 pt-8 text-title-lg font-semibold text-app-gray-900";
 
 const getDuration = (
   startHour: number,
@@ -144,91 +149,77 @@ const TodayScheduleSection = () => {
 
   if (loading) {
     return (
-      <div className="bg-card rounded-xl p-4 border border-border">
-        <div className="flex items-center gap-2 mb-4">
-          <Calendar className="w-5 h-5 text-primary" />
-          <h3 className="text-lg font-semibold">오늘의 일정</h3>
+      <section className="pb-2">
+        <h3 className={SECTION_TITLE_CLASS}>오늘의 일정</h3>
+        <div className="px-5">
+          <div className="h-[82px] animate-pulse rounded-xl bg-app-gray-50" />
         </div>
-        <div className="space-y-3">
-          <div className="h-20 bg-muted animate-pulse rounded-lg" />
-        </div>
-      </div>
+      </section>
     );
   }
 
   return (
-    <div className="bg-card rounded-xl p-4 border border-border">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Calendar className="w-5 h-5 text-primary" />
-          <h3 className="text-lg font-semibold">오늘의 일정</h3>
-        </div>
-        
-      </div>
+    <section className="pb-2">
+      <h3 className={SECTION_TITLE_CLASS}>오늘의 일정</h3>
 
-      {todayClasses.length === 0 ? (
-        <div className="text-center py-6 text-muted-foreground">
-          <Clock className="w-10 h-10 mx-auto mb-2 opacity-50" />
-          <p className="text-sm">오늘 예정된 수업이 없습니다</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {todayClasses.map((classItem) => {
-            const status = getScheduleStatus(
-              classItem.startHour,
-              classItem.startMinute,
-              classItem.endHour,
-              classItem.endMinute
-            );
-            const statusInfo = getStatusLabel(status);
-            const duration = getDuration(
-              classItem.startHour,
-              classItem.startMinute,
-              classItem.endHour,
-              classItem.endMinute
-            );
-            const colorClass = CLASS_COLORS[classItem.colorIndex % CLASS_COLORS.length];
+      <div className="px-5">
+        {todayClasses.length === 0 ? (
+          <div className="flex h-[82px] w-full items-center justify-center rounded-xl border border-app-gray-100 bg-white">
+            <p className="text-body-md text-app-gray-400">오늘 수업이 없어요</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {todayClasses.map((classItem) => {
+              const status = getScheduleStatus(
+                classItem.startHour,
+                classItem.startMinute,
+                classItem.endHour,
+                classItem.endMinute
+              );
+              const statusInfo = getStatusLabel(status);
+              const duration = getDuration(
+                classItem.startHour,
+                classItem.startMinute,
+                classItem.endHour,
+                classItem.endMinute
+              );
 
-            return (
-              <div
-                key={classItem.id}
-                className="flex items-start gap-3 p-3 bg-muted/30 rounded-lg border border-border"
-              >
-                {/* Color indicator */}
-                <div className={`w-1 h-full min-h-[60px] rounded-full ${colorClass.bg}`} />
-                
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs text-muted-foreground mb-1">
-                    {classItem.academyName}
-                  </p>
-                  <p className="font-medium text-foreground flex items-center gap-1">
-                    <span className={`w-2 h-2 rounded-full ${status === 'inProgress' ? 'bg-green-500' : 'bg-transparent'}`} />
-                    {classItem.className}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <Clock className="w-3 h-3 text-muted-foreground" />
-                    <span className="text-sm text-muted-foreground">
-                      {classItem.startHour.toString().padStart(2, '0')}:
-                      {classItem.startMinute.toString().padStart(2, '0')} - 
-                      {classItem.endHour.toString().padStart(2, '0')}:
-                      {classItem.endMinute.toString().padStart(2, '0')}
+              return (
+                <div
+                  key={classItem.id}
+                  className="flex h-[82px] items-center rounded-xl border border-app-gray-100 bg-white px-4"
+                >
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-mint text-title-md font-semibold text-app-gray-700">
+                    {classItem.academyName ? classItem.academyName.charAt(0) : "?"}
+                  </div>
+
+                  <div className="ml-4 min-w-0 flex-1">
+                    <p className="truncate text-body-sm text-app-gray-500">
+                      {formatTime(classItem.startHour, classItem.startMinute)} -{" "}
+                      {formatTime(classItem.endHour, classItem.endMinute)}
+                      {classItem.academyName && ` · ${classItem.academyName}`}
+                    </p>
+                    <p className="truncate text-title-md font-medium text-app-text">
+                      {classItem.className}
+                    </p>
+                  </div>
+
+                  {/* 상태 알약 + 수업 길이(WEB 전용) */}
+                  <div className="ml-3 flex shrink-0 flex-col items-end gap-0.5">
+                    <span
+                      className={`inline-flex h-[26px] items-center rounded-full px-3 text-body-sm font-medium text-white ${statusInfo.className}`}
+                    >
+                      {statusInfo.text}
                     </span>
+                    <span className="text-caption-ss font-medium text-app-gray-500">{duration}</span>
                   </div>
                 </div>
-
-                {/* Status badge and duration */}
-                <div className="flex flex-col items-end gap-1 shrink-0">
-                  <span className={`px-2 py-0.5 rounded text-xs font-medium ${statusInfo.className}`}>
-                    {statusInfo.text}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{duration}</span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </section>
   );
 };
 

@@ -3,10 +3,10 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { RegionProvider } from "@/contexts/RegionContext";
 import SplashScreen from "./components/SplashScreen";
-import RoleSelection from "./pages/RoleSelection";
+import LoginLandingPage from "./pages/LoginLandingPage";
 import AuthPage from "./pages/AuthPage";
 import HomePage from "./pages/HomePage";
 import ExplorePage from "./pages/ExplorePage";
@@ -77,6 +77,7 @@ import AcademySessionDetailPage from "./pages/academy/AcademySessionDetailPage";
 import AcademySessionRedeemPage from "./pages/academy/AcademySessionRedeemPage";
 import AcademySessionReportPage from "./pages/academy/AcademySessionReportPage";
 import ProtectedAdminRoute from "./components/ProtectedAdminRoute";
+import RequireAuth from "./components/RequireAuth";
 import ProtectedSuperAdminRoute from "./components/ProtectedSuperAdminRoute";
 import NotFound from "./pages/NotFound";
 import ReleaseNoticeGate from "./components/ReleaseNoticeGate";
@@ -124,79 +125,87 @@ const App = () => {
           <BrowserRouter>
             <ReleaseNoticeGate>
             <Routes>
-              <Route path="/" element={<RoleSelection />} />
-              <Route path="/role-selection" element={<RoleSelection />} />
+              <Route path="/" element={<LoginLandingPage />} />
+              {/* 예전 유형 선택(둘러보기) 주소는 첫 화면으로 보낸다. */}
+              <Route path="/role-selection" element={<Navigate to="/" replace />} />
               <Route path="/auth" element={<AuthPage />} />
               
-              {/* Parent Routes (/p prefix) */}
-              <Route path="/p/home" element={<HomePage />} />
-              <Route path="/p/explore" element={<ExplorePage />} />
-              <Route path="/p/community" element={<CommunityPage />} />
-              <Route path="/p/community/post/:postId" element={<PostDetailPage />} />
-              <Route path="/p/my" element={<MyPage />} />
-              <Route path="/p/my/profile" element={<MyProfilePage />} />
-              <Route path="/p/my/blocked-users" element={<BlockedUsersPage />} />
-              <Route path="/p/my/classes" element={<MyClassesPage />} />
-              <Route path="/p/my/bookmarks" element={<MyBookmarksPage />} />
-              <Route path="/p/my/reservations" element={<MyReservationsPage />} />
-              <Route path="/p/child-connection" element={<ChildConnectionPage />} />
-              <Route path="/p/settings" element={<SettingsPage />} />
-              <Route path="/p/customer-service" element={<CustomerServicePage />} />
-              <Route path="/p/chats" element={<ChatListPage />} />
-              <Route path="/p/chats/folders" element={<FolderManagementPage />} />
-              <Route path="/p/chats/folders/create" element={<CreateFolderPage />} />
-              <Route path="/p/chats/folders/create/select" element={<ChatRoomSelectPage />} />
-              <Route path="/p/chats/:id" element={<ChatRoomPage />} />
-              <Route path="/p/seminar/:id" element={<SeminarDetailPage />} />
-              <Route path="/p/academy/:id" element={<AcademyDetailPage />} />
-              <Route path="/p/learning-style-test" element={<LearningStyleTest />} />
-              <Route path="/p/learning-style-result" element={<LearningStyleResult />} />
-              <Route path="/p/preference-test" element={<PreferenceTest />} />
-              <Route path="/p/preference-result" element={<PreferenceResult />} />
-              <Route path="/p/agent" element={<AgentPage />} />
-              <Route path="/p/timetable" element={<TimetablePage />} />
-              <Route path="/p/events" element={<EventsPage />} />
-              <Route path="/p/announcements" element={<AnnouncementsPage />} />
+              {/* QR 체크인: 현장에서 휴대폰 인증으로 바로 로그인·가입하는 흐름이라 로그인 강제에서 제외 */}
               <Route path="/p/check-in" element={<ParentQrScannerPage />} />
               <Route path="/p/check-in/:sessionId/verify" element={<ParentCheckInVerifyPage />} />
               <Route path="/p/check-in/:sessionId/complete" element={<ParentCheckInCompletePage />} />
-              <Route path="/p/coupons" element={<ParentCouponsPage />} />
-              <Route path="/p/coupons/:couponId" element={<ParentCouponDetailPage />} />
-              <Route path="/p/coupons/:couponId/use" element={<ParentCouponUseCodePage />} />
-              <Route path="/p/coupons/:couponId/complete" element={<ParentCouponUsedPage />} />
-              
-              {/* Student Routes (/s prefix) */}
-              <Route path="/s/home" element={<StudentHomePage />} />
-              <Route path="/s/explore" element={<ExplorePage />} />
-              <Route path="/s/community" element={<CommunityPage />} />
-              <Route path="/s/community/post/:postId" element={<PostDetailPage />} />
-              <Route path="/s/my" element={<StudentMyPage />} />
-              <Route path="/s/my/profile" element={<MyProfilePage />} />
-              <Route path="/s/my/blocked-users" element={<BlockedUsersPage />} />
-              <Route path="/s/my/classes" element={<MyClassesPage />} />
-              <Route path="/s/my/bookmarks" element={<MyBookmarksPage />} />
-              <Route path="/s/my/reservations" element={<MyReservationsPage />} />
-              <Route path="/s/parent-connection" element={<ParentConnectionPage />} />
-              <Route path="/s/settings" element={<SettingsPage />} />
-              <Route path="/s/customer-service" element={<CustomerServicePage />} />
-              <Route path="/s/chats" element={<ChatListPage />} />
-              <Route path="/s/chats/folders" element={<FolderManagementPage />} />
-              <Route path="/s/chats/folders/create" element={<CreateFolderPage />} />
-              <Route path="/s/chats/folders/create/select" element={<ChatRoomSelectPage />} />
-              <Route path="/s/chats/:id" element={<ChatRoomPage />} />
+
+              {/* 설명회 상세: 외부 공유 링크와 비로그인(게스트) 신청을 위해 로그인 없이 열어 둔다. */}
+              <Route path="/p/seminar/:id" element={<SeminarDetailPage />} />
               <Route path="/s/seminar/:id" element={<SeminarDetailPage />} />
-              <Route path="/s/academy/:id" element={<AcademyDetailPage />} />
-              <Route path="/s/learning-style-test" element={<LearningStyleTest />} />
-              <Route path="/s/learning-style-result" element={<LearningStyleResult />} />
-              <Route path="/s/preference-test" element={<PreferenceTest />} />
-              <Route path="/s/preference-result" element={<PreferenceResult />} />
-              <Route path="/s/agent" element={<AgentPage />} />
-              <Route path="/s/timetable" element={<TimetablePage />} />
-              <Route path="/s/events" element={<EventsPage />} />
-              <Route path="/s/announcements" element={<AnnouncementsPage />} />
+
+              {/* 로그인한 사용자만 볼 수 있는 화면 (앱과 동일) */}
+              <Route element={<RequireAuth />}>
+                {/* Parent Routes (/p prefix) */}
+                <Route path="/p/home" element={<HomePage />} />
+                <Route path="/p/explore" element={<ExplorePage />} />
+                <Route path="/p/community" element={<CommunityPage />} />
+                <Route path="/p/community/post/:postId" element={<PostDetailPage />} />
+                <Route path="/p/my" element={<MyPage />} />
+                <Route path="/p/my/profile" element={<MyProfilePage />} />
+                <Route path="/p/my/blocked-users" element={<BlockedUsersPage />} />
+                <Route path="/p/my/classes" element={<MyClassesPage />} />
+                <Route path="/p/my/bookmarks" element={<MyBookmarksPage />} />
+                <Route path="/p/my/reservations" element={<MyReservationsPage />} />
+                <Route path="/p/child-connection" element={<ChildConnectionPage />} />
+                <Route path="/p/settings" element={<SettingsPage />} />
+                <Route path="/p/customer-service" element={<CustomerServicePage />} />
+                <Route path="/p/chats" element={<ChatListPage />} />
+                <Route path="/p/chats/folders" element={<FolderManagementPage />} />
+                <Route path="/p/chats/folders/create" element={<CreateFolderPage />} />
+                <Route path="/p/chats/folders/create/select" element={<ChatRoomSelectPage />} />
+                <Route path="/p/chats/:id" element={<ChatRoomPage />} />
+                <Route path="/p/academy/:id" element={<AcademyDetailPage />} />
+                <Route path="/p/learning-style-test" element={<LearningStyleTest />} />
+                <Route path="/p/learning-style-result" element={<LearningStyleResult />} />
+                <Route path="/p/preference-test" element={<PreferenceTest />} />
+                <Route path="/p/preference-result" element={<PreferenceResult />} />
+                <Route path="/p/agent" element={<AgentPage />} />
+                <Route path="/p/timetable" element={<TimetablePage />} />
+                <Route path="/p/events" element={<EventsPage />} />
+                <Route path="/p/announcements" element={<AnnouncementsPage />} />
+                <Route path="/p/coupons" element={<ParentCouponsPage />} />
+                <Route path="/p/coupons/:couponId" element={<ParentCouponDetailPage />} />
+                <Route path="/p/coupons/:couponId/use" element={<ParentCouponUseCodePage />} />
+                <Route path="/p/coupons/:couponId/complete" element={<ParentCouponUsedPage />} />
               
-              {/* Legacy routes - keep for backwards compatibility */}
-              <Route path="/home" element={<HomePage />} />
+                {/* Student Routes (/s prefix) */}
+                <Route path="/s/home" element={<StudentHomePage />} />
+                <Route path="/s/explore" element={<ExplorePage />} />
+                <Route path="/s/community" element={<CommunityPage />} />
+                <Route path="/s/community/post/:postId" element={<PostDetailPage />} />
+                <Route path="/s/my" element={<StudentMyPage />} />
+                <Route path="/s/my/profile" element={<MyProfilePage />} />
+                <Route path="/s/my/blocked-users" element={<BlockedUsersPage />} />
+                <Route path="/s/my/classes" element={<MyClassesPage />} />
+                <Route path="/s/my/bookmarks" element={<MyBookmarksPage />} />
+                <Route path="/s/my/reservations" element={<MyReservationsPage />} />
+                <Route path="/s/parent-connection" element={<ParentConnectionPage />} />
+                <Route path="/s/settings" element={<SettingsPage />} />
+                <Route path="/s/customer-service" element={<CustomerServicePage />} />
+                <Route path="/s/chats" element={<ChatListPage />} />
+                <Route path="/s/chats/folders" element={<FolderManagementPage />} />
+                <Route path="/s/chats/folders/create" element={<CreateFolderPage />} />
+                <Route path="/s/chats/folders/create/select" element={<ChatRoomSelectPage />} />
+                <Route path="/s/chats/:id" element={<ChatRoomPage />} />
+                <Route path="/s/academy/:id" element={<AcademyDetailPage />} />
+                <Route path="/s/learning-style-test" element={<LearningStyleTest />} />
+                <Route path="/s/learning-style-result" element={<LearningStyleResult />} />
+                <Route path="/s/preference-test" element={<PreferenceTest />} />
+                <Route path="/s/preference-result" element={<PreferenceResult />} />
+                <Route path="/s/agent" element={<AgentPage />} />
+                <Route path="/s/timetable" element={<TimetablePage />} />
+                <Route path="/s/events" element={<EventsPage />} />
+                <Route path="/s/announcements" element={<AnnouncementsPage />} />
+              
+                {/* Legacy routes - keep for backwards compatibility */}
+                <Route path="/home" element={<HomePage />} />
+              </Route>
 
               {/* Protected Admin Routes */}
               <Route path="/academy/onboarding" element={<ProtectedAdminRoute><AcademyOnboardingPage /></ProtectedAdminRoute>} />

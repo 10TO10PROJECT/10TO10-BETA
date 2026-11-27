@@ -1,16 +1,27 @@
 import { useEffect, useState } from "react";
+import Logo from "@/components/Logo";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { User, LogOut, Pencil, Building2, Users, FileCheck, Loader2, Lock, Clock, Settings, Headphones, UserX } from "lucide-react";
+import { User, Building2, Users, FileCheck, Loader2, Lock, Clock, UserX } from "lucide-react";
+import AppTag from "@/components/app/AppTag";
+import { MenuSection, type MenuListItem } from "@/components/app/MenuList";
+import MyProfileHeader from "@/components/app/my/MyProfileHeader";
+import InsetDivider from "@/components/app/my/InsetDivider";
+import OptionCard from "@/components/app/my/OptionCard";
+import settingIcon from "@/assets/app/academy/my_setting.png";
+import serviceIcon from "@/assets/app/academy/my_service.png";
+import logoutIcon from "@/assets/app/academy/my_logout.png";
 import { toast } from "sonner";
 import NicknameSettingsDialog from "@/components/NicknameSettingsDialog";
 import { useAcademyMembership } from "@/hooks/useAcademyMembership";
 import { useBusinessVerification } from "@/hooks/useBusinessVerification";
+
+const MENU_ICON_CLASS = "h-[22px] w-[22px]";
+// 앱 초대코드 화면의 '확인' 버튼 형태(94×44, gray600 채움)
+const CODE_SUBMIT_BUTTON_CLASS =
+  "flex h-11 w-[94px] shrink-0 items-center justify-center rounded-lg bg-app-gray-600 text-body-md font-medium text-white disabled:bg-app-gray-300";
 
 const AdminMyPage = () => {
   const navigate = useNavigate();
@@ -96,124 +107,91 @@ const AdminMyPage = () => {
   if (membershipLoading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
       </div>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showText={false} />
-          <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-            관리자 모드
-          </span>
-        </div>
-      </header>
+  const accountItems: MenuListItem[] = [
+    { icon: <User className={MENU_ICON_CLASS} strokeWidth={1.75} />, label: "내 정보", onClick: () => navigate("/admin/my/profile") },
+    { icon: <UserX className={MENU_ICON_CLASS} strokeWidth={1.75} />, label: "차단 목록 관리", onClick: () => navigate("/admin/my/blocked-users") },
+  ];
 
-      {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+  const settingItems: MenuListItem[] = [
+    { icon: settingIcon, label: "설정", onClick: () => navigate("/admin/settings") },
+    { icon: serviceIcon, label: "고객센터", onClick: () => navigate("/admin/customer-service") },
+    { icon: logoutIcon, label: "로그아웃", isLogout: true, onClick: handleLogout },
+  ];
+
+  return (
+    <div className="min-h-screen bg-app-shell pb-28">
+      <main className="mx-auto min-h-screen max-w-lg bg-white">
+        <div className="flex h-14 items-center justify-center">
+          <Logo size="sm" showText={false} />
+        </div>
         {/* Profile Section */}
-        <Card className="shadow-card border-border">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center overflow-hidden">
-                {userImage ? (
-                  <img
-                    src={userImage}
-                    alt="프로필 사진"
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <User className="w-8 h-8 text-primary" />
-                )}
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-semibold text-foreground">
-                    {userName || "원장님"}
-                  </h2>
-                  <button
-                    onClick={() => setIsNicknameDialogOpen(true)}
-                    className="p-1 hover:bg-secondary rounded-full transition-colors"
-                  >
-                    <Pencil className="w-4 h-4 text-muted-foreground" />
-                  </button>
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  {user?.email || ""}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <MyProfileHeader
+          tone="mint"
+          imageUrl={userImage}
+          name={userName || "원장님"}
+          detail={user?.email || ""}
+          onClick={() => navigate("/admin/my/profile")}
+          onEditName={() => setIsNicknameDialogOpen(true)}
+          trailing={<AppTag tone="mint">관리자 모드</AppTag>}
+        />
 
         {/* Pending Membership Notice */}
         {hasPendingMembership && !hasApprovedAcademy && (
-          <Card className="shadow-card border-amber-200 bg-amber-50 dark:bg-amber-950/30">
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-amber-100 flex items-center justify-center">
-                <Clock className="w-5 h-5 text-amber-600" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-amber-800 dark:text-amber-200">승인 대기 중</h4>
-                <p className="text-sm text-amber-600 dark:text-amber-400">
-                  학원 원장님의 승인을 기다리고 있습니다
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="mx-5 mt-3 flex items-center rounded-xl bg-app-yellow-bg p-4">
+            <Clock className="h-5 w-5 shrink-0 text-app-coral" />
+            <div className="ml-3 min-w-0 flex-1">
+              <h4 className="text-title-md font-semibold text-app-gray-900">승인 대기 중</h4>
+              <p className="mt-1 text-body-sm text-app-gray-700">
+                학원 원장님의 승인을 기다리고 있습니다
+              </p>
+            </div>
+          </div>
         )}
 
         {/* Academy Setup Section - Only show if no approved academy */}
         {!hasApprovedAcademy && !hasPendingMembership && (
-          <div className="space-y-4">
-            <h3 className="text-sm font-medium text-muted-foreground">학원 등록</h3>
-            
-            {/* Register New Academy */}
-            <Card 
-              className={`shadow-card border-border cursor-pointer hover:shadow-soft transition-all duration-200 ${!isVerified ? 'opacity-80' : ''}`}
-              onClick={handleRegisterNewAcademy}
-            >
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
-                  {!isVerified ? (
-                    <Lock className="w-5 h-5 text-muted-foreground" />
+          <section>
+            <h3 className="px-5 pb-2 pt-5 text-body-md text-app-gray-700">학원 등록</h3>
+            <div className="space-y-3 px-5">
+              {/* Register New Academy */}
+              <OptionCard
+                icon={
+                  !isVerified ? (
+                    <Lock className="h-6 w-6 text-app-gray-400" />
                   ) : (
-                    <Building2 className="w-5 h-5 text-primary" />
-                  )}
-                </div>
-                <div className="flex-1">
-                  <h4 className="font-medium text-foreground">새 학원 등록하기</h4>
-                  <p className="text-sm text-muted-foreground">
-                    {!isVerified 
-                      ? isPending 
-                        ? "사업자 인증 검토 중입니다" 
-                        : "사업자 인증이 필요합니다"
-                      : "직접 학원을 등록하고 운영하세요"
-                    }
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+                    <Building2 className="h-6 w-6" />
+                  )
+                }
+                title="새 학원 등록하기"
+                description={
+                  !isVerified
+                    ? isPending
+                      ? "사업자 인증 검토 중입니다"
+                      : "사업자 인증이 필요합니다"
+                    : "직접 학원을 등록하고 운영하세요"
+                }
+                onClick={handleRegisterNewAcademy}
+              />
 
-            {/* Join Existing Academy */}
-            <Card className="shadow-card border-border">
-              <CardContent className="p-4 space-y-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-                    <Users className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-medium text-foreground">기존 학원에 참여하기</h4>
-                    <p className="text-sm text-muted-foreground">
+              {/* Join Existing Academy */}
+              <div className="rounded-xl border border-app-gray-100 bg-white px-5 py-4">
+                <div className="flex items-center">
+                  <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-app-gray-50 text-app-green2">
+                    <Users className="h-6 w-6" />
+                  </span>
+                  <div className="ml-4 min-w-0 flex-1">
+                    <h4 className="text-title-md font-semibold text-app-gray-900">기존 학원에 참여하기</h4>
+                    <p className="mt-1 text-body-sm text-app-gray-700">
                       참여 코드를 입력하여 관리자로 합류하세요
                     </p>
                   </div>
                 </div>
-                <div className="flex gap-2">
+                <div className="mt-4 flex gap-2">
                   <Input
                     placeholder="6자리 참여 코드"
                     value={joinCode}
@@ -221,132 +199,36 @@ const AdminMyPage = () => {
                     maxLength={6}
                     className="font-mono text-center tracking-widest"
                   />
-                  <Button 
-                    onClick={handleJoinByCode} 
+                  <button
+                    type="button"
+                    onClick={handleJoinByCode}
                     disabled={joining || joinCode.length < 6}
+                    className={CODE_SUBMIT_BUTTON_CLASS}
                   >
-                    {joining ? <Loader2 className="w-4 h-4 animate-spin" /> : "참여"}
-                  </Button>
+                    {joining ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : "참여"}
+                  </button>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
 
-            {/* Business Verification Card - Only if not verified */}
-            {!isVerified && (
-              <Card 
-                className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all duration-200"
-                onClick={() => navigate("/admin/verification")}
-              >
-                <CardContent className="p-4 flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-                    <FileCheck className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h4 className="font-medium text-foreground">사업자 인증하기</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {isPending ? "인증 검토 중입니다" : "새 학원 등록을 위해 인증하세요"}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-          </div>
+              {/* Business Verification Card - Only if not verified */}
+              {!isVerified && (
+                <OptionCard
+                  icon={<FileCheck className="h-6 w-6" />}
+                  title="사업자 인증하기"
+                  description={isPending ? "인증 검토 중입니다" : "새 학원 등록을 위해 인증하세요"}
+                  onClick={() => navigate("/admin/verification")}
+                />
+              )}
+            </div>
+            <InsetDivider />
+          </section>
         )}
 
         {/* Menu Items */}
-        <div className="space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground">내 계정</h3>
-          
-          {/* Profile Management */}
-          <Card
-            className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all duration-200"
-            onClick={() => navigate("/admin/my/profile")}
-          >
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-                <User className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-foreground">내 정보</h4>
-                <p className="text-sm text-muted-foreground">
-                  개인정보를 관리합니다
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Settings */}
-          <Card
-            className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all duration-200"
-            onClick={() => navigate("/admin/my/blocked-users")}
-          >
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-                <UserX className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-foreground">차단 목록 관리</h4>
-                <p className="text-sm text-muted-foreground">
-                  차단한 사용자 목록을 관리합니다
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Settings */}
-          <Card
-            className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all duration-200"
-            onClick={() => navigate("/admin/settings")}
-          >
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-                <Settings className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-foreground">설정</h4>
-                <p className="text-sm text-muted-foreground">
-                  앱 설정을 변경합니다
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Customer Service */}
-          <Card
-            className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all duration-200"
-            onClick={() => navigate("/admin/customer-service")}
-          >
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-secondary flex items-center justify-center">
-                <Headphones className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-foreground">고객센터</h4>
-                <p className="text-sm text-muted-foreground">
-                  문의 및 도움말
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Logout */}
-          <Card
-            className="shadow-card border-destructive/20 cursor-pointer hover:shadow-soft transition-all duration-200"
-            onClick={handleLogout}
-          >
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-destructive/10 flex items-center justify-center">
-                <LogOut className="w-5 h-5 text-destructive" />
-              </div>
-              <div className="flex-1">
-                <h4 className="font-medium text-destructive">로그아웃</h4>
-                <p className="text-sm text-muted-foreground">
-                  계정에서 로그아웃합니다
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+        <MenuSection title="내 계정" items={accountItems} />
+        <InsetDivider />
+        <MenuSection title="설정" items={settingItems} />
+        <InsetDivider />
       </main>
 
       <NicknameSettingsDialog

@@ -3,7 +3,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import AppTag from "@/components/app/AppTag";
+import { AcademyLoadingSpinner } from "@/components/app/academy-home/AcademyReservationParts";
 import { toast } from "@/hooks/use-toast";
 import Logo from "@/components/Logo";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
@@ -147,20 +148,20 @@ const AcademyDashboardPage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "recruiting":
-        return <Badge className="bg-primary/10 text-primary border-primary/20">모집중</Badge>;
+        return <AppTag tone="open">모집중</AppTag>;
       case "closed":
-        return <Badge variant="secondary">마감</Badge>;
+        return <AppTag tone="gray">마감</AppTag>;
       case "completed":
-        return <Badge variant="outline">완료</Badge>;
+        return <AppTag tone="gray">완료</AppTag>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <AppTag tone="gray">{status}</AppTag>;
     }
   };
 
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">로딩 중...</div>
+        <AcademyLoadingSpinner />
       </div>
     );
   }
@@ -170,57 +171,54 @@ const AcademyDashboardPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <header className="sticky top-0 z-40 border-b border-app-gray-100 bg-white">
+        <div className="mx-auto flex h-12 max-w-lg items-center justify-between pl-5 pr-2">
+          <div className="flex items-center gap-2.5">
             <Logo size="sm" showText={false} />
-            <span className="font-semibold text-foreground">내 학원 관리</span>
+            <span className="text-title-md font-medium text-app-text">내 학원 관리</span>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
+          <button
+            type="button"
+            aria-label="학원 프로필 설정"
+            className="flex h-9 w-9 items-center justify-center text-app-gray-900"
             onClick={() => navigate("/admin/profile")}
           >
-            <Settings className="w-5 h-5 text-muted-foreground" />
-          </Button>
+            <Settings className="h-[22px] w-[22px]" />
+          </button>
         </div>
       </header>
 
       {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <main className="mx-auto max-w-lg space-y-7 px-5 pb-6 pt-4">
         {/* Academy Profile Card */}
-        <Card className="shadow-card border-border overflow-hidden">
-          <div className="gradient-primary p-4">
+        <Card className="rounded-xl border-app-gray-100 shadow-none overflow-hidden">
+          <div className="bg-app-mint p-4">
             <div className="flex items-start gap-4">
               {academy.profile_image ? (
                 <img 
                   src={academy.profile_image} 
                   alt={academy.name}
-                  className="w-16 h-16 rounded-xl object-cover border-2 border-white/30"
+                  className="h-16 w-16 rounded-xl border border-app-gray-100 object-cover"
                 />
               ) : (
-                <div className="w-16 h-16 rounded-xl bg-white/20 flex items-center justify-center">
-                  <Building2 className="w-8 h-8 text-primary-foreground" />
+                <div className="flex h-16 w-16 items-center justify-center rounded-xl bg-white">
+                  <Building2 className="h-8 w-8 text-app-green2" />
                 </div>
               )}
-              <div className="flex-1">
-                <h2 className="text-lg font-bold text-primary-foreground">{academy.name}</h2>
-                <div className="flex items-center gap-1 text-primary-foreground/80 text-sm mt-1">
-                  <MapPin className="w-3 h-3" />
+              <div className="min-w-0 flex-1">
+                <h2 className="text-title-lg font-bold text-app-text">{academy.name}</h2>
+                <div className="mt-1 flex items-center gap-1 text-caption-lg text-app-text-sub">
+                  <MapPin className="h-3 w-3 shrink-0" />
                   <span>{academy.address || "주소 미등록"}</span>
                 </div>
-                <div className="flex items-center gap-2 mt-2">
-                  <Badge className="bg-white/20 text-primary-foreground border-0 text-xs">
-                    <BookOpen className="w-3 h-3 mr-1" />
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <AppTag tone="open" className="gap-1">
+                    <BookOpen className="h-3 w-3" />
                     {academy.subject}
-                  </Badge>
-                  {academy.target_grade && (
-                    <Badge className="bg-white/20 text-primary-foreground border-0 text-xs">
-                      {academy.target_grade}
-                    </Badge>
-                  )}
+                  </AppTag>
+                  {academy.target_grade && <AppTag tone="purple">{academy.target_grade}</AppTag>}
                 </div>
               </div>
             </div>
@@ -228,18 +226,18 @@ const AcademyDashboardPage = () => {
           <CardContent className="p-4">
             <div className="grid grid-cols-3 gap-4 text-center">
               <div>
-                <div className="text-2xl font-bold text-primary">{consultationCount}</div>
-                <div className="text-xs text-muted-foreground">대기 상담</div>
+                <div className="text-headline font-bold text-app-green2">{consultationCount}</div>
+                <div className="text-body-sm text-app-text-sub">대기 상담</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-foreground">{seminars.length}</div>
-                <div className="text-xs text-muted-foreground">설명회</div>
+                <div className="text-headline font-bold text-app-text">{seminars.length}</div>
+                <div className="text-body-sm text-app-text-sub">설명회</div>
               </div>
               <div>
-                <div className="text-2xl font-bold text-foreground">
+                <div className="text-headline font-bold text-app-text">
                   {leads.reduce((sum, l) => sum + l.count, 0)}
                 </div>
-                <div className="text-xs text-muted-foreground">관심 리드</div>
+                <div className="text-body-sm text-app-text-sub">관심 리드</div>
               </div>
             </div>
           </CardContent>
@@ -248,32 +246,32 @@ const AcademyDashboardPage = () => {
         {/* Quick Stats */}
         <div className="grid grid-cols-2 gap-4">
           <Card 
-            className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all"
+            className="rounded-xl border-app-gray-100 shadow-none cursor-pointer"
             onClick={() => navigate("/admin/reservations")}
           >
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
-                  <Calendar className="w-5 h-5 text-primary" />
+                <div className="w-10 h-10 rounded-lg bg-app-mint flex items-center justify-center">
+                  <Calendar className="w-5 h-5 text-app-green2" />
                 </div>
                 <div>
-                  <div className="text-xl font-bold text-foreground">{consultationCount}</div>
-                  <div className="text-xs text-muted-foreground">방문 상담</div>
+                  <div className="text-headline font-bold text-app-text">{consultationCount}</div>
+                  <div className="text-body-sm text-app-text-sub">방문 상담</div>
                 </div>
               </div>
             </CardContent>
           </Card>
-          <Card className="shadow-card border-border">
+          <Card className="rounded-xl border-app-gray-100 shadow-none">
             <CardContent className="p-4">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
-                  <Eye className="w-5 h-5 text-accent" />
+                <div className="w-10 h-10 rounded-lg bg-app-mint flex items-center justify-center">
+                  <Eye className="w-5 h-5 text-app-green2" />
                 </div>
                 <div>
-                  <div className="text-xl font-bold text-foreground">
+                  <div className="text-headline font-bold text-app-text">
                     {Math.floor(Math.random() * 50) + 20}
                   </div>
-                  <div className="text-xs text-muted-foreground">오늘 조회수</div>
+                  <div className="text-body-sm text-app-text-sub">오늘 조회수</div>
                 </div>
               </div>
             </CardContent>
@@ -283,8 +281,8 @@ const AcademyDashboardPage = () => {
         {/* Seminar Management Section */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-foreground flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-primary" />
+            <h3 className="text-title-md font-semibold text-app-gray-900 flex items-center gap-2">
+              <Calendar className="w-4 h-4 text-app-green2" />
               내 학원 설명회
             </h3>
             <Button 
@@ -298,10 +296,10 @@ const AcademyDashboardPage = () => {
           </div>
 
           {seminars.length === 0 ? (
-            <Card className="shadow-card border-border">
+            <Card className="rounded-xl border-app-gray-100 shadow-none">
               <CardContent className="p-6 text-center">
-                <Calendar className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground mb-3">
+                <Calendar className="w-12 h-12 text-app-gray-200 mx-auto mb-3" />
+                <p className="text-body-mdtext-app-text-sub mb-3">
                   등록된 설명회가 없습니다
                 </p>
                 <Button 
@@ -317,7 +315,7 @@ const AcademyDashboardPage = () => {
               {seminars.map((seminar) => (
                 <Card 
                   key={seminar.id}
-                  className="shadow-card border-border cursor-pointer hover:shadow-soft transition-all"
+                  className="rounded-xl border-app-gray-100 shadow-none cursor-pointer"
                   onClick={() => navigate(`/seminar/${seminar.id}`)}
                 >
                   <CardContent className="p-4">
@@ -325,22 +323,22 @@ const AcademyDashboardPage = () => {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           {getStatusBadge(seminar.status)}
-                          <span className="text-xs text-muted-foreground">
+                          <span className="text-body-sm text-app-text-sub">
                             {format(new Date(seminar.date), "M월 d일 (EEE) HH:mm", { locale: ko })}
                           </span>
                         </div>
-                        <h4 className="font-medium text-foreground line-clamp-1">
+                        <h4 className="text-[15px] font-bold leading-5 text-app-text line-clamp-1">
                           {seminar.title}
                         </h4>
-                        <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+                        <div className="flex items-center gap-1 text-body-mdtext-app-text-sub mt-1">
                           <Users className="w-3 h-3" />
                           <span>{seminar.application_count}명 신청</span>
                           {seminar.capacity && (
-                            <span className="text-muted-foreground/50"> / {seminar.capacity}명</span>
+                            <span className="text-app-gray-400"> / {seminar.capacity}명</span>
                           )}
                         </div>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                      <ChevronRight className="w-5 h-5 text-app-text-sub" />
                     </div>
                   </CardContent>
                 </Card>
@@ -360,15 +358,15 @@ const AcademyDashboardPage = () => {
         {/* Lead Visualization Section */}
         <section>
           <div className="flex items-center justify-between mb-4">
-            <h3 className="font-semibold text-foreground flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-primary" />
+            <h3 className="text-title-md font-semibold text-app-gray-900 flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-app-green2" />
               사전예약 리드 현황
             </h3>
           </div>
 
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-sm text-muted-foreground">
+          <Card className="rounded-xl border-app-gray-100 shadow-none">
+            <CardHeader className="p-4 pb-3">
+              <CardTitle className="text-body-md font-medium tracking-normal text-app-text-sub">
                 우리 지역 관심 학부모
               </CardTitle>
             </CardHeader>
@@ -377,13 +375,13 @@ const AcademyDashboardPage = () => {
                 {leads.map((lead, index) => (
                   <div key={index} className="flex items-center gap-3">
                     <div className="flex-1">
-                      <div className="flex items-center justify-between text-sm mb-1">
-                        <span className="text-foreground font-medium">{lead.region}</span>
-                        <span className="text-primary font-semibold">{lead.count}명</span>
+                      <div className="flex items-center justify-between text-body-mdmb-1">
+                        <span className="text-app-text font-medium">{lead.region}</span>
+                        <span className="text-app-green2 font-semibold">{lead.count}명</span>
                       </div>
-                      <div className="h-2 bg-muted rounded-full overflow-hidden">
+                      <div className="h-2 bg-app-gray-100 rounded-full overflow-hidden">
                         <div 
-                          className="h-full bg-primary rounded-full transition-all duration-500"
+                          className="h-full bg-app-green2 rounded-full transition-all duration-500"
                           style={{ width: `${Math.min((lead.count / 25) * 100, 100)}%` }}
                         />
                       </div>
@@ -391,7 +389,7 @@ const AcademyDashboardPage = () => {
                   </div>
                 ))}
               </div>
-              <p className="text-xs text-muted-foreground mt-4">
+              <p className="text-body-sm text-app-text-sub mt-4">
                 * {academy.subject} 과목에 관심을 보인 학부모 수 (최근 30일)
               </p>
             </CardContent>

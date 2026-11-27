@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Heart, ChevronRight, ChevronLeft, Bell, Calendar, PartyPopper, MoreVertical, GraduationCap, Megaphone, MessageCircle, Send, ArrowLeft } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { ChevronRight, Calendar, PartyPopper, User, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -30,7 +29,14 @@ import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import ImageViewer from "@/components/ImageViewer";
-import useEmblaCarousel from "embla-carousel-react";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import MaskIcon from "@/components/app/community/MaskIcon";
+import likeIcon from "@/assets/app/community/like.png";
+import likeFilledIcon from "@/assets/app/community/like-yes.png";
+import commentIcon from "@/assets/app/community/comment.png";
+import menuIcon from "@/assets/app/common/menu.png";
+import sendIcon from "@/assets/app/chat/send.png";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { fetchPostComments, toggleCommentLike, insertReplyComment, type PostCommentWithProfile } from "@/lib/postComments";
@@ -71,15 +77,24 @@ interface FeedPostDetailSheetProps {
   onBack: () => void;
 }
 
-const typeConfig = {
-  notice: { label: '학원 소식', icon: Megaphone, color: 'bg-blue-500 text-white' },
-  admission: { label: '입시 정보', icon: GraduationCap, color: 'bg-green-600 text-white' },
-  seminar: { label: '설명회', icon: Calendar, color: 'bg-orange-500 text-white' },
-  event: { label: '이벤트', icon: PartyPopper, color: 'bg-purple-500 text-white' },
-  'academy-admission': { label: '학원·입시정보', icon: GraduationCap, color: 'bg-green-600 text-white' },
-  'life-parenting': { label: '생활·육아', icon: Bell, color: 'bg-amber-500 text-white' },
-  'free-talk': { label: '자유수다', icon: MessageCircle, color: 'bg-slate-600 text-white' },
+const typeLabels: Record<FeedPost["type"], string> = {
+  notice: '학원 소식',
+  admission: '입시 정보',
+  seminar: '설명회',
+  event: '이벤트',
+  'academy-admission': '학원·입시정보',
+  'life-parenting': '생활·육아',
+  'free-talk': '자유수다',
 };
+
+const commentSortOptions = [
+  { value: 'latest', label: '최신순' },
+  { value: 'popular', label: '추천순' },
+] as const;
+
+const MENU_CONTENT_CLASS = "w-auto min-w-[88px] rounded-xl border-app-gray-100 bg-white p-0 py-1 shadow-none";
+const MENU_ITEM_CLASS = "h-8 rounded-none px-3.5 text-body-md font-medium text-app-gray-800";
+const DESTRUCTIVE_ACTION_CLASS = "bg-app-error-bg text-app-error";
 
 const commentReportReasons = [
   "욕설 및 비하 표현",
@@ -119,8 +134,6 @@ const FeedPostDetailSheet = ({
 }: FeedPostDetailSheetProps) => {
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
-  const [emblaRef, emblaApi] = useEmblaCarousel({ loop: false });
-  const [currentSlide, setCurrentSlide] = useState(0);
   const [isOwner, setIsOwner] = useState(false);
   const [canComment, setCanComment] = useState(false);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
@@ -290,8 +303,7 @@ const FeedPostDetailSheet = ({
 
   if (!post) return null;
 
-  const config = typeConfig[post.type];
-  const TypeIcon = config.icon;
+  const typeLabel = typeLabels[post.type];
 
   // Parse image URLs - support both single URL string and JSON array
   const getImageUrls = (): string[] => {
@@ -310,14 +322,6 @@ const FeedPostDetailSheet = ({
     setViewerIndex(index);
     setViewerOpen(true);
   };
-
-  const scrollPrev = () => emblaApi?.scrollPrev();
-  const scrollNext = () => emblaApi?.scrollNext();
-
-  // Update current slide on scroll
-  emblaApi?.on('select', () => {
-    setCurrentSlide(emblaApi.selectedScrollSnap());
-  });
 
   const handleDelete = async () => {
     if (!post) return;
@@ -346,7 +350,6 @@ const FeedPostDetailSheet = ({
   const displayName = isAcademyPost
     ? (post.academy?.name || '학원')
     : (post.author?.user_name || '운영자');
-  const displayInitial = displayName.charAt(0);
   const profileImage = isAcademyPost ? post.academy?.profile_image : null;
   const authorLabel = isAcademyPost ? '학원' : (post.author_role_label || '운영자');
 
@@ -653,435 +656,406 @@ const FeedPostDetailSheet = ({
       return acc;
     }, {});
 
+  const isReplying = replyingToCommentId !== null;
+  const replyTargetName = isReplying
+    ? comments.find((c) => c.id === replyingToCommentId)?.profile?.user_name?.trim() || "익명"
+    : null;
+  const inputValue = isReplying ? replyDraft : commentText;
+  const inputSubmitting = isReplying ? submittingReply : submittingComment;
+
+  const handleInputSubmit = () => {
+    if (replyingToCommentId) {
+      handleReplySubmit(replyingToCommentId);
+      return;
+    }
+    handleCommentSubmit();
+  };
+
+  const handleCancelReply = () => {
+    setReplyingToCommentId(null);
+    setReplyDraft("");
+  };
+
   const renderCommentBlock = (comment: PostCommentWithProfile, isReply: boolean) => {
     const commenterName = comment.profile?.user_name?.trim() || "익명";
-    const commenterInitial = commenterName.charAt(0);
     const commenterImageUrl = comment.profile?.image_url;
     const roleLabel = comment.profile?.role_label || "회원";
-    const isAcademyRole = roleLabel === "학원";
     const replies = repliesByParent[comment.id] ?? [];
     const isReplyingThis = replyingToCommentId === comment.id;
     const isAuthor = comment.user_id === currentUserId;
     const showActions = canComment;
+    const isEditingThis = editingCommentId === comment.id;
 
     return (
-      <div key={comment.id} className={cn("py-3", isReply && "pl-8 border-l-2 border-muted/60")}>
-        <div className={cn("flex items-center gap-2 mb-0.5", isReply && "pl-3")}>
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            {commenterImageUrl ? (
-              <img src={commenterImageUrl} alt={commenterName} className="w-8 h-8 rounded-full object-cover shrink-0" />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-primary/25 text-primary flex items-center justify-center shrink-0 text-base font-semibold">
-                {commenterInitial}
-              </div>
-            )}
-            <Badge variant="secondary" className={cn("text-[10px] px-1.5 py-0 shrink-0", isAcademyRole ? "bg-primary/10 text-primary" : "bg-amber-500/20 text-amber-600")}>
-              {roleLabel}
-            </Badge>
-            <div className="flex items-center gap-1.5 min-w-0 flex-1">
-              <p className="text-sm font-semibold text-foreground truncate">{commenterName}</p>
-              <span className="text-xs text-muted-foreground shrink-0">
-                {formatCommentTimestamp(comment.created_at)}
-              </span>
+      <div key={comment.id}>
+        <div
+          className={cn(
+            "flex items-start gap-2.5 py-3 pr-5",
+            isReply ? "pl-16" : "pl-5",
+            isReplyingThis && "bg-app-coral-bg",
+          )}
+        >
+          {commenterImageUrl ? (
+            <img src={commenterImageUrl} alt={commenterName} className="h-[34px] w-[34px] shrink-0 rounded-full object-cover" />
+          ) : (
+            <div className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-full bg-app-gray-100 text-app-gray-400">
+              <User className="h-5 w-5" fill="currentColor" strokeWidth={0} />
             </div>
-          </div>
-          {showActions && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
+          )}
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-body-md font-semibold text-app-gray-900">{commenterName}</p>
+                <p className="mt-0.5 whitespace-pre text-body-sm font-medium text-app-gray-500">
+                  {roleLabel}{"  |  "}{formatCommentTimestamp(comment.created_at)}
+                </p>
+              </div>
+              {showActions && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className="-mr-2 -mt-1 flex h-7 w-7 shrink-0 items-center justify-center"
+                      aria-label="댓글 옵션 열기"
+                    >
+                      <MaskIcon src={menuIcon} size={16} className="bg-app-gray-500" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" sideOffset={4} className={MENU_CONTENT_CLASS}>
+                    {isAuthor ? (
+                      <>
+                        <DropdownMenuItem
+                          className={MENU_ITEM_CLASS}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleStartEditComment(comment.id, comment.content);
+                          }}
+                        >
+                          수정
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className={cn(MENU_ITEM_CLASS, "text-app-error focus:text-app-error")}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleRequestDeleteComment(comment.id);
+                          }}
+                        >
+                          삭제
+                        </DropdownMenuItem>
+                      </>
+                    ) : (
+                      <>
+                        <DropdownMenuItem
+                          className={MENU_ITEM_CLASS}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenReportDialog(comment);
+                          }}
+                        >
+                          신고
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className={MENU_ITEM_CLASS}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenBlockConfirm(comment);
+                          }}
+                        >
+                          차단
+                        </DropdownMenuItem>
+                      </>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+            {isEditingThis ? (
+              <div className="mt-2">
+                <Textarea
+                  value={editDraft}
+                  onChange={(e) => setEditDraft(e.target.value)}
+                  rows={2}
+                  maxLength={500}
+                  className="resize-none text-body-md text-app-gray-900"
+                  disabled={editingSubmitting}
+                />
+                <div className="mt-2 flex gap-2">
+                  <Button
+                    size="sm"
+                    onClick={() => handleSaveEditComment(comment.id)}
+                    disabled={editingSubmitting || !editDraft.trim()}
+                  >
+                    저장
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={handleCancelEditComment}
+                    disabled={editingSubmitting}
+                  >
+                    취소
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <p className="mt-2 whitespace-pre-wrap break-words text-body-md leading-[1.45] text-app-gray-800">
+                {comment.content}
+              </p>
+            )}
+            <div className="mt-2.5 flex items-center gap-2.5 text-body-sm text-app-gray-500">
+              <button
+                type="button"
+                onClick={() => handleCommentLikeToggle(comment)}
+                className={cn("flex items-center gap-1", comment.is_liked && "text-[#FF7A66]")}
+                aria-label={comment.is_liked ? "좋아요 취소" : "좋아요"}
+              >
+                {comment.is_liked ? (
+                  <img src={likeFilledIcon} alt="" className="h-3.5 w-3.5" />
+                ) : (
+                  <MaskIcon src={likeIcon} size={14} className="bg-app-gray-500" />
+                )}
+                <span>{comment.like_count}</span>
+              </button>
+              {!isReply && canComment && !isEditingThis && (
                 <button
                   type="button"
-                  className="p-1 rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-                  aria-label="댓글 옵션 열기"
+                  onClick={() => {
+                    setReplyingToCommentId(comment.id);
+                    commentInputRef.current?.focus();
+                  }}
+                  className="flex items-center gap-1"
                 >
-                  <MoreVertical className="w-4 h-4" />
+                  <MaskIcon src={commentIcon} size={12} className="bg-app-gray-500" />
+                  답글
                 </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-auto min-w-[3.3rem]">
-                {isAuthor ? (
-                  <>
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleStartEditComment(comment.id, comment.content);
-                      }}
-                    >
-                      수정
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRequestDeleteComment(comment.id);
-                      }}
-                    >
-                      삭제
-                    </DropdownMenuItem>
-                  </>
-                ) : (
-                  <>
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenReportDialog(comment);
-                      }}
-                    >
-                      신고
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleOpenBlockConfirm(comment);
-                      }}
-                    >
-                      차단
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-        </div>
-        {editingCommentId === comment.id ? (
-          <div className={cn(isReply ? "pl-14" : "pl-11", "mt-1")}>
-            <Textarea
-              value={editDraft}
-              onChange={(e) => setEditDraft(e.target.value)}
-              rows={2}
-              maxLength={500}
-              className="text-sm resize-none"
-              disabled={editingSubmitting}
-            />
-            <div className="flex gap-2 mt-2">
-              <Button
-                size="sm"
-                onClick={() => handleSaveEditComment(comment.id)}
-                disabled={editingSubmitting || !editDraft.trim()}
-                className="gap-1"
-              >
-                저장
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={handleCancelEditComment}
-                disabled={editingSubmitting}
-              >
-                취소
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <p className={cn("text-sm text-foreground whitespace-pre-wrap break-words leading-relaxed", isReply ? "pl-14" : "pl-11")}>
-            {comment.content}
-          </p>
-        )}
-        <div className={cn("flex items-center gap-3 pl-11 mt-2.5", isReply && "pl-14")}>
-          <button
-            type="button"
-            onClick={() => handleCommentLikeToggle(comment)}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors"
-            aria-label={comment.is_liked ? "좋아요 취소" : "좋아요"}
-          >
-            <Heart
-              className={cn(
-                "w-4 h-4 transition-all",
-                comment.is_liked ? "fill-destructive text-destructive" : ""
               )}
-            />
-            {comment.like_count > 0 && (
-              <span className={cn(comment.is_liked && "text-destructive")}>
-                {comment.like_count}
-              </span>
-            )}
-          </button>
-          {!isReply && canComment && editingCommentId !== comment.id && (
-            <button
-              type="button"
-              onClick={() => setReplyingToCommentId(comment.id)}
-              className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              답글
-            </button>
-          )}
-        </div>
-        {!isReply && isReplyingThis && (
-          <div className="mt-5 pl-11 flex flex-col gap-2">
-            <Textarea
-              value={replyDraft}
-              onChange={(e) => setReplyDraft(e.target.value)}
-              placeholder="답글을 입력하세요..."
-              rows={2}
-              maxLength={500}
-              className="text-sm resize-none"
-            />
-            <div className="flex gap-2">
-              <Button
-                size="sm"
-                onClick={() => handleReplySubmit(comment.id)}
-                disabled={submittingReply || !replyDraft.trim()}
-                className="gap-1"
-              >
-                <Send className="w-3.5 h-3.5" />
-                등록
-              </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => { setReplyingToCommentId(null); setReplyDraft(""); }}
-              >
-                취소
-              </Button>
             </div>
           </div>
-        )}
-        {replies.length > 0 && (
-          <div className="mt-2 space-y-0">
-            {replies
-              .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-              .map((r) => renderCommentBlock(r, true))}
-          </div>
-        )}
+        </div>
+        {replies.length > 0 &&
+          [...replies]
+            .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+            .map((r) => renderCommentBlock(r, true))}
       </div>
     );
   };
 
   return (
-      <div className="min-h-screen h-screen overflow-y-auto bg-background">
-        <div className="fixed top-0 left-0 right-0 z-20 bg-card border-b">
-          <div className="max-w-md mx-auto px-4 h-14 flex items-center justify-between">
-            <Button variant="ghost" size="icon" onClick={onBack} aria-label="뒤로가기">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <span className="font-semibold">글 상세</span>
-            {isOwner ? (
-              <Button variant="ghost" size="icon" onClick={() => setDeleteDialogOpen(true)}>
-                <MoreVertical className="w-5 h-5" />
-              </Button>
-            ) : <div className="w-10" />}
-          </div>
-        </div>
-        <div className="pt-14 min-h-full bg-background">
-          <div className="max-w-md mx-auto w-full min-h-[calc(100vh-3.5rem)] bg-white pb-[calc(8.5rem+env(safe-area-inset-bottom,0px))]">
-            {/* 상단 작성자: 가로 패딩은 제목/내용과 동일 px-4 */}
-            <div className="px-4 py-4">
+      <div className="h-screen min-h-screen overflow-y-auto bg-app-shell">
+        <AppHeader
+          title="커뮤니티"
+          onBack={onBack}
+          trailing={
+            isOwner ? (
+              <button
+                type="button"
+                aria-label="게시글 메뉴"
+                onClick={() => setDeleteDialogOpen(true)}
+                className="flex h-10 w-10 items-center justify-center"
+              >
+                <MaskIcon src={menuIcon} size={24} className="bg-app-gray-800" />
+              </button>
+            ) : undefined
+          }
+        />
+        <div className="mx-auto min-h-[calc(100vh-3.5rem)] w-full max-w-lg bg-white pb-[calc(7rem+env(safe-area-inset-bottom,0px))]">
+          {/* 본문: 작성자 줄 · 배지 · 제목 · 내용 · 사진 · 액션 줄 */}
+          <div className="px-5">
             <div
-              className={`flex items-center gap-3 ${isAcademyPost ? 'cursor-pointer' : ''}`}
+              className={cn("flex items-center gap-2.5 pt-5", isAcademyPost && "cursor-pointer")}
               onClick={handleAcademyClick}
               role={isAcademyPost ? 'button' : undefined}
             >
-              <div className={`w-10 h-10 rounded-full overflow-hidden shrink-0 ${isAcademyPost ? 'bg-secondary' : 'bg-primary/20'}`}>
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-gray-200 text-app-gray-600">
                 {profileImage ? (
-                  <img src={profileImage} alt={displayName} className="w-full h-full object-cover" />
+                  <img src={profileImage} alt={displayName} className="h-full w-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-primary font-bold">
-                    {displayInitial}
-                  </div>
+                  <User className="h-[22px] w-[22px]" />
                 )}
               </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="text-sm font-medium text-foreground">{displayName}</p>
-                  <Badge
-                    variant="secondary"
-                    className={`text-[10px] px-1.5 py-0 shrink-0 ${isAcademyPost ? 'bg-primary/10 text-primary' : 'bg-amber-500/20 text-amber-600'}`}
-                  >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5">
+                  <p className="truncate text-title-md font-semibold text-app-gray-900">{displayName}</p>
+                  <AppTag tone={isAcademyPost ? "mint" : "gray"} className="shrink-0 px-1.5 text-caption-ss">
                     {authorLabel}
-                  </Badge>
+                  </AppTag>
                 </div>
-                <p className="text-xs text-muted-foreground">
+                <p className="mt-0.5 text-body-sm text-app-gray-500">
                   {formatCommentTimestamp(post.created_at)}
                 </p>
               </div>
-              </div>
             </div>
-            <div className="px-4 pb-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Badge className={cn("text-xs px-2 py-0.5", config.color)}>
-                  {config.label}
-                </Badge>
-              </div>
-              <h1 className="text-left text-lg font-bold mb-4">
-                {post.title}
-              </h1>
-              {imageUrls.length > 0 && (
-                <div className="mb-4 relative">
-                  <div className="overflow-hidden rounded-lg" ref={emblaRef}>
-                    <div className="flex">
-                      {imageUrls.map((url, index) => (
-                        <div key={index} className="flex-[0_0_100%] min-w-0">
-                          <img
-                            src={url}
-                            alt={`${post.title} ${index + 1}`}
-                            className="w-full aspect-video object-cover cursor-pointer"
-                            onClick={() => handleImageClick(index)}
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  {imageUrls.length > 1 && (
-                    <>
-                      <button
-                        type="button"
-                        onClick={scrollPrev}
-                        className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors"
-                      >
-                        <ChevronLeft className="w-5 h-5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={scrollNext}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/50 rounded-full flex items-center justify-center text-white hover:bg-black/70 transition-colors"
-                      >
-                        <ChevronRight className="w-5 h-5" />
-                      </button>
-                      <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex gap-1.5">
-                        {imageUrls.map((_, index) => (
-                          <div
-                            key={index}
-                            className={cn(
-                              "w-2 h-2 rounded-full transition-colors",
-                              currentSlide === index ? "bg-white" : "bg-white/50"
-                            )}
-                          />
-                        ))}
-                      </div>
-                    </>
-                  )}
-                </div>
-              )}
-              {post.type === 'seminar' && onSeminarClick && post.seminar_id && (
-                <Button variant="default" className="w-full mb-4 gap-2" onClick={handleSeminarClick}>
-                  <Calendar className="w-4 h-4" />
-                  설명회 신청하기
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              )}
-              {post.type === 'event' && isAcademyPost && (
-                <Button
-                  variant="outline"
-                  className="w-full mb-4 gap-2 border-purple-500/50 text-purple-600 hover:bg-purple-50"
-                  onClick={handleAcademyClick}
-                >
-                  <PartyPopper className="w-4 h-4" />
-                  학원 이벤트 보기
-                  <ChevronRight className="w-4 h-4" />
-                </Button>
-              )}
-              <div className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
-                {post.body || "내용이 없습니다."}
-              </div>
+
+            <div className="mt-5">
+              <AppTag className="px-2 py-[3px] text-caption-ss font-medium text-app-gray-800">
+                {typeLabel}
+              </AppTag>
             </div>
-            <div ref={commentsSectionRef} className="w-full border-t-8 border-slate-100 bg-white px-4 pt-4">
-                <div className="mb-4 flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-semibold text-foreground">댓글 {comments.length}</h4>
-                  <div className="flex items-center gap-0.5 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => setCommentSortOrder('latest')}
-                      className={cn(
-                        "px-2 py-1 text-xs rounded-md transition-colors",
-                        commentSortOrder === 'latest'
-                          ? "bg-primary text-primary-foreground font-medium"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                      )}
-                    >
-                      최신순
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setCommentSortOrder('popular')}
-                      className={cn(
-                        "px-2 py-1 text-xs rounded-md transition-colors",
-                        commentSortOrder === 'popular'
-                          ? "bg-primary text-primary-foreground font-medium"
-                          : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                      )}
-                    >
-                      추천순
-                    </button>
-                  </div>
-                </div>
-                {commentsLoading ? (
-                  <p className="text-sm text-muted-foreground">댓글을 불러오는 중...</p>
-                ) : comments.length === 0 ? null : (
-                  <div className="space-y-3">
-                    {[...roots]
-                      .sort((a, b) => {
-                        if (commentSortOrder === 'latest') {
-                          return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
-                        }
-                        return (b.like_count ?? 0) - (a.like_count ?? 0);
-                      })
-                      .map((root) => renderCommentBlock(root, false))}
-                  </div>
+            <h1 className="mt-2 break-words text-title-lg font-semibold text-app-gray-900">
+              {post.title}
+            </h1>
+            <div className="mt-4 whitespace-pre-wrap break-words text-body-md leading-[1.5] text-app-gray-800">
+              {post.body || "내용이 없습니다."}
+            </div>
+
+            {imageUrls.length === 1 && (
+              <img
+                src={imageUrls[0]}
+                alt={post.title}
+                className="mt-4 h-[200px] w-full cursor-pointer rounded-xl bg-app-gray-100 object-cover"
+                onClick={() => handleImageClick(0)}
+              />
+            )}
+            {imageUrls.length > 1 && (
+              <div className="mt-4 flex gap-2 overflow-x-auto scrollbar-hide">
+                {imageUrls.map((url, index) => (
+                  <img
+                    key={index}
+                    src={url}
+                    alt={`${post.title} ${index + 1}`}
+                    className="h-[118px] w-[118px] shrink-0 cursor-pointer rounded-xl bg-app-gray-100 object-cover"
+                    onClick={() => handleImageClick(index)}
+                  />
+                ))}
+              </div>
+            )}
+
+            {post.type === 'seminar' && onSeminarClick && post.seminar_id && (
+              <Button size="lg" className="mt-5 w-full gap-2" onClick={handleSeminarClick}>
+                <Calendar className="h-4 w-4" />
+                설명회 신청하기
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
+            {post.type === 'event' && isAcademyPost && (
+              <Button size="lg" variant="secondary" className="mt-5 w-full gap-2" onClick={handleAcademyClick}>
+                <PartyPopper className="h-4 w-4" />
+                학원 이벤트 보기
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            )}
+
+            {/* 액션 줄: 좋아요 · 댓글 수 */}
+            <div className="mt-5 flex items-center gap-4 pb-4 text-body-md font-medium text-app-gray-800">
+              <button
+                type="button"
+                aria-label={post.is_liked ? "좋아요 취소" : "좋아요"}
+                onClick={() => onLikeToggle(post.id, post.is_liked || false)}
+                className={cn("flex items-center gap-1", post.is_liked && "text-[#FF7A66]")}
+              >
+                {post.is_liked ? (
+                  <img src={likeFilledIcon} alt="" className="h-[23px] w-[23px]" />
+                ) : (
+                  <MaskIcon src={likeIcon} size={23} className="bg-app-gray-800" />
                 )}
-              </div>
+                <span>{post.like_count}</span>
+              </button>
+              <button
+                type="button"
+                aria-label="댓글 쓰기"
+                onClick={handleCommentButtonClick}
+                className="flex items-center gap-1"
+              >
+                <MaskIcon src={commentIcon} size={20} className="bg-app-gray-800" />
+                <span>{comments.length}</span>
+              </button>
             </div>
           </div>
-        {/* 하단 고정: 액션 바(좋아요·댓글 수) + 댓글 입력창 - 가로 패딩은 헤더(뒤로가기·글 상세)와 동일 */}
-        <div className="fixed bottom-0 left-0 right-0 bg-card border-t border-border z-10 pb-[env(safe-area-inset-bottom,0px)]">
-          <div className="max-w-md mx-auto px-4">
-            {/* 액션 바: 좋아요, 댓글 수만 */}
-            <div className="py-3 flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => onLikeToggle(post.id, post.is_liked || false)}
-                className="flex items-center gap-1.5 text-sm transition-colors"
-              >
-                <Heart
-                  className={cn(
-                    "w-5 h-5 transition-all",
-                    post.is_liked ? "fill-destructive text-destructive" : "text-muted-foreground hover:text-destructive"
-                  )}
-                />
-                <span className={cn("text-foreground", post.is_liked && "text-destructive")}>
-                  {post.like_count > 0 ? post.like_count : ""}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={handleCommentButtonClick}
-                className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <MessageCircle className="w-5 h-5" />
-                <span className="text-foreground">{comments.length}</span>
-              </button>
-            </div>
-            {/* 댓글 입력창 (작성 불가 시에도 UI는 노출하되 disabled) */}
-            <div className="flex items-center gap-2 pb-3">
-              <div
-                className={cn(
-                  "flex-1 flex items-center min-h-11 rounded-full border pl-4 pr-2",
-                  canComment ? "bg-muted border-input" : "bg-muted/40 border-border"
-                )}
-              >
-                <Textarea
-                  ref={commentInputRef}
-                  value={commentText}
-                  onChange={(e) => {
-                    if (!canComment) return;
-                    setCommentText(e.target.value);
-                  }}
-                  placeholder={canComment ? "댓글을 입력하세요..." : "댓글 작성은 학부모/학생 계정에서 가능합니다."}
-                  rows={1}
-                  maxLength={500}
-                  disabled={!canComment}
-                  className="flex-1 min-h-0 border-0 bg-transparent px-0 py-3 text-sm leading-5 resize-none focus-visible:ring-0 focus-visible:outline-none focus-visible:ring-offset-0 disabled:opacity-100"
-                />
-                <Button
-                  size="icon"
-                  className={cn(
-                    "rounded-full w-9 h-9 shrink-0",
-                    canComment
-                      ? "bg-primary hover:bg-primary/90 text-primary-foreground"
-                      : "bg-muted text-muted-foreground"
-                  )}
-                  onClick={handleCommentSubmit}
-                  disabled={!canComment || submittingComment || !commentText.trim()}
-                >
-                  <Send className="w-4 h-4" />
-                </Button>
+
+          {/* 댓글 */}
+          <div ref={commentsSectionRef} className="border-t border-app-gray-100">
+            <div className="px-5 pt-4">
+              <h4 className="text-title-md font-semibold text-app-gray-600">댓글 {comments.length}</h4>
+              <div className="mt-3 flex items-center gap-4">
+                {commentSortOptions.map((option) => {
+                  const selected = commentSortOrder === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => setCommentSortOrder(option.value)}
+                      className={cn(
+                        "flex items-center gap-1.5 text-body-md",
+                        selected ? "font-semibold text-app-gray-900" : "text-app-gray-400",
+                      )}
+                    >
+                      <span className={cn("h-1 w-1 rounded-full", selected ? "bg-app-green2" : "bg-app-gray-400")} />
+                      {option.label}
+                    </button>
+                  );
+                })}
               </div>
+            </div>
+            <div className="mt-2">
+              {commentsLoading ? (
+                <p className="px-5 py-6 text-body-md text-app-gray-400">댓글을 불러오는 중...</p>
+              ) : comments.length === 0 ? (
+                <p className="px-5 py-6 text-body-md text-app-gray-400">아직 댓글이 없어요.</p>
+              ) : (
+                [...roots]
+                  .sort((a, b) => {
+                    if (commentSortOrder === 'latest') {
+                      return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+                    }
+                    return (b.like_count ?? 0) - (a.like_count ?? 0);
+                  })
+                  .map((root) => renderCommentBlock(root, false))
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* 하단 고정 댓글 입력 바 (답글 작성 중에는 대상 안내 줄이 위에 붙는다) */}
+        <div className="fixed bottom-0 left-0 right-0 z-10 pb-[env(safe-area-inset-bottom,0px)]">
+          <div className="mx-auto max-w-lg border-t border-app-gray-100 bg-white px-4 py-2.5">
+            {isReplying && (
+              <div className="mb-2 flex items-center justify-between text-body-sm text-app-gray-500">
+                <span className="truncate">{replyTargetName}님에게 답글 작성 중</span>
+                <button
+                  type="button"
+                  aria-label="답글 취소"
+                  onClick={handleCancelReply}
+                  className="flex shrink-0 items-center gap-0.5 pl-2"
+                >
+                  취소
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            )}
+            <div className="flex items-end gap-1.5">
+              <Textarea
+                ref={commentInputRef}
+                value={inputValue}
+                onChange={(e) => {
+                  if (!canComment) return;
+                  if (isReplying) {
+                    setReplyDraft(e.target.value);
+                    return;
+                  }
+                  setCommentText(e.target.value);
+                }}
+                placeholder={
+                  !canComment
+                    ? "댓글 작성은 학부모/학생 계정에서 가능합니다."
+                    : isReplying
+                      ? "답글을 남겨보세요"
+                      : "댓글을 남겨보세요"
+                }
+                rows={1}
+                maxLength={500}
+                disabled={!canComment}
+                className="min-h-8 flex-1 resize-none rounded-[20px] border-0 bg-app-gray-100 px-2.5 py-1.5 text-body-md text-app-gray-900 placeholder:text-app-gray-500 disabled:opacity-100"
+              />
+              <button
+                type="button"
+                aria-label={isReplying ? "답글 등록" : "댓글 등록"}
+                onClick={handleInputSubmit}
+                disabled={!canComment || inputSubmitting || !inputValue.trim()}
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-gray-100 disabled:opacity-60"
+              >
+                <MaskIcon src={sendIcon} size={24} className="bg-app-gray-700" />
+              </button>
             </div>
           </div>
         </div>
@@ -1104,7 +1078,7 @@ const FeedPostDetailSheet = ({
               <AlertDialogAction
                 onClick={handleDelete}
                 disabled={deleting}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className={DESTRUCTIVE_ACTION_CLASS}
               >
                 {deleting ? "삭제 중..." : "삭제"}
               </AlertDialogAction>
@@ -1125,7 +1099,7 @@ const FeedPostDetailSheet = ({
               <AlertDialogAction
                 onClick={handleConfirmDeleteComment}
                 disabled={commentDeleting}
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className={DESTRUCTIVE_ACTION_CLASS}
               >
                 {commentDeleting ? "삭제 중..." : "삭제"}
               </AlertDialogAction>
@@ -1134,19 +1108,19 @@ const FeedPostDetailSheet = ({
         </AlertDialog>
 
         <Dialog open={reportDialogOpen} onOpenChange={setReportDialogOpen}>
-          <DialogContent className="max-w-md w-[calc(100%-1rem)] p-0 gap-0 top-auto bottom-0 translate-y-0 sm:translate-y-0 rounded-t-2xl rounded-b-none sm:rounded-t-2xl sm:rounded-b-none border-0 [&>button]:hidden">
-            <div className="h-1.5 w-12 rounded-full bg-muted mx-auto mt-3" />
-            <div className="px-6 pb-6 pt-4">
+          <DialogContent className="max-w-md w-[calc(100%-1rem)] p-0 gap-0 top-auto bottom-0 translate-y-0 sm:translate-y-0 rounded-t-[20px] rounded-b-none sm:rounded-t-[20px] sm:rounded-b-none border-0 bg-white [&>button]:hidden">
+            <div className="mx-auto mt-3 h-1 w-10 rounded-full bg-app-gray-300" />
+            <div className="px-5 pb-5 pt-4">
               <DialogHeader className="text-left">
-                <DialogTitle className="text-lg font-bold">댓글 신고</DialogTitle>
-                <DialogDescription>신고 사유를 선택해주세요</DialogDescription>
+                <DialogTitle className="text-title-lg font-semibold text-app-gray-900">댓글 신고</DialogTitle>
+                <DialogDescription className="text-body-md text-app-gray-600">신고 사유를 선택해주세요</DialogDescription>
               </DialogHeader>
 
-              <div className="mt-6 border-t border-border">
+              <div className="mt-4">
                 {commentReportReasons.map((reason) => (
                   <label
                     key={reason}
-                    className="flex items-center gap-3 py-4 border-b border-border cursor-pointer"
+                    className="flex cursor-pointer items-center gap-3 py-3.5"
                   >
                     <input
                       type="radio"
@@ -1156,17 +1130,17 @@ const FeedPostDetailSheet = ({
                       checked={selectedReportReason === reason}
                       onChange={() => setSelectedReportReason(reason)}
                     />
-                    <span className="h-5 w-5 rounded-full border border-muted-foreground/30 flex items-center justify-center transition-colors peer-checked:bg-primary peer-checked:border-white peer-checked:[&>span]:opacity-100">
+                    <span className="h-5 w-5 rounded-full border border-app-gray-300 flex items-center justify-center transition-colors peer-checked:bg-app-green2 peer-checked:border-app-green2 peer-checked:[&>span]:opacity-100">
                       <span className="h-2 w-2 rounded-full bg-white opacity-0 transition-opacity" />
                     </span>
-                    <span className="text-sm text-foreground">{reason}</span>
+                    <span className="text-title-md font-medium text-app-gray-800">{reason}</span>
                   </label>
                 ))}
               </div>
 
               {selectedReportReason === "기타" && (
                 <Textarea
-                  className="mt-4 min-h-28 text-sm resize-none"
+                  className="mt-2 min-h-28 resize-none text-body-md text-app-gray-900"
                   placeholder="신고 사유를 입력해주세요"
                   maxLength={300}
                   value={customReportReason}
@@ -1174,11 +1148,11 @@ const FeedPostDetailSheet = ({
                 />
               )}
 
-              <div className="mt-6 flex gap-3">
+              <div className="mt-5 flex gap-2">
                 <Button
                   type="button"
-                  variant="outline"
-                  className="flex-1 h-12 rounded-full"
+                  size="lg"
+                  className="flex-1 bg-app-gray-50 px-0 font-medium text-app-text hover:bg-app-gray-100"
                   onClick={() => setReportDialogOpen(false)}
                   disabled={reportSubmitting}
                 >
@@ -1186,7 +1160,8 @@ const FeedPostDetailSheet = ({
                 </Button>
                 <Button
                   type="button"
-                  className="flex-1 h-12 rounded-full"
+                  size="lg"
+                  className="flex-1 px-0 font-medium"
                   onClick={handleSubmitReport}
                   disabled={reportSubmitting}
                 >

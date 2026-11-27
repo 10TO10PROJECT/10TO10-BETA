@@ -1,14 +1,13 @@
 import { useState, useEffect } from "react";
+import Logo from "@/components/Logo";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useBusinessVerification } from "@/hooks/useBusinessVerification";
 import { useAcademyMembership } from "@/hooks/useAcademyMembership";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import Logo from "@/components/Logo";
-import { ArrowLeft, Building2, Users, Loader2, Lock } from "lucide-react";
+import { Building2, ChevronLeft, KeyRound, Loader2, Lock } from "lucide-react";
+import OptionCard from "@/components/app/my/OptionCard";
 
 const AcademyOnboardingPage = () => {
   const navigate = useNavigate();
@@ -67,114 +66,94 @@ const AcademyOnboardingPage = () => {
   if (checkingAuth || membershipLoading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <h1 className="font-semibold text-foreground">학원 계정 설정</h1>
-        </div>
-      </header>
-
-      <main className="max-w-lg mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <div className="mx-auto mb-4">
-            <Logo size="md" showText={false} />
+    <div className="flex min-h-screen min-h-dvh flex-col bg-app-shell">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col bg-white">
+        {/* 뒤로가기만 있는 상단 바 (앱 SignupBackAppBar) */}
+        <header className="relative flex h-14 shrink-0 items-center px-1">
+          <div className="pointer-events-none absolute inset-x-0 flex justify-center">
+            <Logo size="sm" showText={false} />
           </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">학원 계정을 설정해주세요</h2>
-          <p className="text-sm text-muted-foreground">
-            새 학원을 등록하거나, 기존 학원에 참여할 수 있습니다
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {/* Option 1: Register New Academy */}
-          <Card 
-            className={`shadow-card border-border cursor-pointer transition-colors ${
-              isVerified ? 'hover:border-primary/50' : 'opacity-80'
-            }`}
-            onClick={handleRegisterNewAcademy}
+          <button
+            type="button"
+            aria-label="뒤로가기"
+            onClick={() => navigate(-1)}
+            className="flex h-11 w-11 items-center justify-center text-app-gray-800"
           >
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center">
-                  <Building2 className="w-6 h-6 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    새 학원 등록하기
-                    {!isVerified && !verificationLoading && (
-                      <Lock className="w-4 h-4 text-muted-foreground" />
-                    )}
-                  </CardTitle>
-                  <CardDescription className="text-xs">
-                    원장으로서 새 학원을 등록합니다
-                  </CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent className="pt-0">
-              <p className="text-sm text-muted-foreground">
-                {isVerified 
-                  ? "학원 정보를 입력하고 프로필을 생성합니다. 등록 후 다른 관리자를 초대할 수 있습니다."
-                  : "사업자 인증을 완료하면 학원을 등록할 수 있습니다."
-                }
-              </p>
-            </CardContent>
-          </Card>
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
+          </button>
+        </header>
 
-          {/* Divider */}
-          <div className="flex items-center gap-4 py-2">
-            <div className="flex-1 h-px bg-border" />
-            <span className="text-xs text-muted-foreground">또는</span>
-            <div className="flex-1 h-px bg-border" />
+        <main className="flex flex-1 flex-col px-6 pb-[35px] pt-10">
+          <h1 className="whitespace-pre-line text-headline-main font-semibold text-app-text">
+            {"학원 가입 방식을\n선택해주세요"}
+          </h1>
+          <p className="mt-2 text-body-sm text-app-gray-600">
+            새 학원을 등록하거나, 받은 참여 코드로 참여할 수 있어요.
+          </p>
+
+          {/* Option 1: Register New Academy */}
+          <div className="mt-12">
+            <OptionCard
+              icon={<Building2 className="h-6 w-6" />}
+              title="새 학원 등록하기"
+              description="원장·대표라면 학원 정보를 등록해요"
+              onClick={handleRegisterNewAcademy}
+              trailing={
+                !isVerified && !verificationLoading ? (
+                  <Lock className="ml-2 h-4 w-4 shrink-0 text-app-gray-400" />
+                ) : undefined
+              }
+            />
+            <p className="mt-2 px-1 text-body-sm text-app-gray-600">
+              {isVerified
+                ? "학원 정보를 입력하고 프로필을 생성합니다. 등록 후 다른 관리자를 초대할 수 있습니다."
+                : "사업자 인증을 완료하면 학원을 등록할 수 있습니다."}
+            </p>
           </div>
 
           {/* Option 2: Join Existing Academy */}
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-3">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-xl bg-accent/10 flex items-center justify-center">
-                  <Users className="w-6 h-6 text-accent" />
-                </div>
-                <div className="flex-1">
-                  <CardTitle className="text-base">기존 학원에 참여하기</CardTitle>
-                  <CardDescription className="text-xs">
-                    참여 코드로 학원 관리자가 됩니다
-                  </CardDescription>
-                </div>
+          <div className="mt-4 rounded-xl border border-app-gray-100 bg-white px-5 py-4">
+            <div className="flex items-center">
+              <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-app-gray-50 text-app-green2">
+                <KeyRound className="h-6 w-6" />
+              </span>
+              <div className="ml-4 min-w-0 flex-1">
+                <h2 className="text-title-md font-semibold text-app-gray-900">참여 코드로 참여하기</h2>
+                <p className="mt-1 text-body-sm text-app-gray-700">
+                  강사·직원이라면 받은 참여 코드를 입력해요
+                </p>
               </div>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">
-                학원 원장님에게 받은 6자리 참여 코드를 입력하세요.
-              </p>
-              <div className="flex gap-2">
-                <Input
-                  placeholder="참여 코드 (예: ABC123)"
-                  value={joinCode}
-                  onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
-                  maxLength={6}
-                  className="uppercase text-center tracking-widest font-mono"
-                />
-                <Button 
-                  onClick={handleJoinByCode}
-                  disabled={joining || !joinCode.trim()}
-                >
-                  {joining ? <Loader2 className="w-4 h-4 animate-spin" /> : "참여"}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-      </main>
+            </div>
+            <p className="mt-5 text-body-sm text-app-text">참여 코드</p>
+            <div className="mt-2 flex gap-2">
+              <Input
+                placeholder="참여 코드 (예: ABC123)"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value.toUpperCase())}
+                maxLength={6}
+                className="uppercase text-center tracking-widest font-mono"
+              />
+              <button
+                type="button"
+                onClick={handleJoinByCode}
+                disabled={joining || !joinCode.trim()}
+                className="flex h-11 w-[94px] shrink-0 items-center justify-center rounded-lg bg-app-gray-600 text-body-md font-medium text-white disabled:bg-app-gray-300"
+              >
+                {joining ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : "참여"}
+              </button>
+            </div>
+            <p className="mt-2 text-body-sm text-app-gray-600">
+              학원 원장님에게 받은 6자리 참여 코드를 입력하세요.
+            </p>
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

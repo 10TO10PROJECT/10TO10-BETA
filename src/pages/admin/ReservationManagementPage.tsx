@@ -1,13 +1,17 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
-import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AcademyPageHeader from "@/components/app/academy-home/AcademyPageHeader";
+import {
+  ACADEMY_CARD_CLASS,
+  AcademyEmptyMessage,
+  AcademyFilterChip,
+  AcademyLoadingSpinner,
+  ReservationCardButton,
+  ReservationGradeBadge,
+  ReservationStatusPill,
+} from "@/components/app/academy-home/AcademyReservationParts";
 import { useToast } from "@/hooks/use-toast";
-import { Calendar, User, GraduationCap, Clock, CheckCircle, XCircle, Phone } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -20,6 +24,12 @@ interface ReservationWithParent extends ConsultationReservation {
     phone: string | null;
   };
 }
+
+const STATUS_TABS = [
+  { value: "pending", label: "예정" },
+  { value: "completed", label: "완료" },
+  { value: "cancelled", label: "취소" },
+] as const;
 
 const ReservationManagementPage = () => {
   const [reservations, setReservations] = useState<ReservationWithParent[]>([]);
@@ -123,21 +133,6 @@ const ReservationManagementPage = () => {
     }
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
-      case "pending":
-        return <Badge variant="secondary" className="bg-amber-100 text-amber-700">대기중</Badge>;
-      case "confirmed":
-        return <Badge variant="secondary" className="bg-blue-100 text-blue-700">확정</Badge>;
-      case "completed":
-        return <Badge variant="secondary" className="bg-green-100 text-green-700">완료</Badge>;
-      case "cancelled":
-        return <Badge variant="destructive">취소됨</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
-  };
-
   const formatReservationDateTime = (dateStr: string, timeStr: string) => {
     const date = new Date(dateStr);
     return format(date, "M월 d일 (EEE)", { locale: ko }) + ` ${timeStr}`;
@@ -154,152 +149,102 @@ const ReservationManagementPage = () => {
   const completedCount = reservations.filter(r => r.status === "completed").length;
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showText={false} />
-          <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-            방문 상담 관리
-          </span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AcademyPageHeader title="상담 예약" showLogo />
 
-      {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Calendar className="w-5 h-5 text-primary" />
-          <h2 className="font-semibold text-lg text-foreground">방문 상담 예약 목록</h2>
-        </div>
+      <main className="mx-auto max-w-lg px-5 pb-6 pt-4">
+        <h2 className="text-[15px] font-bold leading-5 text-app-text">방문 상담 예약 목록</h2>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <Card className="shadow-card border-border">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-primary">{pendingCount}</div>
-              <div className="text-xs text-muted-foreground">예정된 상담</div>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card border-border">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-green-600">{completedCount}</div>
-              <div className="text-xs text-muted-foreground">완료된 상담</div>
-            </CardContent>
-          </Card>
+        {/* 집계 (WEB 전용): 앱 집계 바와 같은 #F5F5F5 배경 */}
+        <div className="mt-3 grid grid-cols-2 divide-x divide-app-gray-200 rounded-xl bg-app-gray-50 py-3.5 text-center">
+          <div>
+            <div className="text-headline font-bold text-app-text">{pendingCount}</div>
+            <div className="text-body-sm text-app-text-sub">예정된 상담</div>
+          </div>
+          <div>
+            <div className="text-headline font-bold text-app-text">{completedCount}</div>
+            <div className="text-body-sm text-app-text-sub">완료된 상담</div>
+          </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="w-full grid grid-cols-3 mb-4">
-            <TabsTrigger value="pending">예정</TabsTrigger>
-            <TabsTrigger value="completed">완료</TabsTrigger>
-            <TabsTrigger value="cancelled">취소</TabsTrigger>
-          </TabsList>
+        {/* 상태 필터: 앱 AcademyFilterChip */}
+        <div className="my-4 flex flex-wrap gap-2">
+          {STATUS_TABS.map((tab) => (
+            <AcademyFilterChip
+              key={tab.value}
+              selected={activeTab === tab.value}
+              onClick={() => setActiveTab(tab.value)}
+            >
+              {tab.label}
+            </AcademyFilterChip>
+          ))}
+        </div>
 
-          <TabsContent value={activeTab}>
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-              </div>
-            ) : filteredReservations.length === 0 ? (
-              <Card className="shadow-card border-border">
-                <CardContent className="p-8 text-center">
-                  <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                  <p className="text-muted-foreground">
-                    {activeTab === "pending" && "예정된 상담이 없습니다."}
-                    {activeTab === "completed" && "완료된 상담이 없습니다."}
-                    {activeTab === "cancelled" && "취소된 상담이 없습니다."}
+        {loading ? (
+          <AcademyLoadingSpinner />
+        ) : filteredReservations.length === 0 ? (
+          <AcademyEmptyMessage>
+            {activeTab === "pending" && "예정된 상담이 없습니다."}
+            {activeTab === "completed" && "완료된 상담이 없습니다."}
+            {activeTab === "cancelled" && "취소된 상담이 없습니다."}
+          </AcademyEmptyMessage>
+        ) : (
+          <div className="space-y-3">
+            {filteredReservations.map((reservation) => (
+              <div key={reservation.id} className={ACADEMY_CARD_CLASS}>
+                <div className="flex items-center gap-1.5">
+                  <ReservationStatusPill status={reservation.status} />
+                  {reservation.student_grade && (
+                    <ReservationGradeBadge>{reservation.student_grade}</ReservationGradeBadge>
+                  )}
+                </div>
+                <h4 className="mt-2.5 text-[15px] font-bold leading-5 text-app-text">
+                  {reservation.parent && `${reservation.parent.user_name || "학부모"} · `}
+                  {reservation.student_name} 학생
+                </h4>
+                <p className="mt-1 text-caption-lg font-medium text-app-text">
+                  {formatReservationDateTime(reservation.reservation_date, reservation.reservation_time)}
+                </p>
+                {reservation.parent?.phone && (
+                  <p className="mt-1 text-caption-lg text-app-text-sub">{reservation.parent.phone}</p>
+                )}
+                {reservation.message && (
+                  <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-[1.45] text-app-text-sub">
+                    {reservation.message}
                   </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-4">
-                {filteredReservations.map((reservation) => (
-                  <Card key={reservation.id} className="shadow-card border-border">
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="flex items-center gap-2">
-                          <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
-                            <User className="w-5 h-5 text-primary" />
-                          </div>
-                          <div>
-                            <h4 className="font-medium text-foreground">
-                              {reservation.student_name}
-                            </h4>
-                            <div className="flex items-center gap-1 text-xs text-muted-foreground">
-                              <GraduationCap className="w-3 h-3" />
-                              <span>{reservation.student_grade || "학년 미정"}</span>
-                            </div>
-                          </div>
-                        </div>
-                        {getStatusBadge(reservation.status)}
-                      </div>
+                )}
 
-                      {/* Reservation Date/Time */}
-                      <div className="flex items-center gap-2 text-sm font-medium text-primary mb-3 bg-primary/5 rounded-lg p-2">
-                        <Clock className="w-4 h-4" />
-                        <span>{formatReservationDateTime(reservation.reservation_date, reservation.reservation_time)}</span>
-                      </div>
+                {reservation.status === "pending" && (
+                  <div className="mt-3.5 flex gap-2">
+                    <ReservationCardButton
+                      tone="approve"
+                      onClick={() => updateReservationStatus(reservation.id, "confirmed")}
+                    >
+                      승인
+                    </ReservationCardButton>
+                    <ReservationCardButton
+                      tone="reject"
+                      onClick={() => updateReservationStatus(reservation.id, "cancelled")}
+                    >
+                      거절
+                    </ReservationCardButton>
+                  </div>
+                )}
 
-                      {/* Parent Info */}
-                      {reservation.parent && (
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground mb-2">
-                          <User className="w-3 h-3" />
-                          <span>{reservation.parent.user_name || "학부모"}</span>
-                          {reservation.parent.phone && (
-                            <>
-                              <Phone className="w-3 h-3 ml-2" />
-                              <span>{reservation.parent.phone}</span>
-                            </>
-                          )}
-                        </div>
-                      )}
-
-                      {reservation.message && (
-                        <p className="text-sm text-muted-foreground bg-muted/50 rounded-lg p-3 mb-3">
-                          "{reservation.message}"
-                        </p>
-                      )}
-
-                      {/* Action Buttons */}
-                      {reservation.status === "pending" && (
-                        <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            onClick={() => updateReservationStatus(reservation.id, "confirmed")}
-                            className="flex-1 gap-1"
-                          >
-                            <CheckCircle className="w-4 h-4" />
-                            예약 확정
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => updateReservationStatus(reservation.id, "cancelled")}
-                            className="gap-1 text-destructive hover:text-destructive"
-                          >
-                            <XCircle className="w-4 h-4" />
-                            거절
-                          </Button>
-                        </div>
-                      )}
-
-                      {reservation.status === "confirmed" && (
-                        <Button
-                          size="sm"
-                          onClick={() => updateReservationStatus(reservation.id, "completed")}
-                          className="w-full gap-1"
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                          상담 완료
-                        </Button>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
+                {reservation.status === "confirmed" && (
+                  <div className="mt-3.5 flex">
+                    <ReservationCardButton
+                      tone="approve"
+                      onClick={() => updateReservationStatus(reservation.id, "completed")}
+                    >
+                      상담 완료
+                    </ReservationCardButton>
+                  </div>
+                )}
               </div>
-            )}
-          </TabsContent>
-        </Tabs>
+            ))}
+          </div>
+        )}
       </main>
 
       <AdminBottomNavigation />

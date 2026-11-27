@@ -30,7 +30,7 @@ const LoginRequiredDialog = ({ open, onOpenChange, redirectTo }: LoginRequiredDi
     <AlertDialog open={open} onOpenChange={onOpenChange}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>로그인 필요</AlertDialogTitle>
+          <AlertDialogTitle>로그인이 필요해요</AlertDialogTitle>
           <AlertDialogDescription>
             로그인이 필요한 서비스입니다. 로그인 페이지로 이동하시겠습니까?
           </AlertDialogDescription>
@@ -38,7 +38,7 @@ const LoginRequiredDialog = ({ open, onOpenChange, redirectTo }: LoginRequiredDi
         <AlertDialogFooter>
           <AlertDialogCancel>취소</AlertDialogCancel>
           <AlertDialogAction onClick={goToAuth}>
-            확인
+            로그인
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

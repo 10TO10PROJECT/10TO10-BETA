@@ -1,11 +1,9 @@
 import { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Check, Target } from "lucide-react";
 import { TAG_OPTIONS, TAG_CATEGORIES, getTagLabel, TagOption } from "@/lib/tagDictionary";
-import { cn } from "@/lib/utils";
+import {
+  AcademyChip,
+  AcademySectionTitle,
+} from "@/components/app/academy-profile/AcademyFormParts";
 
 interface AcademyTargetTagsEditorProps {
   selectedTags: string[];
@@ -54,17 +52,13 @@ const AcademyTargetTagsEditor = ({
   const displayCategories = ['subject', 'goal', 'style', 'grade', 'class_size', 'mgmt', 'delivery', 'shuttle'];
 
   return (
-    <Card className="shadow-card">
-      <CardHeader className="pb-4">
-        <CardTitle className="text-lg flex items-center gap-2">
-          <Target className="w-5 h-5 text-primary" />
-          타겟 학생 설정
-        </CardTitle>
-        <p className="text-sm text-muted-foreground">
-          우리 학원에 맞는 학생 유형을 선택하면 맞춤 추천에 활용됩니다
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-6">
+    <section>
+      <AcademySectionTitle
+        title="타겟 학생 설정"
+        hint="우리 학원에 맞는 학생 유형을 선택하면 맞춤 추천에 활용됩니다"
+      />
+
+      <div className="mt-3 space-y-5">
         {displayCategories.map(categoryKey => {
           const category = TAG_CATEGORIES[categoryKey];
           const options = TAG_OPTIONS[categoryKey] || [];
@@ -72,72 +66,64 @@ const AcademyTargetTagsEditor = ({
           const selectedInCategory = selectedTags.filter(t => t.startsWith(`${categoryKey}:`));
 
           return (
-            <div key={categoryKey} className="space-y-3">
+            <div key={categoryKey}>
               <button
+                type="button"
                 onClick={() => toggleCategory(categoryKey)}
-                className="w-full flex items-center justify-between"
+                className="flex w-full items-center gap-1.5 text-left"
                 disabled={disabled}
               >
-                <div className="flex items-center gap-2">
-                  <Label className="text-sm font-medium cursor-pointer">
-                    {category?.label || categoryKey}
-                  </Label>
-                  {category?.required && (
-                    <Badge variant="outline" className="text-[10px]">필수</Badge>
-                  )}
-                  {selectedInCategory.length > 0 && (
-                    <Badge variant="secondary" className="text-[10px]">
-                      {selectedInCategory.length}개 선택
-                    </Badge>
-                  )}
-                </div>
+                <span className="text-[13px] font-semibold leading-[18px] text-app-text">
+                  {category?.label || categoryKey}
+                </span>
+                {category?.required && (
+                  <span className="text-caption-md font-medium text-app-error">필수</span>
+                )}
+                {selectedInCategory.length > 0 && (
+                  <span className="text-caption-md font-medium text-app-primary-dark">
+                    {selectedInCategory.length}개 선택
+                  </span>
+                )}
               </button>
-              
+
               {isExpanded && (
-                <div className="flex flex-wrap gap-2">
-                  {options.map((option: TagOption) => {
-                    const selected = isSelected(option.key);
-                    return (
-                      <button
-                        key={option.key}
-                        onClick={() => toggleTag(option.key)}
-                        disabled={disabled}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-sm font-medium transition-all border",
-                          selected
-                            ? "bg-primary text-primary-foreground border-primary"
-                            : "bg-muted/50 text-foreground border-border hover:border-primary/50",
-                          disabled && "opacity-50 cursor-not-allowed"
-                        )}
-                      >
-                        {selected && <Check className="w-3 h-3 inline mr-1" />}
-                        {option.label}
-                      </button>
-                    );
-                  })}
+                <div className="mt-2.5 flex flex-wrap gap-2">
+                  {options.map((option: TagOption) => (
+                    <AcademyChip
+                      key={option.key}
+                      selected={isSelected(option.key)}
+                      onClick={() => toggleTag(option.key)}
+                      disabled={disabled}
+                    >
+                      {option.label}
+                    </AcademyChip>
+                  ))}
                 </div>
               )}
             </div>
           );
         })}
 
-        {/* Selected Summary */}
+        {/* 선택 요약 */}
         {selectedTags.length > 0 && (
-          <div className="pt-4 border-t border-border">
-            <p className="text-sm text-muted-foreground mb-2">
+          <div className="border-t border-app-gray-100 pt-3">
+            <p className="mb-2 text-body-sm text-app-gray-600">
               선택된 타겟 태그 ({selectedTags.length}개)
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-x-2 gap-y-1">
               {selectedTags.map(tag => (
-                <Badge key={tag} variant="default" className="text-xs">
+                <span
+                  key={tag}
+                  className="rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800"
+                >
                   {getTagLabel(tag)}
-                </Badge>
+                </span>
               ))}
             </div>
           </div>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 };
 

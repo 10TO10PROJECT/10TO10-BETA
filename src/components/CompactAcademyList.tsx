@@ -1,8 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { BookOpen, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronRight, School } from "lucide-react";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 
 interface Academy {
@@ -34,6 +32,8 @@ const styleNameMap: Record<string, string> = {
   mentored: "밀착관리형",
 };
 
+const SECTION_TITLE_CLASS = "px-5 pb-1 pt-7 text-title-lg font-semibold text-app-gray-900";
+
 const CompactAcademyList = ({ academies, learningStyle, loading, title }: CompactAcademyListProps) => {
   const navigate = useNavigate();
   const prefix = useRoutePrefix();
@@ -52,22 +52,17 @@ const CompactAcademyList = ({ academies, learningStyle, loading, title }: Compac
 
   if (loading) {
     return (
-      <section className="mb-8 px-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Sparkles className="w-5 h-5 text-primary" />
-          <h3 className="font-bold text-foreground">내 성향 맞춤 추천 학원</h3>
-        </div>
-        <div className="space-y-3">
+      <section>
+        <h3 className={SECTION_TITLE_CLASS}>내 성향 맞춤 추천 학원</h3>
+        <div className="divide-y divide-app-gray-100">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="p-3 animate-pulse">
-              <div className="flex gap-3">
-                <div className="w-14 h-14 rounded-lg bg-muted" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-24 bg-muted rounded" />
-                  <div className="h-3 w-32 bg-muted rounded" />
-                </div>
+            <div key={i} className="flex animate-pulse gap-2 px-5 py-3">
+              <div className="h-[82px] w-[82px] rounded-xl bg-app-gray-100" />
+              <div className="flex-1 space-y-2.5 pt-1">
+                <div className="h-4 w-24 rounded bg-app-gray-100" />
+                <div className="h-4 w-32 rounded bg-app-gray-100" />
               </div>
-            </Card>
+            </div>
           ))}
         </div>
       </section>
@@ -79,75 +74,69 @@ const CompactAcademyList = ({ academies, learningStyle, loading, title }: Compac
   }
 
   return (
-    <section className="mb-8 px-4">
-      <div className="flex items-center gap-2 mb-4">
-        <Sparkles className="w-5 h-5 text-primary" />
-        <h3 className="font-bold text-foreground">{displayTitle}</h3>
-      </div>
-      
-      <div className="space-y-3">
+    <section>
+      <h3 className={SECTION_TITLE_CLASS}>{displayTitle}</h3>
+
+      {/* 탐색 화면의 학원 목록 행과 같은 형태 */}
+      <div className="divide-y divide-app-gray-100">
         {academies.slice(0, 4).map((academy) => (
-          <Card
+          <div
             key={academy.id}
-            className="p-3 cursor-pointer hover:shadow-md transition-all border-border"
+            className="flex cursor-pointer items-start gap-2 px-5 py-3"
             onClick={() => navigate(`${prefix}/academy/${academy.id}`)}
           >
-            <div className="flex gap-3 items-center">
-              {/* Logo/Thumbnail */}
-              <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center overflow-hidden flex-shrink-0">
-                {academy.profile_image ? (
-                  <img
-                    src={academy.profile_image}
-                    alt={academy.name}
-                    className="w-full h-full object-cover"
-                  />
-                ) : (
-                  <BookOpen className="w-6 h-6 text-muted-foreground" />
-                )}
-              </div>
+            <div className="flex h-[82px] w-[82px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-app-gray-100">
+              {academy.profile_image ? (
+                <img
+                  src={academy.profile_image}
+                  alt={academy.name}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <School className="h-8 w-8 text-app-gray-400" strokeWidth={1.5} />
+              )}
+            </div>
 
-              {/* Info */}
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-1">
-                  <h4 className="font-semibold text-foreground text-sm truncate">
-                    {academy.name}
-                  </h4>
-                </div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="text-xs text-muted-foreground">{academy.subject}</span>
-                  {academy.tags?.slice(0, 2).map((tag) => (
-                    <Badge 
-                      key={tag} 
-                      variant="secondary" 
-                      className="text-xs px-1.5 py-0 h-5 bg-secondary/50"
-                    >
-                      {tag}
-                    </Badge>
-                  ))}
-                </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center">
+                <h4 className="truncate text-title-md font-medium text-app-text">
+                  {academy.name}
+                </h4>
+                <span className="ml-1.5 shrink-0 text-body-sm text-app-gray-600">{academy.subject}</span>
               </div>
-
-              {/* Match Score */}
-              <div className="flex-shrink-0 text-right">
-                <Badge className="bg-primary text-primary-foreground font-bold">
-                  {calculateMatchScore(academy.tags)}%
-                </Badge>
-                <p className="text-xs text-muted-foreground mt-1">일치</p>
+              <div className="mt-2.5 flex flex-wrap gap-1">
+                {academy.tags?.slice(0, 2).map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800"
+                  >
+                    {tag}
+                  </span>
+                ))}
               </div>
             </div>
-          </Card>
+
+            <div className="ml-1 shrink-0 text-right">
+              <span className="inline-block rounded bg-app-mint px-2 py-0.5 text-body-sm font-semibold text-app-primary-dark">
+                {calculateMatchScore(academy.tags)}%
+              </span>
+              <p className="mt-1 text-caption-md text-app-gray-600">일치</p>
+            </div>
+          </div>
         ))}
       </div>
 
-      {/* View More Button */}
-      <Button
-        variant="outline"
-        className="w-full mt-4"
-        onClick={() => navigate(`${prefix}/explore`)}
-      >
-        맞춤 학원 더 보기
-        <ChevronRight className="w-4 h-4 ml-1" />
-      </Button>
+      <div className="px-5 pt-2">
+        <Button
+          variant="outline"
+          size="lg"
+          className="w-full"
+          onClick={() => navigate(`${prefix}/explore`)}
+        >
+          맞춤 학원 더 보기
+          <ChevronRight className="ml-1 h-4 w-4" />
+        </Button>
+      </div>
     </section>
   );
 };

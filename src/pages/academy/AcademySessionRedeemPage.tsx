@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import AppHeader from "@/components/app/AppHeader";
+import { AcademyFieldHint, AcademySaveBar } from "@/components/app/academy-seminar/AcademyUi";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import {
   formatSessionDateTime,
@@ -116,24 +116,18 @@ const AcademySessionRedeemPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-28">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/admin/sessions/${sessionId}`)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="min-w-0">
-            <h1 className="font-semibold text-foreground">쿠폰 사용 처리</h1>
-            {sessionTitle && (
-              <p className="text-xs text-muted-foreground truncate">{sessionTitle}</p>
-            )}
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-32">
+      <AppHeader title="쿠폰 사용 처리" onBack={() => navigate(`/admin/sessions/${sessionId}`)} />
 
-      <main className="max-w-lg mx-auto px-4 py-8 space-y-8">
+      <main className="max-w-lg mx-auto px-5 pt-6 pb-6 space-y-7">
+        <div>
+          {sessionTitle && (
+            <h2 className="text-[18px] font-bold leading-[26px] text-app-text">{sessionTitle}</h2>
+          )}
+          <p className="mt-0.5 text-[14px] leading-5 text-app-text">학부모가 보여준 6자리 코드를 입력하세요.</p>
+        </div>
+
         <div className="space-y-4">
-          <p className="text-sm text-muted-foreground text-center">학부모가 보여준 6자리 코드를 입력하세요.</p>
 
           <InputOTP
             ref={otpRef}
@@ -152,38 +146,38 @@ const AcademySessionRedeemPage = () => {
                 <InputOTPSlot
                   key={index}
                   index={index}
-                  className="h-12 w-12 text-lg rounded-xl font-mono uppercase"
+                  className="h-12 w-12 rounded-lg border border-app-gray-100 font-mono text-[18px] font-semibold uppercase text-app-text first:rounded-l-lg first:border-l last:rounded-r-lg"
                 />
               ))}
             </InputOTPGroup>
           </InputOTP>
 
           {verifying && (
-            <p className="text-xs text-muted-foreground text-center">코드 확인 중...</p>
+            <AcademyFieldHint className="text-center">코드 확인 중...</AcademyFieldHint>
           )}
 
           {inlineError && (
-            <p className="text-sm text-destructive text-center">{inlineError}</p>
+            <p className="text-center text-[13px] leading-[18px] text-app-error">{inlineError}</p>
           )}
         </div>
 
         {preview && !completed && (
-          <div className="bg-card border border-border rounded-2xl p-4 space-y-3 shadow-card animate-fade-up">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">학부모</span>
-              <span className="font-medium text-foreground">{preview.parent_name_masked}</span>
+          <div className="animate-fade-up space-y-3 rounded-xl border border-app-gray-100 bg-white p-4">
+            <div className="flex justify-between text-[14px] leading-5">
+              <span className="text-app-gray-500">학부모</span>
+              <span className="font-medium text-app-text">{preview.parent_name_masked}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">혜택</span>
-              <span className="font-medium text-foreground">{preview.benefit_label}</span>
+            <div className="flex justify-between text-[14px] leading-5">
+              <span className="text-app-gray-500">혜택</span>
+              <span className="font-medium text-app-text">{preview.benefit_label}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">할인값</span>
-              <span className="font-bold text-primary">{preview.discount_value}</span>
+            <div className="flex justify-between text-[14px] leading-5">
+              <span className="text-app-gray-500">할인값</span>
+              <span className="font-bold text-app-green2">{preview.discount_value}</span>
             </div>
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">유효기간</span>
-              <span className="font-medium text-foreground">
+            <div className="flex justify-between text-[14px] leading-5">
+              <span className="text-app-gray-500">유효기간</span>
+              <span className="font-medium text-app-text">
                 {formatValidUntil(preview.valid_until)}까지
               </span>
             </div>
@@ -191,11 +185,11 @@ const AcademySessionRedeemPage = () => {
         )}
 
         {completed && (
-          <div className="text-center space-y-2 animate-fade-up">
-            <p className="text-sm font-medium text-primary">처리 완료</p>
+          <div className="animate-fade-up space-y-4 pt-4 text-center">
+            <p className="text-[16px] font-semibold leading-[22px] text-app-green2">처리 완료</p>
             <button
               type="button"
-              className="text-sm text-primary hover:underline"
+              className="inline-flex h-7 items-center justify-center rounded-lg border border-app-gray-200 bg-app-gray-50 px-2.5 text-[13px] font-medium text-app-gray-800"
               onClick={resetForNext}
             >
               다음 학부모 처리
@@ -205,18 +199,9 @@ const AcademySessionRedeemPage = () => {
       </main>
 
       {!completed && (
-        <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border p-4 z-50">
-          <div className="max-w-lg mx-auto">
-            <Button
-              className="w-full h-14 text-base font-semibold"
-              size="xl"
-              disabled={!preview || submitting || verifying}
-              onClick={handleRedeem}
-            >
-              {submitting ? "처리 중..." : "사용 처리"}
-            </Button>
-          </div>
-        </div>
+        <AcademySaveBar disabled={!preview || submitting || verifying} onClick={handleRedeem}>
+          {submitting ? "처리 중..." : "사용 처리"}
+        </AcademySaveBar>
       )}
     </div>
   );

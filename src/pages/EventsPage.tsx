@@ -1,9 +1,12 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, PartyPopper, Calendar, MapPin } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRegion } from "@/contexts/RegionContext";
 import BottomNavigation from "@/components/BottomNavigation";
+import AppHeader from "@/components/app/AppHeader";
+import EmptyState from "@/components/app/EmptyState";
+import emptyEventImage from "@/assets/app/home/event-no.png";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 
@@ -97,93 +100,85 @@ const EventsPage = () => {
   }, [selectedRegion]);
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-1">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-semibold">이벤트</h1>
-        </div>
-      </header>
+      <AppHeader title="이벤트" />
 
       {/* Main Content */}
-      <main className="max-w-lg mx-auto py-6 px-4">
+      <main className="max-w-lg mx-auto">
         {loading ? (
-          <div className="space-y-4">
+          <div className="px-5 pt-6">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="animate-pulse">
-                <div className="h-48 bg-muted rounded-xl mb-3" />
-                <div className="h-4 bg-muted rounded w-3/4 mb-2" />
-                <div className="h-3 bg-muted rounded w-1/2" />
+              <div key={i} className="flex animate-pulse gap-5 py-4">
+                <div className="h-[93px] w-[93px] shrink-0 rounded-[10px] bg-app-gray-100" />
+                <div className="flex-1 space-y-2 pt-1">
+                  <div className="h-4 w-12 rounded-xl bg-app-gray-100" />
+                  <div className="h-4 w-3/4 rounded bg-app-gray-100" />
+                  <div className="h-3 w-1/2 rounded bg-app-gray-100" />
+                </div>
               </div>
             ))}
           </div>
         ) : events.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
-              <PartyPopper className="w-8 h-8 text-primary" />
-            </div>
-            <h2 className="text-xl font-semibold mb-2">진행중인 이벤트가 없습니다</h2>
-            <p className="text-muted-foreground text-sm">
-              선택한 지역에서 진행중인<br />
-              이벤트가 없습니다.
-            </p>
-          </div>
+          <EmptyState
+            image={emptyEventImage}
+            title="이벤트가 없어요"
+            message="새로운 소식으로 금방 찾아올게요."
+            className="pt-24"
+          />
         ) : (
-          <div className="space-y-4">
-            {events.map((event) => (
-              <div
-                key={event.id}
-                onClick={() => navigate(`/community?post=${event.id}`)}
-                className="bg-card rounded-xl border border-border overflow-hidden cursor-pointer hover:shadow-md transition-shadow"
-              >
-                {event.image_url && (
-                  <img
-                    src={event.image_url}
-                    alt={event.title}
-                    className="w-full h-40 object-cover"
-                  />
-                )}
-                <div className="p-4">
-                  <div className="flex items-center gap-2 mb-2">
-                    {event.academy.profile_image ? (
-                      <img
-                        src={event.academy.profile_image}
-                        alt={event.academy.name}
-                        className="w-6 h-6 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-6 h-6 rounded-full bg-primary/10 flex items-center justify-center">
-                        <span className="text-xs font-medium text-primary">
-                          {event.academy.name.charAt(0)}
-                        </span>
-                      </div>
-                    )}
-                    <span className="text-xs text-muted-foreground">{event.academy.name}</span>
-                  </div>
-                  <h3 className="font-semibold mb-1">{event.title}</h3>
-                  {event.body && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">{event.body}</p>
-                  )}
-                  {event.seminar && (
-                    <div className="flex items-center gap-3 mt-3 text-xs text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span>{format(new Date(event.seminar.date), "M월 d일 (EEE)", { locale: ko })}</span>
-                      </div>
-                      {event.seminar.location && (
-                        <div className="flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
-                          <span>{event.seminar.location}</span>
-                        </div>
+          <div className="pt-6">
+            <h2 className="px-5 text-title-lg font-semibold text-app-gray-900">진행 중인 이벤트</h2>
+            <ul className="mt-3">
+              {events.map((event, index) => (
+                <li key={event.id}>
+                  {index > 0 && <div className="mx-5 h-px bg-app-gray-100" />}
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => navigate(`/community?post=${event.id}`)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") navigate(`/community?post=${event.id}`);
+                    }}
+                    className="flex cursor-pointer items-start gap-5 px-5 py-4 active:bg-app-gray-50"
+                  >
+                    <div className="flex h-[93px] w-[93px] shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-app-gray-100">
+                      {event.image_url ? (
+                        <img
+                          src={event.image_url}
+                          alt={event.title}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="h-7 w-7 text-app-gray-400" strokeWidth={1.5} />
                       )}
                     </div>
-                  )}
-                </div>
-              </div>
-            ))}
+                    <div className="min-w-0 flex-1">
+                      <span className="inline-flex max-w-full items-center gap-1 rounded-xl bg-app-blue-bg px-3 py-[3px] text-body-sm font-semibold text-[#0EA3DE]">
+                        {event.academy.profile_image && (
+                          <img
+                            src={event.academy.profile_image}
+                            alt=""
+                            className="h-3.5 w-3.5 rounded-full object-cover"
+                          />
+                        )}
+                        <span className="truncate">{event.academy.name}</span>
+                      </span>
+                      <h3 className="mt-1 truncate text-title-md font-medium text-app-gray-900">{event.title}</h3>
+                      {event.body && (
+                        <p className="mt-1 truncate text-body-sm text-app-gray-600">{event.body}</p>
+                      )}
+                      {event.seminar && (
+                        <p className="truncate text-caption-md text-app-gray-500">
+                          {format(new Date(event.seminar.date), "M월 d일 (EEE)", { locale: ko })}
+                          {event.seminar.location && ` · ${event.seminar.location}`}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         )}
       </main>

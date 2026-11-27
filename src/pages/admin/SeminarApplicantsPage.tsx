@@ -1,24 +1,26 @@
 import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import AppHeader from "@/components/app/AppHeader";
+import { AcademySheetFrame } from "@/components/app/academy-seminar/AcademyActionSheet";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
+  ACADEMY_FIELD_CLASS,
+  AcademyEmptyText,
+  AcademyFormSection,
+  AcademyLoading,
+  AcademySaveButton,
+  AcademySectionDivider,
+  AcademyStatusBadge,
+  AcademyTintedIcon,
+} from "@/components/app/academy-seminar/AcademyUi";
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { ArrowLeft, GraduationCap, Phone, Calendar, User, Eye, CheckCircle, XCircle, ArrowUpDown, Trash2, Plus } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -31,6 +33,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { SurveyField, SurveyAnswer } from "@/types/surveyField";
+import deleteIcon from "@/assets/app/academy/seminar_delete.png";
 
 interface Application {
   id: string;
@@ -54,6 +57,10 @@ interface SeminarInfo {
   survey_fields: SurveyField[] | null;
   confirmation_mode: string;
 }
+
+// 앱 신청자 행의 34px 버튼 공통 규격
+const ROW_BUTTON_CLASS =
+  "inline-flex h-[34px] shrink-0 items-center justify-center rounded text-[12px] leading-none";
 
 const SeminarApplicantsPage = () => {
   const { seminarId } = useParams<{ seminarId: string }>();
@@ -163,13 +170,17 @@ const SeminarApplicantsPage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return <Badge variant="secondary" className="bg-amber-100 text-amber-700 text-[10px]">대기중</Badge>;
+        return <AcademyStatusBadge size="md" tone="waiting">대기중</AcademyStatusBadge>;
       case "confirmed":
-        return <Badge variant="secondary" className="bg-blue-100 text-blue-700 text-[10px]">확정</Badge>;
+        return <AcademyStatusBadge size="md" tone="upcoming">참석 확정</AcademyStatusBadge>;
       case "rejected":
-        return <Badge variant="destructive" className="text-[10px]">거절</Badge>;
+        return <AcademyStatusBadge size="md" tone="closed">거절</AcademyStatusBadge>;
       default:
-        return <Badge variant="outline" className="text-[10px]">{status}</Badge>;
+        return (
+          <AcademyStatusBadge size="md" tone="closed" className="max-w-20 truncate">
+            {status}
+          </AcademyStatusBadge>
+        );
     }
   };
 
@@ -237,6 +248,24 @@ const SeminarApplicantsPage = () => {
     }
   };
 
+  // 앱 ApplicantSummaryRow 의 한 줄 정보: 연락처 | 참석 인원 | 신청일
+  const getMetaLine = (app: Application) =>
+    [
+      getParentPhone(app),
+      (app.attendee_count ?? 0) > 1 ? `참석 ${app.attendee_count}명` : null,
+      formatDate(app.created_at),
+    ]
+      .filter(Boolean)
+      .join(" | ");
+
+  // 앱 _AnswerBlock: 질문(14px Medium, #9B9B9B) + 4px + 응답(16px Medium)
+  const renderAnswerBlock = (key: string, question: React.ReactNode, value: React.ReactNode) => (
+    <div key={key}>
+      <p className="whitespace-pre-wrap text-[14px] font-medium leading-5 text-app-gray-500">{question}</p>
+      <p className="mt-1 whitespace-pre-wrap text-[16px] font-medium leading-[1.45] text-app-text">{value}</p>
+    </div>
+  );
+
   // Render detail sheet ordered by survey_fields
   const renderDetailContent = (app: Application) => {
     const surveyFields = seminar?.survey_fields || [];
@@ -244,106 +273,88 @@ const SeminarApplicantsPage = () => {
     const breakdown = getAttendeeBreakdown(app);
     const totalAttendees = app.attendee_count ?? (breakdown ? breakdown.parent + breakdown.student : 0);
 
+    const surveyBlocks = surveyFields
+      .map((field) => {
+        if (field.type === "static_text") return null;
+        const answer = customAnswers[field.id];
+        if (!answer) return null;
+
+        const label = field.label || field.consentText || field.id;
+        const value = renderAnswerValue(answer);
+
+        return renderAnswerBlock(
+          field.id,
+          label.split(/(\*\*[^*]+\*\*)/).map((part: string, i: number) =>
+            part.startsWith("**") && part.endsWith("**")
+              ? <strong key={i}>{part.slice(2, -2)}</strong>
+              : part
+          ),
+          value,
+        );
+      })
+      .filter(Boolean);
+
     return (
-      <div className="space-y-4">
+      <div>
         {/* Basic info */}
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <User className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm font-medium">{app.student_name}</span>
-          </div>
-          {totalAttendees >= 1 && (
-            <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm">
-                신청 인원: {totalAttendees}명
+        <div className="space-y-5 p-5">
+          {renderAnswerBlock("name", "신청자 이름", app.student_name)}
+          {totalAttendees >= 1 &&
+            renderAnswerBlock(
+              "attendees",
+              "참석 인원",
+              <>
+                {totalAttendees}명
                 {breakdown && (
-                  <span className="text-muted-foreground">
+                  <span className="text-app-gray-500">
                     {" "}(학부모 {breakdown.parent}명 · 학생 {breakdown.student}명)
                   </span>
                 )}
-              </span>
-            </div>
-          )}
-          {getParentPhone(app) && (
-            <div className="flex items-center gap-2">
-              <Phone className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm">{getParentPhone(app)}</span>
-            </div>
-          )}
-          {app.profile?.user_name && (
-            <div className="flex items-center gap-2">
-              <User className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm text-muted-foreground">계정: {app.profile.user_name}</span>
-            </div>
-          )}
-          <div className="flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-muted-foreground" />
-            <span className="text-sm text-muted-foreground">{formatDate(app.created_at)}</span>
-          </div>
+              </>,
+            )}
+          {getParentPhone(app) && renderAnswerBlock("phone", "신청자 연락처", getParentPhone(app))}
+          {app.profile?.user_name && renderAnswerBlock("account", "계정", app.profile.user_name)}
+          {renderAnswerBlock("createdAt", "신청일", formatDate(app.created_at))}
         </div>
 
         {/* Survey answers in form order */}
-        {surveyFields.length > 0 && (
-          <div className="space-y-3 border-t border-border pt-3">
-            {surveyFields.map((field) => {
-              if (field.type === "static_text") return null;
-              const answer = customAnswers[field.id];
-              if (!answer) return null;
-
-              const label = field.label || field.consentText || field.id;
-              const value = renderAnswerValue(answer);
-
-              return (
-                <div key={field.id} className="text-sm">
-                  <p className="text-muted-foreground text-xs font-medium mb-0.5 whitespace-pre-wrap">
-                    {label.split(/(\*\*[^*]+\*\*)/).map((part: string, i: number) =>
-                      part.startsWith("**") && part.endsWith("**")
-                        ? <strong key={i}>{part.slice(2, -2)}</strong>
-                        : part
-                    )}
-                  </p>
-                  <p className="text-foreground whitespace-pre-wrap">{value}</p>
-                </div>
-              );
-            })}
-          </div>
+        {surveyBlocks.length > 0 && (
+          <>
+            <AcademySectionDivider />
+            <div className="space-y-5 p-5">{surveyBlocks}</div>
+          </>
         )}
 
         {/* Legacy message */}
         {app.message && (
-          <div className="border-t border-border pt-3">
-            <p className="text-xs text-muted-foreground font-medium mb-0.5">메시지</p>
-            <p className="text-sm text-foreground">{app.message}</p>
-          </div>
+          <>
+            <AcademySectionDivider />
+            <div className="p-5">{renderAnswerBlock("message", "메시지", app.message)}</div>
+          </>
         )}
 
         {/* Approve/reject in detail sheet */}
         {app.status === "pending" && (
-          <div className="flex gap-2 pt-3 border-t border-border">
-            <Button
-              size="sm"
-              className="flex-1 gap-1"
-              onClick={() => {
-                updateApplicationStatus(app.id, "confirmed");
-                setSelectedApp(null);
-              }}
-            >
-              <CheckCircle className="w-4 h-4" />
-              승인
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              className="gap-1 text-destructive hover:text-destructive"
+          <div className="flex gap-2.5 border-t border-app-gray-100 px-5 pt-3">
+            <button
+              type="button"
+              className="h-12 rounded-lg border border-app-gray-200 bg-white px-6 text-[16px] font-semibold text-app-error"
               onClick={() => {
                 updateApplicationStatus(app.id, "rejected");
                 setSelectedApp(null);
               }}
             >
-              <XCircle className="w-4 h-4" />
               거절
-            </Button>
+            </button>
+            <AcademySaveButton
+              className="h-12 flex-1 text-[16px] font-bold"
+              onClick={() => {
+                updateApplicationStatus(app.id, "confirmed");
+                setSelectedApp(null);
+              }}
+            >
+              참석 확정
+            </AcademySaveButton>
           </div>
         )}
       </div>
@@ -363,171 +374,147 @@ const SeminarApplicantsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-semibold text-foreground truncate">신청자 명단</h1>
-            {seminar && (
-              <p className="text-xs text-muted-foreground truncate">{seminar.title}</p>
-            )}
-          </div>
-          <Badge variant="secondary">
-            {applications.reduce((sum, app) => sum + (app.attendee_count || 1), 0)}명
-          </Badge>
-          <Button size="sm" variant="outline" className="gap-1" onClick={() => setAddDialogOpen(true)}>
-            <Plus className="w-3.5 h-3.5" />
-            수동 추가
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader title="신청자 관리" />
 
-      <main className="max-w-lg mx-auto px-4 py-4">
+      <main className="max-w-lg mx-auto">
+        {/* 요약: 설명회 제목 · 신청 인원 · 수동 추가 */}
+        <div className="flex items-end gap-3.5 p-5">
+          <div className="min-w-0 flex-1">
+            <p className="text-[18px] font-semibold leading-[26px] text-app-text">
+              {seminar?.title ?? "신청자 명단"}
+            </p>
+            <p className="mt-0.5 text-[14px] leading-5 text-app-text">
+              신청 {applications.reduce((sum, app) => sum + (app.attendee_count || 1), 0)}명
+            </p>
+          </div>
+          <button
+            type="button"
+            className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-app-gray-800 bg-white px-[18px] text-[12px] font-semibold text-app-gray-800"
+            onClick={() => setAddDialogOpen(true)}
+          >
+            수동 추가
+          </button>
+        </div>
+        <AcademySectionDivider />
+
         {/* Sort toggle */}
         {applications.length > 1 && (
-          <div className="flex justify-end mb-3">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1 text-xs"
+          <div className="flex justify-end px-5 pt-3">
+            <button
+              type="button"
+              className="inline-flex items-center gap-1 text-[12px] font-medium leading-[18px] text-app-gray-600"
               onClick={() => setSortOrder(sortOrder === "asc" ? "desc" : "asc")}
             >
-              <ArrowUpDown className="w-3.5 h-3.5" />
+              <ArrowUpDown className="h-3.5 w-3.5" />
               {sortOrder === "asc" ? "오래된순" : "최신순"}
-            </Button>
+            </button>
           </div>
         )}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-          </div>
+          <AcademyLoading className="py-[60px]" />
         ) : applications.length === 0 ? (
-          <Card>
-            <CardContent className="p-8 text-center">
-              <GraduationCap className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">신청자가 없습니다</p>
-            </CardContent>
-          </Card>
+          <AcademyEmptyText className="py-[60px] font-normal">아직 신청자가 없어요</AcademyEmptyText>
         ) : (
-          <div className="space-y-3">
-            {sortedApplications.map((app, index) => {
-              const phone = getParentPhone(app);
+          <div>
+            {sortedApplications.map((app, index) => (
+              <div key={app.id} className="px-5 py-3.5">
+                <div className="flex items-center">
+                  {/* Profile circle */}
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-black text-[14px] font-bold text-white">
+                    {index + 1}
+                  </div>
 
-              return (
-                <Card key={app.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      {/* Profile circle */}
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
-                        {index + 1}
-                      </div>
+                  {/* Name & meta */}
+                  <div className="ml-3 min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold leading-[22px] text-app-text">
+                      {app.student_name}
+                    </p>
+                    <p className="truncate text-[12px] leading-[18px] text-app-gray-500">{getMetaLine(app)}</p>
+                  </div>
 
-                      {/* Name & phone */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <p className="font-semibold text-sm text-foreground truncate">{app.student_name}</p>
-                          {(app.attendee_count ?? 0) > 1 && (
-                            <Badge variant="outline" className="text-[10px]">{app.attendee_count}명</Badge>
-                          )}
-                          {getStatusBadge(app.status)}
-                        </div>
-                        {phone && (
-                          <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                            <Phone className="w-3 h-3" />
-                            {phone}
-                          </p>
-                        )}
-                      </div>
-
-                      {/* Actions */}
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="gap-1 text-xs"
-                          onClick={() => setSelectedApp(app)}
-                        >
-                          <Eye className="w-3.5 h-3.5" />
-                          상세
-                        </Button>
-                        {app.status === "confirmed" && (
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-8 w-8 text-destructive hover:text-destructive"
-                            onClick={() => setDeleteTarget(app)}
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Approve/reject buttons */}
-                    {app.status === "pending" && (
-                      <div className="flex gap-2 mt-3">
-                        <Button
-                          size="sm"
-                          className="flex-1 gap-1"
-                          onClick={() => updateApplicationStatus(app.id, "confirmed")}
-                        >
-                          <CheckCircle className="w-4 h-4" />
-                          승인
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          className="gap-1 text-destructive hover:text-destructive"
-                          onClick={() => updateApplicationStatus(app.id, "rejected")}
-                        >
-                          <XCircle className="w-4 h-4" />
-                          거절
-                        </Button>
-                      </div>
+                  {/* Status & actions */}
+                  <div className="ml-2.5 flex shrink-0 items-center gap-1.5">
+                    {getStatusBadge(app.status)}
+                    <button
+                      type="button"
+                      className={`${ROW_BUTTON_CLASS} bg-app-gray-50 px-3.5 font-medium text-app-gray-800`}
+                      onClick={() => setSelectedApp(app)}
+                    >
+                      설문 응답
+                    </button>
+                    {app.status === "confirmed" && (
+                      <button
+                        type="button"
+                        aria-label="신청 삭제"
+                        className="p-1.5 text-app-gray-700"
+                        onClick={() => setDeleteTarget(app)}
+                      >
+                        <AcademyTintedIcon src={deleteIcon} size={18} />
+                      </button>
                     )}
-                  </CardContent>
-                </Card>
-              );
-            })}
+                  </div>
+                </div>
+
+                {/* Approve/reject buttons */}
+                {app.status === "pending" && (
+                  <div className="mt-2.5 flex justify-end gap-1.5">
+                    <button
+                      type="button"
+                      className={`${ROW_BUTTON_CLASS} border border-app-gray-300 bg-app-mint px-3 font-semibold text-app-gray-800`}
+                      onClick={() => updateApplicationStatus(app.id, "confirmed")}
+                    >
+                      참석 확정
+                    </button>
+                    <button
+                      type="button"
+                      className={`${ROW_BUTTON_CLASS} border border-app-gray-200 bg-white px-3 font-semibold text-app-error`}
+                      onClick={() => updateApplicationStatus(app.id, "rejected")}
+                    >
+                      거절
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))}
           </div>
         )}
       </main>
 
         {/* Detail Sheet */}
-        <Sheet open={!!selectedApp} onOpenChange={(open) => !open && setSelectedApp(null)}>
-          <SheetContent side="bottom" className="rounded-t-2xl max-h-[80vh] overflow-y-auto">
-            <SheetHeader className="mb-4">
-              <div className="flex items-center justify-between">
-                <SheetTitle className="text-lg">신청 상세</SheetTitle>
-                {selectedApp && getStatusBadge(selectedApp.status)}
-              </div>
-            </SheetHeader>
+        <AcademySheetFrame
+          open={!!selectedApp}
+          onOpenChange={(open) => !open && setSelectedApp(null)}
+          label="설문 응답"
+          className="max-h-[80vh]"
+        >
+          <div className="flex shrink-0 items-center justify-between px-5 pb-1">
+            <p className="text-[18px] font-bold leading-[26px] text-app-text">설문 응답</p>
+            {selectedApp && getStatusBadge(selectedApp.status)}
+          </div>
+          <div className="min-h-0 flex-1 overflow-y-auto">
             {selectedApp && renderDetailContent(selectedApp)}
             {/* Delete button for confirmed */}
             {selectedApp && selectedApp.status === "confirmed" && (
-              <div className="pt-3 border-t border-border mt-3">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full gap-1 text-destructive hover:text-destructive"
+              <div className="border-t border-app-gray-100 px-5 pt-3">
+                <button
+                  type="button"
+                  className="flex h-12 w-full items-center justify-center gap-1.5 rounded-lg bg-app-error-bg text-[16px] font-semibold text-app-error"
                   onClick={() => setDeleteTarget(selectedApp)}
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <AcademyTintedIcon src={deleteIcon} size={18} />
                   신청 삭제
-                </Button>
+                </button>
               </div>
             )}
-          </SheetContent>
-        </Sheet>
+          </div>
+        </AcademySheetFrame>
 
         {/* Delete confirmation */}
         <AlertDialog open={!!deleteTarget} onOpenChange={(open) => !open && setDeleteTarget(null)}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>신청 삭제</AlertDialogTitle>
+              <AlertDialogTitle>신청을 삭제할까요?</AlertDialogTitle>
               <AlertDialogDescription>
                 {deleteTarget?.student_name}님의 신청을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.
               </AlertDialogDescription>
@@ -535,7 +522,7 @@ const SeminarApplicantsPage = () => {
             <AlertDialogFooter>
               <AlertDialogCancel>취소</AlertDialogCancel>
               <AlertDialogAction
-                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                className="bg-app-error-bg text-app-error"
                 onClick={() => deleteTarget && deleteApplication(deleteTarget.id)}
               >
                 삭제
@@ -546,41 +533,43 @@ const SeminarApplicantsPage = () => {
 
         {/* Manual Add Dialog */}
         <Dialog open={addDialogOpen} onOpenChange={setAddDialogOpen}>
-          <DialogContent className="max-w-sm">
+          <DialogContent className="max-w-sm rounded-[20px] border-0 bg-white">
             <DialogHeader>
-              <DialogTitle>수동 신청 추가</DialogTitle>
+              <DialogTitle className="text-left text-[16px] font-bold leading-[22px] text-app-text">
+                수동 신청 추가
+              </DialogTitle>
             </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="manual-name">이름 *</Label>
+            <div className="space-y-[18px]">
+              <AcademyFormSection title="이름" htmlFor="manual-name">
                 <Input
                   id="manual-name"
                   value={addForm.name}
                   onChange={(e) => setAddForm((p) => ({ ...p, name: e.target.value }))}
                   placeholder="신청자 이름"
+                  className={ACADEMY_FIELD_CLASS}
                 />
-              </div>
-              <div>
-                <Label htmlFor="manual-phone">전화번호</Label>
+              </AcademyFormSection>
+              <AcademyFormSection title="전화번호 (선택)" htmlFor="manual-phone">
                 <Input
                   id="manual-phone"
                   value={addForm.phone}
                   onChange={(e) => setAddForm((p) => ({ ...p, phone: e.target.value }))}
                   placeholder="010-0000-0000"
+                  className={ACADEMY_FIELD_CLASS}
                 />
-              </div>
-              <div>
-                <Label htmlFor="manual-memo">메모</Label>
+              </AcademyFormSection>
+              <AcademyFormSection title="메모 (선택)" htmlFor="manual-memo">
                 <Input
                   id="manual-memo"
                   value={addForm.memo}
                   onChange={(e) => setAddForm((p) => ({ ...p, memo: e.target.value }))}
                   placeholder="메모 (선택)"
+                  className={ACADEMY_FIELD_CLASS}
                 />
-              </div>
-              <Button className="w-full" onClick={handleManualAdd} disabled={addSubmitting}>
+              </AcademyFormSection>
+              <AcademySaveButton className="h-[52px] text-[16px] font-bold" onClick={handleManualAdd} disabled={addSubmitting}>
                 {addSubmitting ? "추가 중..." : "추가하기"}
-              </Button>
+              </AcademySaveButton>
             </div>
           </DialogContent>
         </Dialog>

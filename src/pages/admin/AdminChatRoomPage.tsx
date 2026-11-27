@@ -2,17 +2,17 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useChatMessages } from "@/hooks/useChatMessages";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Send, User } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
-
-const formatTime = (dateStr: string) => {
-  return new Date(dateStr).toLocaleTimeString("ko-KR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+import AppTag from "@/components/app/AppTag";
+import { AcademyInitialAvatar, ChatLoading } from "@/components/app/chat/ChatParts";
+import {
+  ChatIncomingMessage,
+  ChatInputBar,
+  ChatOutgoingMessage,
+  ChatSystemNotice,
+} from "@/components/app/chat/ChatMessageParts";
+import { formatChatBubbleTime } from "@/components/app/chat/chatFormat";
 
 const AdminChatRoomPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -69,17 +69,13 @@ const AdminChatRoomPage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
+    return <ChatLoading />;
   }
 
   if (!roomInfo) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <p className="text-muted-foreground">채팅방을 찾을 수 없습니다</p>
+        <p className="text-body-md text-app-text-sub">채팅방을 찾을 수 없습니다</p>
       </div>
     );
   }
@@ -87,124 +83,102 @@ const AdminChatRoomPage = () => {
   const parentName = roomInfo.parent_profile?.user_name || '학부모';
 
   return (
-    <div className="min-h-screen bg-app-shell flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(fromChatManagement ? "/admin/chat-management" : "/admin/chats")}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center overflow-hidden">
-            <User className="w-4 h-4 text-primary" />
-          </div>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-semibold text-foreground truncate">{parentName}</h1>
-          </div>
-          <Badge variant="secondary" className="text-xs shrink-0">관리자</Badge>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell">
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-app-gray-50">
+        {/* 헤더 */}
+        <header className="sticky top-0 z-40 flex h-16 items-center border-b border-app-gray-100 bg-white px-3">
+          <button
+            type="button"
+            aria-label="뒤로"
+            onClick={() => navigate(fromChatManagement ? "/admin/chat-management" : "/admin/chats")}
+            className="flex h-9 w-9 shrink-0 items-center justify-center text-app-text"
+          >
+            <ChevronLeft className="h-6 w-6" strokeWidth={1.75} />
+          </button>
+          <h1 className="ml-2 min-w-0 flex-1 truncate text-[18px] font-medium leading-[26px] text-app-gray-900">
+            {parentName}
+          </h1>
+          <AppTag tone="gray" className="ml-2 shrink-0 text-[11px] leading-4">관리자</AppTag>
+        </header>
 
-      {/* Messages Area */}
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-lg mx-auto px-4 py-4 space-y-3">
+        {/* 메시지 영역 */}
+        <main className="flex flex-1 flex-col px-4 py-4">
           {messages.length === 0 ? (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">아직 메시지가 없습니다</p>
+            <div className="flex flex-1 items-center justify-center">
+              <p className="text-body-md text-app-text-sub">아직 메시지가 없습니다</p>
             </div>
           ) : (
-            messages.map((message) => {
-              const isChatRequest = message.message_type === 'chat_request';
-              const isChatAccepted = message.message_type === 'chat_accepted';
-              if (isChatRequest) {
-                return (
-                  <div key={message.id} className="flex flex-col items-center w-full space-y-3">
-                    <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-muted border border-border text-center">
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{message.content}</p>
+            <div className="space-y-3.5">
+              {messages.map((message) => {
+                const isChatRequest = message.message_type === 'chat_request';
+                const isChatAccepted = message.message_type === 'chat_accepted';
+                if (isChatRequest) {
+                  return (
+                    <div key={message.id} className="flex w-full flex-col items-center space-y-3">
+                      <ChatSystemNotice variant="academy">{message.content}</ChatSystemNotice>
+                      {showAcceptButton && (
+                        <Button
+                          onClick={handleAccept}
+                          disabled={accepting}
+                          className="rounded-full px-6"
+                        >
+                          {accepting ? "처리 중..." : "수락"}
+                        </Button>
+                      )}
                     </div>
-                    {showAcceptButton && (
-                      <Button
-                        onClick={handleAccept}
-                        disabled={accepting}
-                        className="rounded-full"
-                      >
-                        {accepting ? "처리 중..." : "수락"}
-                      </Button>
-                    )}
-                  </div>
-                );
-              }
-              if (isChatAccepted) {
-                return (
-                  <div key={message.id} className="flex justify-center w-full">
-                    <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-primary/10 border border-primary/20 text-center">
-                      <p className="text-sm text-primary whitespace-pre-wrap">{message.content}</p>
-                    </div>
-                  </div>
-                );
-              }
-              const isParentMessage = message.sender_id === roomInfo.parent_id;
+                  );
+                }
+                if (isChatAccepted) {
+                  return (
+                    <ChatSystemNotice key={message.id} variant="academy">
+                      {message.content}
+                    </ChatSystemNotice>
+                  );
+                }
+                const isParentMessage = message.sender_id === roomInfo.parent_id;
 
-              // 학부모 메시지: 왼쪽, 프로필 + 닉네임 표시
-              if (isParentMessage) {
-                return (
-                  <div key={message.id} className="flex flex-col items-start w-full">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                        <User className="w-5 h-5 text-primary" />
-                      </div>
-                      <span className="text-xs font-semibold text-foreground">
-                        {parentName}
-                      </span>
-                    </div>
-                    <div className="ml-11 max-w-[75%] rounded-2xl px-4 py-2.5 bg-card border border-border text-foreground rounded-tl-sm">
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                      <p className="text-xs mt-1 text-muted-foreground">
-                        {formatTime(message.created_at)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              }
+                // 학부모 메시지: 왼쪽, 프로필 + 닉네임 표시
+                if (isParentMessage) {
+                  return (
+                    <ChatIncomingMessage
+                      key={message.id}
+                      variant="academy"
+                      avatar={<AcademyInitialAvatar name={parentName} size={40} fontSize={15} />}
+                      senderName={parentName}
+                      content={message.content}
+                      time={formatChatBubbleTime(message.created_at)}
+                    />
+                  );
+                }
 
-              // 학원 멤버(원장/강사 등) 메시지: 오른쪽, 프로필/닉네임 없이 말풍선만
-              return (
-                <div key={message.id} className="flex justify-end w-full">
-                  <div className="max-w-[75%] rounded-2xl px-4 py-2.5 bg-primary text-primary-foreground rounded-tr-sm">
-                    <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                    <p className="text-xs mt-1 text-primary-foreground/70">
-                      {formatTime(message.created_at)}
-                    </p>
-                  </div>
-                </div>
-              );
-            })
+                // 학원 멤버(원장/강사 등) 메시지: 오른쪽, 프로필/닉네임 없이 말풍선만
+                return (
+                  <ChatOutgoingMessage
+                    key={message.id}
+                    variant="academy"
+                    content={message.content}
+                    time={formatChatBubbleTime(message.created_at)}
+                  />
+                );
+              })}
+            </div>
           )}
           <div ref={messagesEndRef} />
-        </div>
-      </main>
+        </main>
 
-      {/* Message Input - 수락 대기 중(강사)일 때는 수락 후 입력 가능 */}
-      <div className="sticky bottom-0 bg-card border-t border-border p-4">
-        <div className="max-w-lg mx-auto flex gap-2">
-          <Input
-            ref={messageInputRef}
-            placeholder={showAcceptButton ? "위에서 수락한 후 메시지를 보낼 수 있습니다" : "메시지를 입력하세요..."}
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
-            className="flex-1 rounded-full"
-            disabled={sending || showAcceptButton}
-          />
-          <Button
-            size="icon"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleSendMessage}
-            disabled={!newMessage.trim() || sending || showAcceptButton}
-            className="rounded-full shrink-0"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-        </div>
+        {/* 입력 바 - 수락 대기 중(강사)일 때는 수락 후 입력 가능 */}
+        <ChatInputBar
+          variant="academy"
+          inputRef={messageInputRef}
+          placeholder={showAcceptButton ? "위에서 수락한 후 메시지를 보낼 수 있습니다" : "메시지 입력"}
+          value={newMessage}
+          onChange={setNewMessage}
+          onKeyPress={handleKeyPress}
+          onSend={handleSendMessage}
+          inputDisabled={sending || showAcceptButton}
+          sendDisabled={!newMessage.trim() || sending || showAcceptButton}
+          sending={sending}
+        />
       </div>
     </div>
   );

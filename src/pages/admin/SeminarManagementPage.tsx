@@ -4,16 +4,31 @@ import { supabase } from "@/integrations/supabase/client";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
 import SurveyFormBuilder from "@/components/SurveyFormBuilder";
 import MultiImageUpload from "@/components/MultiImageUpload";
-import { Button } from "@/components/ui/button";
+import AppHeader from "@/components/app/AppHeader";
+import AcademyActionSheet from "@/components/app/academy-seminar/AcademyActionSheet";
+import AcademyTimeline, {
+  AcademySeminarCard,
+  formatKoreanTime,
+  groupByMonth,
+} from "@/components/app/academy-seminar/AcademyTimeline";
+import {
+  ACADEMY_FIELD_CLASS,
+  ACADEMY_TEXTAREA_CLASS,
+  AcademyEmptyText,
+  AcademyFieldHint,
+  AcademyFormSection,
+  AcademyInfoLine,
+  AcademyLoading,
+  AcademySaveButton,
+  AcademySectionDivider,
+  AcademyStatusBadge,
+} from "@/components/app/academy-seminar/AcademyUi";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
+  DialogDescription,
   DialogTitle,
 } from "@/components/ui/dialog";
 import {
@@ -33,21 +48,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Plus,
-  Calendar,
-  Users,
-  ChevronRight,
-  Clock,
-  GraduationCap,
-  ArrowLeft,
-  Pencil,
-  Trash2,
-  X,
-} from "lucide-react";
+import { Plus } from "lucide-react";
 import type { SurveyField } from "@/types/surveyField";
 import AddressSearch from "@/components/AddressSearch";
 import { toast } from "sonner";
+import clockIcon from "@/assets/app/common/clock.png";
+import locationIcon from "@/assets/app/common/location.png";
+import editIcon from "@/assets/app/academy/seminar_edit.png";
+import participantIcon from "@/assets/app/academy/seminar_participant.png";
+import finishIcon from "@/assets/app/academy/seminar_finish.png";
+import deleteIcon from "@/assets/app/academy/seminar_delete.png";
 
 interface Seminar {
   id: string;
@@ -70,6 +80,19 @@ interface Seminar {
 const hourOptions = Array.from({ length: 24 }, (_, i) => i.toString().padStart(2, '0'));
 const minuteOptions = ['00', '15', '30', '45'];
 
+// 카드에 보여 줄 장소 이름. location 은 JSON({name, detail, address}) 또는 옛 평문이다.
+const getLocationLabel = (location: string | null): string => {
+  if (!location) return "";
+  try {
+    const parsed: unknown = JSON.parse(location);
+    if (typeof parsed !== "object" || parsed === null) return location;
+    const { name, address } = parsed as { name?: string; address?: string };
+    return name || address || "";
+  } catch {
+    return location;
+  }
+};
+
 const SeminarManagementPage = () => {
   const navigate = useNavigate();
   const [seminars, setSeminars] = useState<Seminar[]>([]);
@@ -79,6 +102,8 @@ const SeminarManagementPage = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingSeminar, setEditingSeminar] = useState<Seminar | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+  // 카드를 누르면 여는 액션시트의 대상
+  const [actionSeminar, setActionSeminar] = useState<Seminar | null>(null);
 
   // Form state
   const [title, setTitle] = useState("");
@@ -202,7 +227,7 @@ const SeminarManagementPage = () => {
     setHour(seminarDate.getHours().toString().padStart(2, '0'));
     // Round minute to nearest 15
     const mins = seminarDate.getMinutes();
-    const roundedMins = ['00', '15', '30', '45'].reduce((prev, curr) => 
+    const roundedMins = ['00', '15', '30', '45'].reduce((prev, curr) =>
       Math.abs(parseInt(curr) - mins) < Math.abs(parseInt(prev) - mins) ? curr : prev
     );
     setMinute(roundedMins);
@@ -359,16 +384,6 @@ const SeminarManagementPage = () => {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("ko-KR", {
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-    });
-  };
-
   // Check if seminar date has passed (auto-close)
   const isExpired = (dateString: string) => {
     return new Date(dateString) < new Date();
@@ -380,265 +395,251 @@ const SeminarManagementPage = () => {
     return seminar.status;
   };
 
-  return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/home")}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-semibold text-foreground">설명회 관리</h1>
+  const getToggleLabel = (seminar: Seminar) => {
+    if (isExpired(seminar.date)) return "기간 종료";
+    return getEffectiveStatus(seminar) === "recruiting" ? "마감하기" : "모집 재개";
+  };
+
+  const renderSeminarCard = (seminar: Seminar) => {
+    const effectiveStatus = getEffectiveStatus(seminar);
+    const expired = isExpired(seminar.date);
+    const locationLabel = getLocationLabel(seminar.location);
+    return (
+      <AcademySeminarCard onClick={() => setActionSeminar(seminar)}>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {effectiveStatus === "recruiting" && (
+            <AcademyStatusBadge tone="upcoming">모집중</AcademyStatusBadge>
+          )}
+          {effectiveStatus === "closed" && (
+            <AcademyStatusBadge tone="closed">{expired ? "기간 마감" : "마감"}</AcademyStatusBadge>
+          )}
+          {seminar.subject && (
+            <span className="inline-flex h-5 items-center rounded-full border border-app-gray-100 px-2 text-[10.5px] font-bold text-app-gray-600">
+              {seminar.subject}
+            </span>
+          )}
         </div>
-      </header>
+        <p className="mt-2 text-[15px] font-bold leading-[1.35] text-app-text">{seminar.title}</p>
+        <p className="mt-1.5 text-[13px] font-medium leading-[18px] text-app-text">
+          {seminar.application_count} / {seminar.capacity || 30}명 신청
+        </p>
+        <div className="mt-2.5 space-y-1.5">
+          <AcademyInfoLine icon={clockIcon}>{formatKoreanTime(new Date(seminar.date))}</AcademyInfoLine>
+          {locationLabel && <AcademyInfoLine icon={locationIcon}>{locationLabel}</AcademyInfoLine>}
+        </div>
+      </AcademySeminarCard>
+    );
+  };
 
-      <main className="max-w-lg mx-auto px-4 py-6">
-        {/* Create Button */}
-        <Button className="w-full mb-6 h-12" onClick={openCreateDialog}>
-          <Plus className="w-5 h-5 mr-2" />
-          새 설명회 등록
-        </Button>
+  return (
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader
+        title="설명회"
+        onBack={() => navigate("/admin/home")}
+        trailing={
+          <button
+            type="button"
+            aria-label="새 설명회 등록"
+            onClick={openCreateDialog}
+            className="flex h-9 w-9 items-center justify-center text-app-gray-900"
+          >
+            <Plus className="h-6 w-6" strokeWidth={1.75} />
+          </button>
+        }
+      />
 
-        {/* Seminars List */}
+      <main className="max-w-lg mx-auto px-5 pt-5 pb-6">
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-          </div>
+          <AcademyLoading />
         ) : !academyId ? (
-          <Card className="shadow-card">
-            <CardContent className="p-6 text-center">
-              <p className="text-muted-foreground">먼저 학원을 등록해주세요</p>
-            </CardContent>
-          </Card>
+          <AcademyEmptyText className="pt-10">먼저 학원을 등록해주세요</AcademyEmptyText>
         ) : seminars.length === 0 ? (
-          <Card className="shadow-card">
-            <CardContent className="p-6 text-center">
-              <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">등록된 설명회가 없습니다</p>
-            </CardContent>
-          </Card>
+          <AcademyEmptyText className="pt-10">설명회가 없습니다</AcademyEmptyText>
         ) : (
-          <div className="space-y-3">
-            {seminars.map((seminar) => {
-              const effectiveStatus = getEffectiveStatus(seminar);
-              const expired = isExpired(seminar.date);
-              return (
-                <Card key={seminar.id} className="shadow-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between mb-3">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          {/* Show badge based on effective status */}
-                          {effectiveStatus === "recruiting" && (
-                            <Badge variant="default">모집중</Badge>
-                          )}
-                          {effectiveStatus === "closed" && (
-                            <Badge variant="secondary">{expired ? "기간 마감" : "마감"}</Badge>
-                          )}
-                          {seminar.subject && (
-                            <Badge variant="outline">{seminar.subject}</Badge>
-                          )}
-                        </div>
-                        <h4 className="font-semibold text-foreground">
-                          {seminar.title}
-                        </h4>
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEditDialog(seminar)}
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeleteId(seminar.id)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-4 text-sm text-muted-foreground mb-3">
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-4 h-4" />
-                        {formatDate(seminar.date)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Users className="w-4 h-4" />
-                        {seminar.application_count}/{seminar.capacity || 30}명
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => toggleStatus(seminar)}
-                        className="flex-1"
-                        disabled={expired}
-                      >
-                        {expired ? "기간 종료" : (effectiveStatus === "recruiting" ? "마감하기" : "모집 재개")}
-                      </Button>
-                      <Button
-                          variant="outline"
-                          size="sm"
-                          className="flex-1"
-                          onClick={() => navigate(`/admin/seminars/${seminar.id}/applicants`)}
-                        >
-                          신청자 명단
-                          <ChevronRight className="w-4 h-4 ml-1" />
-                        </Button>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
+          <AcademyTimeline
+            groups={groupByMonth(seminars, (seminar) => new Date(seminar.date))}
+            getDate={(seminar) => new Date(seminar.date)}
+            getKey={(seminar) => seminar.id}
+            renderCard={renderSeminarCard}
+          />
         )}
       </main>
+
+      {/* 카드 더보기 액션시트 */}
+      <AcademyActionSheet
+        open={!!actionSeminar}
+        onOpenChange={(open) => !open && setActionSeminar(null)}
+        title={actionSeminar?.title ?? ""}
+        items={
+          actionSeminar
+            ? [
+                {
+                  asset: editIcon,
+                  label: "수정하기",
+                  onSelect: () => openEditDialog(actionSeminar),
+                },
+                {
+                  asset: participantIcon,
+                  label: "신청자 관리",
+                  onSelect: () => navigate(`/admin/seminars/${actionSeminar.id}/applicants`),
+                },
+                {
+                  asset: finishIcon,
+                  label: getToggleLabel(actionSeminar),
+                  disabled: isExpired(actionSeminar.date),
+                  onSelect: () => toggleStatus(actionSeminar),
+                },
+                {
+                  asset: deleteIcon,
+                  label: "삭제하기",
+                  destructive: true,
+                  onSelect: () => setDeleteId(actionSeminar.id),
+                },
+              ]
+            : []
+        }
+      />
 
       {/* Create/Edit Dialog */}
       <Dialog open={isDialogOpen} onOpenChange={(open) => {
         setIsDialogOpen(open);
         if (!open) resetForm();
       }}>
-        <DialogContent className="max-w-sm mx-auto max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editingSeminar ? "설명회 수정" : "설명회 등록"}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>제목 *</Label>
-              <Input
-                placeholder="설명회 제목"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>날짜 *</Label>
-              <Input
-                type="date"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>시간 *</Label>
-              <div className="flex items-center gap-2">
-                <Select value={hour} onValueChange={setHour}>
-                  <SelectTrigger className="w-24">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {hourOptions.map(h => (
-                      <SelectItem key={h} value={h}>{h}시</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <span className="text-muted-foreground">:</span>
-                <Select value={minute} onValueChange={setMinute}>
-                  <SelectTrigger className="w-24">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {minuteOptions.map(m => (
-                      <SelectItem key={m} value={m}>{m}분</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+        <DialogContent className="flex h-[100dvh] max-h-[100dvh] max-w-lg flex-col gap-0 border-0 bg-white p-0 sm:rounded-none">
+          <div className="flex h-12 shrink-0 items-center justify-center border-b border-app-gray-100">
+            <DialogTitle className="text-title-md font-medium text-app-text">
+              {editingSeminar ? "설명회 수정" : "설명회 등록"}
+            </DialogTitle>
+            <DialogDescription className="sr-only">설명회 정보를 입력합니다</DialogDescription>
+          </div>
+
+          <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="space-y-[18px] px-5 pb-5 pt-5">
+              <AcademyFormSection title="설명회 제목">
+                <Input
+                  placeholder="설명회를 입력해주세요"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  className={ACADEMY_FIELD_CLASS}
+                />
+              </AcademyFormSection>
+              <AcademyFormSection title="설명회 일시">
+                <Input
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className={ACADEMY_FIELD_CLASS}
+                />
+              </AcademyFormSection>
+              <div>
+                <p className="mb-1.5 text-[12px] font-medium leading-[18px] text-app-gray-600">시작 시간</p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  <Select value={hour} onValueChange={setHour}>
+                    <SelectTrigger className={ACADEMY_FIELD_CLASS}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {hourOptions.map(h => (
+                        <SelectItem key={h} value={h}>{h}시</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={minute} onValueChange={setMinute}>
+                    <SelectTrigger className={ACADEMY_FIELD_CLASS}>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {minuteOptions.map(m => (
+                        <SelectItem key={m} value={m}>{m}분</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
               </div>
-            </div>
-            <div className="space-y-2">
-              <Label>위치</Label>
-              <Input
-                placeholder="예) 서울역 컨벤션홀"
-                value={locationName}
-                onChange={(e) => setLocationName(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>도로명주소</Label>
-              <AddressSearch
-                value={locationAddress}
-                onChange={setLocationAddress}
-                placeholder="주소를 입력하세요"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label>정원</Label>
-              <Input
-                type="number"
-                min={1}
-                value={capacity}
-                onChange={(e) => setCapacity(Number(e.target.value))}
-              />
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-2">
-                <Label>과목</Label>
-                <Select value={subject} onValueChange={setSubject}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="선택" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="수학">수학</SelectItem>
-                    <SelectItem value="영어">영어</SelectItem>
-                    <SelectItem value="국어">국어</SelectItem>
-                    <SelectItem value="과학">과학</SelectItem>
-                    <SelectItem value="코딩">코딩</SelectItem>
-                    <SelectItem value="기타">기타</SelectItem>
-                  </SelectContent>
-                </Select>
+              <AcademyFormSection title="장소">
+                <Input
+                  placeholder="예) 서울역 컨벤션홀"
+                  value={locationName}
+                  onChange={(e) => setLocationName(e.target.value)}
+                  className={ACADEMY_FIELD_CLASS}
+                />
+              </AcademyFormSection>
+              <AcademyFormSection title="도로명주소">
+                <AddressSearch
+                  value={locationAddress}
+                  onChange={setLocationAddress}
+                  placeholder="주소를 입력하세요"
+                />
+              </AcademyFormSection>
+              <AcademyFormSection title="정원">
+                <Input
+                  type="number"
+                  min={1}
+                  value={capacity}
+                  onChange={(e) => setCapacity(Number(e.target.value))}
+                  className={ACADEMY_FIELD_CLASS}
+                />
+              </AcademyFormSection>
+              <div className="grid grid-cols-2 gap-2.5">
+                <AcademyFormSection title="과목">
+                  <Select value={subject} onValueChange={setSubject}>
+                    <SelectTrigger className={ACADEMY_FIELD_CLASS}>
+                      <SelectValue placeholder="선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="수학">수학</SelectItem>
+                      <SelectItem value="영어">영어</SelectItem>
+                      <SelectItem value="국어">국어</SelectItem>
+                      <SelectItem value="과학">과학</SelectItem>
+                      <SelectItem value="코딩">코딩</SelectItem>
+                      <SelectItem value="기타">기타</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </AcademyFormSection>
+                <AcademyFormSection title="대상">
+                  <Select value={targetGrade} onValueChange={setTargetGrade}>
+                    <SelectTrigger className={ACADEMY_FIELD_CLASS}>
+                      <SelectValue placeholder="선택" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="초등학생">초등학생</SelectItem>
+                      <SelectItem value="중학생">중학생</SelectItem>
+                      <SelectItem value="고등학생">고등학생</SelectItem>
+                      <SelectItem value="기타">기타</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </AcademyFormSection>
               </div>
-              <div className="space-y-2">
-                <Label>대상 학년</Label>
-                <Select value={targetGrade} onValueChange={setTargetGrade}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="선택" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="초등학생">초등학생</SelectItem>
-                    <SelectItem value="중학생">중학생</SelectItem>
-                    <SelectItem value="고등학생">고등학생</SelectItem>
-                    <SelectItem value="기타">기타</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>포스터 이미지</Label>
-              <MultiImageUpload
-                values={imageUrls}
-                onChange={setImageUrls}
-                folder="seminars"
-                maxImages={10}
-              />
+              <AcademyFormSection title="설명회 설명 (선택)">
+                <AcademyFieldHint className="mb-2">
+                  **텍스트**로 볼드체를 적용할 수 있습니다.
+                </AcademyFieldHint>
+                <Textarea
+                  placeholder="설명회 상세 내용을 입력하세요. **볼드체** 사용 가능"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={6}
+                  className={ACADEMY_TEXTAREA_CLASS}
+                />
+              </AcademyFormSection>
+              <AcademyFormSection title="포스터 이미지 (선택)">
+                <MultiImageUpload
+                  values={imageUrls}
+                  onChange={setImageUrls}
+                  folder="seminars"
+                  maxImages={10}
+                />
+              </AcademyFormSection>
             </div>
 
-
-            <div className="space-y-2">
-              <Label>설명회 안내</Label>
-              <p className="text-xs text-muted-foreground">
-                **텍스트**로 볼드체를 적용할 수 있습니다.
-              </p>
-              <Textarea
-                placeholder="설명회 상세 내용을 입력하세요. **볼드체** 사용 가능"
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={6}
-              />
-            </div>
+            <AcademySectionDivider />
 
             {/* Survey Fields Section */}
-            <div className="pt-2 border-t border-border">
-              <p className="text-xs text-muted-foreground mb-2">
+            <div className="px-5 py-5">
+              <p className="text-[14px] font-semibold leading-5 text-app-text">신청자 설문</p>
+              <AcademyFieldHint className="mb-4 mt-1">
                 설문 질문에도 **텍스트**로 볼드체를 적용할 수 있습니다.
-              </p>
+              </AcademyFieldHint>
               <SurveyFormBuilder
                 fields={surveyFields}
                 onChange={setSurveyFields}
@@ -646,28 +647,30 @@ const SeminarManagementPage = () => {
               />
             </div>
 
-            {/* Completion Message */}
-            <div className="space-y-2">
-              <Label>신청 완료 안내 메시지</Label>
-              <Textarea
-                placeholder="예: 신청이 완료되었습니다. 당일 10분 전까지 입장해주세요."
-                value={completionMessage}
-                onChange={(e) => setCompletionMessage(e.target.value)}
-                rows={3}
-                maxLength={500}
-              />
-              <p className="text-xs text-muted-foreground">
-                신청 완료 후 학부모에게 표시됩니다.
-              </p>
-            </div>
+            <AcademySectionDivider />
 
-            <Button
-              className="w-full"
-              onClick={handleSaveSeminar}
-              disabled={submitting}
-            >
+            {/* Completion Message */}
+            <div className="px-5 pb-6 pt-5">
+              <AcademyFormSection title="신청 완료 안내 메시지">
+                <Textarea
+                  placeholder="예: 신청이 완료되었습니다. 당일 10분 전까지 입장해주세요."
+                  value={completionMessage}
+                  onChange={(e) => setCompletionMessage(e.target.value)}
+                  rows={3}
+                  maxLength={500}
+                  className={ACADEMY_TEXTAREA_CLASS}
+                />
+                <AcademyFieldHint className="mt-1.5">
+                  신청 완료 후 학부모에게 표시됩니다.
+                </AcademyFieldHint>
+              </AcademyFormSection>
+            </div>
+          </div>
+
+          <div className="shrink-0 border-t border-app-gray-100 bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+0.75rem)] pt-3">
+            <AcademySaveButton onClick={handleSaveSeminar} disabled={submitting}>
               {submitting ? "저장 중..." : (editingSeminar ? "수정하기" : "등록하기")}
-            </Button>
+            </AcademySaveButton>
           </div>
         </DialogContent>
       </Dialog>
@@ -677,14 +680,14 @@ const SeminarManagementPage = () => {
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>설명회 삭제</AlertDialogTitle>
+            <AlertDialogTitle>설명회를 삭제할까요?</AlertDialogTitle>
             <AlertDialogDescription>
-              이 설명회를 삭제하시겠습니까? 관련 신청 데이터도 함께 삭제됩니다.
+              삭제한 설명회는 되돌릴 수 없어요. 관련 신청 데이터도 함께 삭제됩니다.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeleteSeminar} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction onClick={handleDeleteSeminar} className="bg-app-error-bg text-app-error">
               삭제
             </AlertDialogAction>
           </AlertDialogFooter>

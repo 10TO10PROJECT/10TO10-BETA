@@ -1,15 +1,16 @@
 import { useState } from "react";
-import { MapPin, ChevronDown, Check } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ChevronDown, X } from "lucide-react";
 import {
   Drawer,
+  DrawerClose,
   DrawerContent,
-  DrawerHeader,
+  DrawerDescription,
   DrawerTitle,
   DrawerTrigger,
 } from "@/components/ui/drawer";
-import { cn } from "@/lib/utils";
-import { useRegion, AVAILABLE_REGIONS } from "@/contexts/RegionContext";
+import { useRegion, AVAILABLE_REGIONS, REGION_ALL } from "@/contexts/RegionContext";
+
+const REGION_ALL_LABEL = "전체 지역";
 
 const GlobalRegionSelector = () => {
   const [open, setOpen] = useState(false);
@@ -23,48 +24,53 @@ const GlobalRegionSelector = () => {
   return (
     <Drawer open={open} onOpenChange={setOpen}>
       <DrawerTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="gap-1 text-foreground font-medium px-2 h-9"
+        <button
+          type="button"
+          className="flex items-center gap-1 text-headline font-semibold text-app-text"
         >
-          <MapPin className="w-4 h-4 text-primary" />
-          <span className="text-sm">{selectedRegionName}</span>
-          <ChevronDown className="w-3 h-3 text-muted-foreground" />
-        </Button>
+          <span>{selectedRegion === REGION_ALL ? REGION_ALL_LABEL : selectedRegionName}</span>
+          <ChevronDown className="h-5 w-5 text-app-gray-800" />
+        </button>
       </DrawerTrigger>
-      <DrawerContent className="max-w-lg mx-auto max-h-[82vh]">
-        <DrawerHeader>
-          <DrawerTitle className="text-center">지역 선택</DrawerTitle>
-        </DrawerHeader>
-        <div className="p-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] max-h-[72vh] overflow-y-auto">
+      {/* 앱 지역 선택 시트에는 손잡이가 없어 Drawer 기본 손잡이를 숨긴다. */}
+      <DrawerContent className="mx-auto max-h-[85vh] max-w-lg rounded-t-[20px] border-0 bg-white px-5 pt-5 [&>div:first-child]:hidden">
+        <div className="flex items-center">
+          <DrawerTitle className="text-[18px] font-bold leading-[26px] tracking-[-0.4px] text-app-gray-900">
+            지역 선택
+          </DrawerTitle>
+          <DrawerClose asChild>
+            <button type="button" aria-label="닫기" className="ml-auto text-app-gray-700">
+              <X className="h-6 w-6" />
+            </button>
+          </DrawerClose>
+        </div>
+        <DrawerDescription className="mt-1 text-[14px] leading-5 text-app-gray-700">
+          현재는 동탄 지역을 중심으로 서비스를 제공하고 있어요.
+        </DrawerDescription>
+        {/* 하단 탭이 시트 위에 떠 있어 그만큼 아래 여백을 둔다. */}
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+7rem)]">
           {Object.entries(AVAILABLE_REGIONS).map(([groupName, regions]) => (
-            <div key={groupName} className="mb-6 last:mb-0">
-              <h3 className="text-sm font-semibold text-muted-foreground mb-2 px-1">
+            <div key={groupName} className="mb-3 last:mb-0">
+              <h3 className="mb-2 text-body-sm font-medium text-app-gray-700">
                 {groupName}
+                <span className="ml-1.5 font-normal text-app-gray-500">
+                  {[...new Set(regions.map((region) => region.district))].join(", ")}
+                </span>
               </h3>
-              <div className="space-y-1">
+              <div className="grid grid-cols-3 gap-x-2">
                 {regions.map((region) => (
                   <button
                     key={region.id}
+                    type="button"
+                    aria-pressed={selectedRegion === region.id}
                     onClick={() => handleSelect(region.id)}
-                    className={cn(
-                      "w-full flex items-center justify-between p-3 rounded-xl transition-all",
+                    className={
                       selectedRegion === region.id
-                        ? "bg-primary/10 text-primary"
-                        : "hover:bg-secondary"
-                    )}
+                        ? "mb-2 h-11 truncate rounded-lg border border-app-green2 bg-app-green2/[0.12] px-1 text-body-md font-medium text-app-green2"
+                        : "mb-2 h-11 truncate rounded-lg bg-app-gray-50 px-1 text-body-md font-medium text-app-gray-800"
+                    }
                   >
-                    <div className="flex items-center gap-2">
-                      <MapPin className="w-4 h-4" />
-                      <span className="font-medium">{region.name}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {region.district}
-                      </span>
-                    </div>
-                    {selectedRegion === region.id && (
-                      <Check className="w-4 h-4 text-primary" />
-                    )}
+                    {region.name}
                   </button>
                 ))}
               </div>

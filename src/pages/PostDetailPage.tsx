@@ -3,7 +3,8 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 import FeedPostDetailSheet from "@/components/FeedPostDetailSheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import AppHeader from "@/components/app/AppHeader";
+import { Loader2 } from "lucide-react";
 import { fetchCommentCounts } from "@/lib/postComments";
 
 export interface FeedPostForDetail {
@@ -168,15 +169,10 @@ const PostDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-app-shell">
-        <div className="h-14 border-b border-border flex items-center px-4">
-          <Skeleton className="h-9 w-9 rounded" />
-          <Skeleton className="h-5 w-24 ml-4" />
-        </div>
-        <div className="p-4 space-y-4">
-          <Skeleton className="h-6 w-32" />
-          <Skeleton className="h-8 w-full" />
-          <Skeleton className="h-40 w-full" />
+      <div className="flex min-h-screen flex-col bg-app-shell">
+        <AppHeader title="" />
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-7 w-7 animate-spin text-app-green2" />
         </div>
       </div>
     );
@@ -184,23 +180,10 @@ const PostDetailPage = () => {
 
   if (error || !post) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col">
-        <div className="h-14 border-b border-border flex items-center px-4">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="p-2 -ml-2 text-foreground"
-            aria-label="뒤로가기"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
-          <span className="flex-1 text-center font-semibold">글 상세</span>
-          <div className="w-10" />
-        </div>
-        <div className="flex-1 flex items-center justify-center p-4">
-          <p className="text-muted-foreground">{error || "게시글을 찾을 수 없습니다."}</p>
+      <div className="flex min-h-screen flex-col bg-app-shell">
+        <AppHeader title="" />
+        <div className="flex flex-1 items-center justify-center px-10 text-center">
+          <p className="text-body-md text-app-gray-600">{error || "게시글을 찾을 수 없습니다."}</p>
         </div>
       </div>
     );

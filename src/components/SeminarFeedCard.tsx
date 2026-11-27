@@ -1,15 +1,7 @@
 import { useNavigate } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Calendar,
-  Clock,
-  MapPin,
-  Heart,
-  Share2,
-  ChevronRight,
-  Building2,
-} from "lucide-react";
+import { Clock, MapPin, Heart, Share2, ChevronRight, Image as ImageIcon } from "lucide-react";
+import AppTag from "@/components/app/AppTag";
 import { useState } from "react";
 import { toast } from "sonner";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
@@ -135,148 +127,101 @@ const SeminarFeedCard = ({
 
   const firstImageUrl = getFirstImageUrl();
 
+  const statusLabel = status === "recruiting" ? (isUrgent ? "마감임박" : "모집중") : "마감";
+
+  // 앱 탐색 화면의 _SeminarListTile 과 같은 행: 72×96 포스터 + 태그·제목·일시·학원명
   return (
     <article
-      className="bg-card border border-border rounded-2xl overflow-hidden shadow-card hover:shadow-soft transition-all duration-300 cursor-pointer animate-fade-up"
+      className="cursor-pointer bg-white px-5 py-4"
       onClick={() => navigate(`${prefix}/seminar/${id}`)}
     >
-      {/* Hero Image with Badge */}
-      <div className="relative aspect-[4/3] bg-gradient-to-br from-primary/20 via-accent/10 to-secondary/30 overflow-hidden">
-        {firstImageUrl ? (
-          <img
-            src={firstImageUrl}
-            alt={title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <div className="text-center p-4">
-              <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
-                <Calendar className="w-10 h-10 text-primary" />
-              </div>
-              <p className="text-sm text-muted-foreground font-medium">설명회 포스터</p>
-            </div>
-          </div>
-        )}
-        
-        {/* Floating Badges */}
-        <div className="absolute top-3 left-3 flex gap-2">
-          <Badge
-            className={`${
-              status === "recruiting"
-                ? isUrgent
-                  ? "bg-destructive text-destructive-foreground"
-                  : "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground"
-            } px-3 py-1 text-xs font-semibold shadow-lg`}
-          >
-            {status === "recruiting" ? (isUrgent ? "마감임박" : "모집중") : "마감"}
-          </Badge>
-        </div>
-
-        {/* D-Day Badge */}
-        {dDay && (
-          <div className="absolute top-3 right-3">
-            <Badge
-              className={`${
-                dDay === "D-Day" || isUrgent
-                  ? "bg-destructive text-destructive-foreground animate-pulse"
-                  : "bg-card/90 text-foreground"
-              } px-3 py-1 text-xs font-bold shadow-lg backdrop-blur-sm`}
-            >
-              {dDay}
-            </Badge>
-          </div>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="p-4">
-        {/* Academy Info */}
-        {academy && (
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-7 h-7 rounded-full bg-secondary flex items-center justify-center overflow-hidden flex-shrink-0">
-              {academy.profile_image ? (
-                <img
-                  src={academy.profile_image}
-                  alt={academy.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <Building2 className="w-4 h-4 text-primary" />
-              )}
-            </div>
-            <span className="text-sm text-muted-foreground font-medium truncate">
-              {academy.name}
-            </span>
-          </div>
-        )}
-
-        {/* Title */}
-        <h3 className="font-bold text-foreground text-lg leading-snug line-clamp-2 mb-3">
-          {title}
-        </h3>
-
-        {/* Date & Location */}
-        <div className="space-y-1.5 mb-3">
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Calendar className="w-4 h-4 text-primary flex-shrink-0" />
-            <span>{formatDate(date)}</span>
-            <Clock className="w-4 h-4 text-primary flex-shrink-0 ml-2" />
-            <span>{formatTime(date)}</span>
-          </div>
-          {location && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
-              <MapPin className="w-4 h-4 text-primary flex-shrink-0" />
-              <span className="truncate">{location}</span>
-            </div>
+      <div className="flex items-center">
+        <div className="flex h-24 w-[72px] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-app-gray-100">
+          {firstImageUrl ? (
+            <img src={firstImageUrl} alt={title} className="h-full w-full object-cover" />
+          ) : (
+            <ImageIcon className="h-7 w-7 text-app-gray-400" />
           )}
         </div>
 
-        {/* Tags */}
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-4">
-            {tags.map((tag, idx) => (
+        <div className="ml-3 min-w-0 flex-1">
+          <div className="flex flex-wrap gap-1">
+            {dDay && (
               <span
-                key={idx}
-                className="px-2.5 py-1 bg-secondary/60 text-secondary-foreground text-xs font-medium rounded-full"
+                className={`rounded px-2 py-0.5 text-body-sm font-medium text-white ${
+                  dDay === "D-Day" || isUrgent ? "bg-app-error-strong" : "bg-app-blue"
+                }`}
               >
-                {tag}
+                {dDay}
               </span>
-            ))}
+            )}
+            <span className="rounded bg-app-blue-bg px-2 py-0.5 text-body-sm font-medium text-app-gray-800">
+              {statusLabel}
+            </span>
           </div>
-        )}
 
-        {/* Action Buttons */}
-        <div className="flex items-center gap-2 pt-3 border-t border-border">
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`gap-1.5 ${isLiked ? "text-destructive" : "text-muted-foreground"}`}
-            onClick={handleLike}
-          >
-            <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
-            <span className="text-xs">찜</span>
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="gap-1.5 text-muted-foreground"
-            onClick={handleShare}
-          >
-            <Share2 className="w-4 h-4" />
-            <span className="text-xs">공유</span>
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            className="ml-auto gap-1"
-            onClick={handleDetail}
-          >
-            상세보기
-            <ChevronRight className="w-4 h-4" />
-          </Button>
+          <h3 className="mt-1.5 line-clamp-2 text-title-md font-medium text-app-gray-900">
+            {title}
+          </h3>
+
+          <div className="mt-1 flex items-center text-body-sm text-app-gray-700">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-app-gray-500" />
+            <span className="ml-1 truncate">
+              {formatDate(date)} {formatTime(date)}
+            </span>
+          </div>
+
+          {location && (
+            <div className="mt-1 flex items-center text-body-sm text-app-gray-700">
+              <MapPin className="h-3.5 w-3.5 shrink-0 text-app-gray-500" />
+              <span className="ml-1 truncate">{location}</span>
+            </div>
+          )}
+
+          {academy && (
+            <p className="mt-1 truncate text-body-sm text-app-gray-700">{academy.name}</p>
+          )}
         </div>
+      </div>
+
+      {/* Tags */}
+      {tags.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-1">
+          {tags.map((tag, idx) => (
+            <AppTag key={idx}>{tag}</AppTag>
+          ))}
+        </div>
+      )}
+
+      {/* Action Buttons */}
+      <div className="mt-3 flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className={`gap-1.5 px-2 ${isLiked ? "text-app-favorite" : "text-app-gray-600"}`}
+          onClick={handleLike}
+        >
+          <Heart className={`w-4 h-4 ${isLiked ? "fill-current" : ""}`} />
+          <span className="text-body-sm">찜</span>
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="gap-1.5 px-2 text-app-gray-600"
+          onClick={handleShare}
+        >
+          <Share2 className="w-4 h-4" />
+          <span className="text-body-sm">공유</span>
+        </Button>
+        <Button
+          variant="default"
+          size="sm"
+          className="ml-auto gap-1"
+          onClick={handleDetail}
+        >
+          상세보기
+          <ChevronRight className="w-4 h-4" />
+        </Button>
       </div>
     </article>
   );
