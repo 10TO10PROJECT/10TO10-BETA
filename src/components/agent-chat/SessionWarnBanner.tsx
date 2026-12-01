@@ -5,9 +5,9 @@ interface SessionWarnBannerProps {
 
 export function SessionWarnBanner({ countdown, turnsRemaining }: SessionWarnBannerProps) {
   return (
-    <div className="shrink-0 bg-amber-400 text-foreground text-[11.5px] font-semibold text-center py-2 px-3.5 border-b border-black/5">
-      ⏱ 이 세션은 <b>{countdown}</b> 후 자동 종료됩니다 · 남은 대화{" "}
-      <b>{turnsRemaining}턴</b>
+    <div className="shrink-0 bg-app-yellow-bg px-4 py-2.5 text-center text-body-sm font-medium text-app-gray-900">
+      ⏱ 이 세션은 <b className="font-semibold">{countdown}</b> 후 자동 종료됩니다 · 남은 대화{" "}
+      <b className="font-semibold">{turnsRemaining}턴</b>
     </div>
   );
 }

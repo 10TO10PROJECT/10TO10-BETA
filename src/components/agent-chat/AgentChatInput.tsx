@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { ArrowUp } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import sendIcon from "@/assets/app/chat/send.png";
 import { cn } from "@/lib/utils";
 
 interface AgentChatInputProps {
@@ -34,32 +33,30 @@ export function AgentChatInput({
   const canSend = value.trim().length > 0 && !disabled;
 
   return (
-    <div className="shrink-0 bg-card border-t border-border px-3.5 pt-2.5 pb-3.5">
-      <div className="max-w-lg mx-auto flex gap-2 items-center">
-        <Input
+    <div className="sticky bottom-0 z-30 shrink-0 bg-white px-4 pt-2.5 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
+      <div className="flex items-center gap-2.5">
+        <input
+          type="text"
+          enterKeyHint="send"
           value={value}
           onChange={(e) => setValue(e.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
           autoFocus={autoFocus}
-          className={cn(
-            "flex-1 h-[42px] rounded-full bg-muted border-transparent text-[13px]",
-            value && "bg-card border-primary border-[1.5px]",
-          )}
+          className="h-8 min-w-0 flex-1 rounded-[20px] border-0 bg-app-gray-50 px-3 text-[14px] text-app-gray-900 outline-none placeholder:text-app-gray-400 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <button
           type="button"
+          aria-label="전송"
           onClick={handleSend}
           disabled={!canSend}
           className={cn(
-            "w-[42px] h-[42px] rounded-full flex items-center justify-center shrink-0 transition-colors",
-            canSend
-              ? "bg-primary text-foreground"
-              : "bg-muted-foreground/30 text-white cursor-not-allowed",
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-app-gray-100 disabled:cursor-not-allowed",
+            !canSend && "opacity-50",
           )}
         >
-          <ArrowUp className="w-[18px] h-[18px]" />
+          <img src={sendIcon} alt="" className="h-6 w-6" />
         </button>
       </div>
     </div>

@@ -3,15 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
 import { logError } from "@/lib/errorLogger";
-import Logo from "@/components/Logo";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { 
-  ArrowLeft, 
-  Users, 
+import {
+  Users,
   Search,
   Loader2,
   Shield,
@@ -53,6 +51,23 @@ interface UserWithRole {
     updated_at: string;
   } | null;
 }
+
+type UserRole = UserWithRole['role'];
+
+const ROLE_TONE: Record<UserRole, "mint" | "upcoming" | "gray"> = {
+  admin: "mint",
+  student: "upcoming",
+  parent: "gray",
+};
+
+const STAT_CARD_CLASS = "flex flex-col items-center rounded-xl px-1 py-4 text-center";
+const STAT_VALUE_CLASS = "text-headline font-bold";
+const STAT_LABEL_CLASS = "mt-0.5 text-body-sm font-medium text-app-text-sub";
+const ICON_BUTTON_CLASS = "flex h-9 w-9 items-center justify-center rounded-lg text-app-gray-700 active:bg-app-gray-50";
+const DETAIL_ROW_CLASS = "flex items-center gap-3 rounded-lg bg-app-gray-50 p-3";
+const DETAIL_LABEL_CLASS = "text-body-sm text-app-gray-600";
+const DETAIL_VALUE_CLASS = "text-title-md font-medium text-app-gray-900";
+const DIALOG_TITLE_CLASS = "flex items-center gap-2 text-title-lg font-semibold text-app-gray-900";
 
 const SuperAdminUsersPage = () => {
   const navigate = useNavigate();
@@ -284,269 +299,254 @@ const SuperAdminUsersPage = () => {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
       </div>
     );
   }
 
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center p-4">
-        <Shield className="w-16 h-16 text-muted-foreground mb-4" />
-        <h1 className="text-xl font-semibold text-foreground mb-2">접근 권한이 없습니다</h1>
-        <Button onClick={() => navigate('/admin/home')}>돌아가기</Button>
+      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center px-10">
+        <Shield className="mb-4 h-14 w-14 text-app-gray-300" strokeWidth={1.5} />
+        <h1 className="mb-6 text-title-lg font-semibold text-app-gray-900">접근 권한이 없습니다</h1>
+        <Button size="lg" className="px-6" onClick={() => navigate('/admin/home')}>돌아가기</Button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/super')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-          <span className="font-semibold text-foreground">사용자 관리</span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-10">
+      <AppHeader title="사용자 관리" showLogo onBack={() => navigate('/admin/super')} />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        {/* Stats */}
-        <div className="grid grid-cols-4 gap-2">
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-xl font-bold text-foreground">{users.length}</p>
-              <p className="text-xs text-muted-foreground">전체</p>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-xl font-bold text-chart-2">
+      <main className="mx-auto max-w-lg">
+        <div className="px-5 pt-5">
+          {/* Stats */}
+          <div className="grid grid-cols-4 gap-2">
+            <div className={`${STAT_CARD_CLASS} bg-app-gray-50`}>
+              <p className={`${STAT_VALUE_CLASS} text-app-text`}>{users.length}</p>
+              <p className={STAT_LABEL_CLASS}>전체</p>
+            </div>
+            <div className={`${STAT_CARD_CLASS} bg-app-yellow-bg`}>
+              <p className={`${STAT_VALUE_CLASS} text-app-coral`}>
                 {users.filter(u => u.role === 'parent').length}
               </p>
-              <p className="text-xs text-muted-foreground">학부모</p>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-xl font-bold text-chart-3">
+              <p className={STAT_LABEL_CLASS}>학부모</p>
+            </div>
+            <div className={`${STAT_CARD_CLASS} bg-app-blue-bg`}>
+              <p className={`${STAT_VALUE_CLASS} text-app-purple`}>
                 {users.filter(u => u.role === 'student').length}
               </p>
-              <p className="text-xs text-muted-foreground">학생</p>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-xl font-bold text-primary">
+              <p className={STAT_LABEL_CLASS}>학생</p>
+            </div>
+            <div className={`${STAT_CARD_CLASS} bg-app-mint`}>
+              <p className={`${STAT_VALUE_CLASS} text-app-primary-deep`}>
                 {users.filter(u => u.role === 'admin').length}
               </p>
-              <p className="text-xs text-muted-foreground">학원</p>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Search and Filter */}
-        <div className="flex gap-2">
-          <div className="flex-1 relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              placeholder="이름 또는 이메일로 검색"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-9"
-            />
+              <p className={STAT_LABEL_CLASS}>학원</p>
+            </div>
           </div>
-          <Select value={filterRole} onValueChange={setFilterRole}>
-            <SelectTrigger className="w-28">
-              <SelectValue placeholder="역할" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">전체</SelectItem>
-              <SelectItem value="parent">학부모</SelectItem>
-              <SelectItem value="student">학생</SelectItem>
-              <SelectItem value="admin">학원</SelectItem>
-            </SelectContent>
-          </Select>
+
+          {/* Search and Filter */}
+          <div className="mt-4 flex gap-2">
+            <div className="flex h-11 min-w-0 flex-1 items-center rounded-lg border border-app-gray-100 bg-white px-3">
+              <Search className="h-5 w-5 shrink-0 text-app-gray-400" strokeWidth={1.75} />
+              <input
+                type="text"
+                placeholder="이름 또는 이메일로 검색"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="ml-2 h-full min-w-0 flex-1 bg-transparent text-body-md text-app-gray-900 placeholder:text-app-gray-400 focus:outline-none"
+              />
+            </div>
+            <Select value={filterRole} onValueChange={setFilterRole}>
+              <SelectTrigger className="w-28">
+                <SelectValue placeholder="역할" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">전체</SelectItem>
+                <SelectItem value="parent">학부모</SelectItem>
+                <SelectItem value="student">학생</SelectItem>
+                <SelectItem value="admin">학원</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Users List */}
+          <h2 className="mt-6 flex items-center gap-1.5 text-title-md font-semibold text-app-gray-900">
+            <Users className="h-[18px] w-[18px] text-app-green2" />
+            사용자 목록 ({filteredUsers.length})
+          </h2>
         </div>
 
-        {/* Users List */}
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Users className="w-5 h-5 text-primary" />
-              사용자 목록 ({filteredUsers.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {filteredUsers.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
-                {searchQuery || filterRole !== "all" 
-                  ? "검색 결과가 없습니다" 
-                  : "등록된 사용자가 없습니다"}
-              </p>
-            ) : (
-              filteredUsers.map((user) => (
-                <div
-                  key={user.id}
-                  className="p-4 border border-border rounded-lg space-y-3"
-                >
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1 cursor-pointer" onClick={() => handleViewDetail(user)}>
-                      <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-medium text-foreground">
-                          {user.profile?.user_name || "이름 없음"}
-                        </h4>
-                        <Badge variant={user.role === 'admin' ? "default" : user.role === 'student' ? "outline" : "secondary"}>
-                          {user.role === 'admin' ? '학원' : user.role === 'student' ? '학생' : '학부모'}
-                        </Badge>
-                        {user.is_super_admin && (
-                          <Badge className="bg-chart-1 text-white">
-                            <Shield className="w-3 h-3 mr-1" />
-                            슈퍼
-                          </Badge>
-                        )}
-                        {user.require_password_change && (
-                          <Badge variant="outline" className="text-amber-600 border-amber-500">
-                            첫 로그인 비번 변경 대기
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {user.profile?.email || "이메일 없음"}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        가입일: {user.profile?.created_at 
-                          ? new Date(user.profile.created_at).toLocaleDateString('ko-KR')
-                          : "알 수 없음"}
-                      </p>
+        {filteredUsers.length === 0 ? (
+          <p className="py-16 text-center text-body-md text-app-text-sub">
+            {searchQuery || filterRole !== "all"
+              ? "검색 결과가 없습니다"
+              : "등록된 사용자가 없습니다"}
+          </p>
+        ) : (
+          <div className="mt-1 divide-y divide-app-gray-100">
+            {filteredUsers.map((user) => (
+              <div key={user.id} className="px-5 py-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0 flex-1 cursor-pointer" onClick={() => handleViewDetail(user)}>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h4 className="text-title-md font-semibold text-app-text">
+                        {user.profile?.user_name || "이름 없음"}
+                      </h4>
+                      <AppTag tone={ROLE_TONE[user.role] ?? "gray"}>
+                        {user.role === 'admin' ? '학원' : user.role === 'student' ? '학생' : '학부모'}
+                      </AppTag>
+                      {user.is_super_admin && (
+                        <AppTag tone="purple">
+                          <Shield className="w-3 h-3 mr-1" />
+                          슈퍼
+                        </AppTag>
+                      )}
+                      {user.require_password_change && (
+                        <AppTag tone="waiting">첫 로그인 비번 변경 대기</AppTag>
+                      )}
                     </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleViewDetail(user)}
-                      >
-                        <Eye className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => openTempPasswordDialog(user)}
-                        title="임시 비밀번호 발급"
-                      >
-                        <KeyRound className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDeleteUser(user.user_id, user.profile?.user_name)}
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
+                    <p className="mt-1 truncate text-body-md text-app-gray-700">
+                      {user.profile?.email || "이메일 없음"}
+                    </p>
+                    <p className="mt-0.5 text-body-sm text-app-gray-500">
+                      가입일: {user.profile?.created_at
+                        ? new Date(user.profile.created_at).toLocaleDateString('ko-KR')
+                        : "알 수 없음"}
+                    </p>
                   </div>
-                  
-                  <div className="flex items-center gap-2 pt-2 border-t border-border">
-                    <Select 
-                      value={user.role} 
-                      onValueChange={(value) => handleRoleChange(user.user_id, value as 'parent' | 'admin' | 'student')}
+                  <div className="flex shrink-0">
+                    <button
+                      type="button"
+                      aria-label="상세 보기"
+                      className={ICON_BUTTON_CLASS}
+                      onClick={() => handleViewDetail(user)}
                     >
-                      <SelectTrigger className="flex-1">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="parent">
-                          <div className="flex items-center gap-2">
-                            <UserCheck className="w-4 h-4" />
-                            학부모
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="student">
-                          <div className="flex items-center gap-2">
-                            <Users className="w-4 h-4" />
-                            학생
-                          </div>
-                        </SelectItem>
-                        <SelectItem value="admin">
-                          <div className="flex items-center gap-2">
-                            <UserX className="w-4 h-4" />
-                            학원
-                          </div>
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Button
-                      variant={user.is_super_admin ? "destructive" : "outline"}
-                      size="sm"
-                      onClick={() => toggleSuperAdmin(user.user_id, user.is_super_admin || false)}
+                      <Eye className="w-[18px] h-[18px]" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="임시 비밀번호 발급"
+                      className={ICON_BUTTON_CLASS}
+                      onClick={() => openTempPasswordDialog(user)}
+                      title="임시 비밀번호 발급"
                     >
-                      <Shield className="w-4 h-4 mr-1" />
-                      {user.is_super_admin ? "슈퍼 해제" : "슈퍼 부여"}
-                    </Button>
+                      <KeyRound className="w-[18px] h-[18px]" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="사용자 삭제"
+                      className={ICON_BUTTON_CLASS}
+                      onClick={() => handleDeleteUser(user.user_id, user.profile?.user_name)}
+                    >
+                      <Trash2 className="w-[18px] h-[18px] text-app-error" />
+                    </button>
                   </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+
+                <div className="mt-3 flex items-center gap-2">
+                  <Select
+                    value={user.role}
+                    onValueChange={(value) => handleRoleChange(user.user_id, value as 'parent' | 'admin' | 'student')}
+                  >
+                    <SelectTrigger className="flex-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="parent">
+                        <div className="flex items-center gap-2">
+                          <UserCheck className="w-4 h-4" />
+                          학부모
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="student">
+                        <div className="flex items-center gap-2">
+                          <Users className="w-4 h-4" />
+                          학생
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="admin">
+                        <div className="flex items-center gap-2">
+                          <UserX className="w-4 h-4" />
+                          학원
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <button
+                    type="button"
+                    className={
+                      user.is_super_admin
+                        ? "flex h-11 shrink-0 items-center rounded-lg bg-app-error-bg px-3.5 text-body-md font-semibold text-app-error"
+                        : "flex h-11 shrink-0 items-center rounded-lg border border-app-gray-200 bg-white px-3.5 text-body-md font-semibold text-app-gray-800"
+                    }
+                    onClick={() => toggleSuperAdmin(user.user_id, user.is_super_admin || false)}
+                  >
+                    <Shield className="w-4 h-4 mr-1" />
+                    {user.is_super_admin ? "슈퍼 해제" : "슈퍼 부여"}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </main>
 
       {/* User Detail Dialog */}
       <Dialog open={detailDialogOpen} onOpenChange={setDetailDialogOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="w-[calc(100%-2.5rem)] max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Users className="w-5 h-5 text-primary" />
+            <DialogTitle className={DIALOG_TITLE_CLASS}>
+              <Users className="w-5 h-5 text-app-green2" />
               사용자 상세 정보
             </DialogTitle>
           </DialogHeader>
           {selectedUser && (
             <div className="space-y-4">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant={selectedUser.role === 'admin' ? "default" : selectedUser.role === 'student' ? "outline" : "secondary"}>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <AppTag tone={ROLE_TONE[selectedUser.role] ?? "gray"}>
                   {selectedUser.role === 'admin' ? '학원' : selectedUser.role === 'student' ? '학생' : '학부모'}
-                </Badge>
+                </AppTag>
                 {selectedUser.is_super_admin && (
-                  <Badge className="bg-chart-1 text-white">
+                  <AppTag tone="purple">
                     <Shield className="w-3 h-3 mr-1" />
                     슈퍼관리자
-                  </Badge>
+                  </AppTag>
                 )}
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                  <Users className="w-5 h-5 text-muted-foreground" />
+              <div className="space-y-2">
+                <div className={DETAIL_ROW_CLASS}>
+                  <Users className="w-5 h-5 text-app-gray-500" />
                   <div>
-                    <p className="text-xs text-muted-foreground">이름</p>
-                    <p className="font-medium">{selectedUser.profile?.user_name || "이름 없음"}</p>
+                    <p className={DETAIL_LABEL_CLASS}>이름</p>
+                    <p className={DETAIL_VALUE_CLASS}>{selectedUser.profile?.user_name || "이름 없음"}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                  <Mail className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-xs text-muted-foreground">이메일</p>
-                    <p className="font-medium">{selectedUser.profile?.email || "이메일 없음"}</p>
+                <div className={DETAIL_ROW_CLASS}>
+                  <Mail className="w-5 h-5 text-app-gray-500" />
+                  <div className="min-w-0">
+                    <p className={DETAIL_LABEL_CLASS}>이메일</p>
+                    <p className={`${DETAIL_VALUE_CLASS} break-all`}>{selectedUser.profile?.email || "이메일 없음"}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                  <Phone className="w-5 h-5 text-muted-foreground" />
+                <div className={DETAIL_ROW_CLASS}>
+                  <Phone className="w-5 h-5 text-app-gray-500" />
                   <div>
-                    <p className="text-xs text-muted-foreground">전화번호</p>
-                    <p className="font-medium">{selectedUser.profile?.phone || "미등록"}</p>
+                    <p className={DETAIL_LABEL_CLASS}>전화번호</p>
+                    <p className={DETAIL_VALUE_CLASS}>{selectedUser.profile?.phone || "미등록"}</p>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                  <Calendar className="w-5 h-5 text-muted-foreground" />
+                <div className={DETAIL_ROW_CLASS}>
+                  <Calendar className="w-5 h-5 text-app-gray-500" />
                   <div>
-                    <p className="text-xs text-muted-foreground">가입일</p>
-                    <p className="font-medium">
-                      {selectedUser.profile?.created_at 
+                    <p className={DETAIL_LABEL_CLASS}>가입일</p>
+                    <p className={DETAIL_VALUE_CLASS}>
+                      {selectedUser.profile?.created_at
                         ? new Date(selectedUser.profile.created_at).toLocaleDateString('ko-KR', {
                             year: 'numeric',
                             month: 'long',
@@ -558,11 +558,11 @@ const SuperAdminUsersPage = () => {
                 </div>
 
                 {selectedUser.profile?.learning_style && (
-                  <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
-                    <div className="w-5 h-5 text-muted-foreground text-center">🎯</div>
+                  <div className={DETAIL_ROW_CLASS}>
+                    <div className="w-5 h-5 text-center">🎯</div>
                     <div>
-                      <p className="text-xs text-muted-foreground">학습 성향</p>
-                      <p className="font-medium">{selectedUser.profile.learning_style}</p>
+                      <p className={DETAIL_LABEL_CLASS}>학습 성향</p>
+                      <p className={DETAIL_VALUE_CLASS}>{selectedUser.profile.learning_style}</p>
                     </div>
                   </div>
                 )}
@@ -570,6 +570,7 @@ const SuperAdminUsersPage = () => {
 
               <div className="flex gap-2 pt-2">
                 <Button
+                  size="lg"
                   variant="outline"
                   className="flex-1"
                   onClick={() => setDetailDialogOpen(false)}
@@ -577,7 +578,8 @@ const SuperAdminUsersPage = () => {
                   닫기
                 </Button>
                 <Button
-                  variant="destructive"
+                  size="lg"
+                  className="bg-app-error-bg px-5 text-app-error hover:bg-app-error-bg"
                   onClick={() => {
                     setDetailDialogOpen(false);
                     handleDeleteUser(selectedUser.user_id, selectedUser.profile?.user_name);
@@ -593,27 +595,28 @@ const SuperAdminUsersPage = () => {
       </Dialog>
 
       <Dialog open={tempPwDialogOpen} onOpenChange={setTempPwDialogOpen}>
-        <DialogContent className="max-w-sm">
+        <DialogContent className="w-[calc(100%-2.5rem)] max-w-sm">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <KeyRound className="w-5 h-5 text-primary" />
+            <DialogTitle className={DIALOG_TITLE_CLASS}>
+              <KeyRound className="w-5 h-5 text-app-green2" />
               임시 비밀번호 발급
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
-              대상: <span className="font-medium text-foreground">{targetUserForReset?.profile?.user_name || "이름 없음"}</span>
+            <p className="text-body-md text-app-text-sub">
+              대상: <span className="font-medium text-app-gray-900">{targetUserForReset?.profile?.user_name || "이름 없음"}</span>
             </p>
             <Input
               value={tempPassword}
               onChange={(e) => setTempPassword(e.target.value)}
               placeholder="임시 비밀번호 (8자 이상)"
             />
-            <p className="text-xs text-muted-foreground">
+            <p className="text-body-sm text-app-gray-600">
               발급 후 해당 사용자는 첫 로그인 시 비밀번호를 반드시 변경해야 합니다.
             </p>
             <div className="flex gap-2">
               <Button
+                size="lg"
                 variant="outline"
                 className="flex-1"
                 onClick={() => setTempPwDialogOpen(false)}
@@ -622,6 +625,7 @@ const SuperAdminUsersPage = () => {
                 취소
               </Button>
               <Button
+                size="lg"
                 className="flex-1"
                 onClick={handleResetPassword}
                 disabled={resettingPassword}

@@ -1,23 +1,30 @@
 import { useState, useEffect, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { logError } from "@/lib/errorLogger";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
+import SuperAdminBottomNavigation from "@/components/SuperAdminBottomNavigation";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import UnderlineTabs from "@/components/app/UnderlineTabs";
+import {
+  ACADEMY_TEXTAREA_CLASS,
+  AcademyEmptyText,
+  AcademyLoading,
+  AcademySectionDivider,
+  AcademyStatsBar,
+  AcademyStatusBadge,
+  AccountNotice,
+} from "@/components/app/academy-seminar/AcademyUi";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
 import VerificationChart from "@/components/VerificationChart";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
 import { 
-  Clock, 
   CheckCircle2, 
   XCircle, 
-  ArrowLeft,
   Building2,
   FileText,
   Shield,
@@ -38,8 +45,25 @@ interface BusinessVerification {
   reviewed_at: string | null;
 }
 
+const STATUS_TABS = [
+  { value: "pending", label: "대기중" },
+  { value: "approved", label: "승인됨" },
+  { value: "rejected", label: "거절됨" },
+];
+
+// 앱 수강 신청 카드 _CardButton: 높이 40 · radius 4 · gray300 테두리 · 13.5px SemiBold
+const CARD_BUTTON_CLASS =
+  "flex h-10 flex-1 items-center justify-center gap-1 rounded border border-app-gray-300 text-[13.5px] font-semibold text-app-gray-800 disabled:opacity-50";
+
 const VerificationReviewPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
+  // 같은 화면이 /admin 과 /super 양쪽에서 열리므로 경로에 맞는 하단 탭을 보여 준다.
+  const reviewNav = location.pathname.startsWith("/super/") ? (
+    <SuperAdminBottomNavigation />
+  ) : (
+    <AdminBottomNavigation />
+  );
   const { isSuperAdmin, loading: superAdminLoading } = useSuperAdmin();
   const [verifications, setVerifications] = useState<BusinessVerification[]>([]);
   const [loading, setLoading] = useState(true);
@@ -201,11 +225,11 @@ const VerificationReviewPage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="secondary" className="bg-warning/10 text-warning">대기중</Badge>;
+        return <AcademyStatusBadge size="md" tone="waiting">대기중</AcademyStatusBadge>;
       case 'approved':
-        return <Badge className="bg-primary text-primary-foreground">승인됨</Badge>;
+        return <AcademyStatusBadge size="md" tone="upcoming">승인됨</AcademyStatusBadge>;
       case 'rejected':
-        return <Badge variant="destructive">거절됨</Badge>;
+        return <AcademyStatusBadge size="md" tone="danger">거절됨</AcademyStatusBadge>;
       default:
         return null;
     }
@@ -221,7 +245,7 @@ const VerificationReviewPage = () => {
   if (superAdminLoading || loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <AcademyLoading />
       </div>
     );
   }
@@ -229,258 +253,217 @@ const VerificationReviewPage = () => {
   // Access denied for non-super admins
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-app-shell pb-20">
-        <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-          <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <Logo size="sm" showText={false} />
-          </div>
-        </header>
+      <div className="min-h-screen bg-app-shell pb-28">
+        <AppHeader title="인증 심사" showLogo />
 
-        <main className="max-w-lg mx-auto px-4 py-6">
-          <Card className="shadow-card">
-            <CardContent className="p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-destructive/10 flex items-center justify-center mx-auto mb-4">
-                <AlertTriangle className="w-8 h-8 text-destructive" />
-              </div>
-              <h2 className="text-xl font-bold text-foreground mb-2">접근 권한 없음</h2>
-              <p className="text-muted-foreground mb-6">
-                이 페이지는 슈퍼 관리자만 접근할 수 있습니다.
-              </p>
-              <Button onClick={() => navigate('/admin/home')}>
-                관리자 홈으로 돌아가기
-              </Button>
-            </CardContent>
-          </Card>
+        <main className="max-w-lg mx-auto">
+          <AccountNotice
+            className="px-5 py-[100px]"
+            icon={<AlertTriangle strokeWidth={1.75} className="text-app-error" />}
+            title="접근 권한 없음"
+            message="이 페이지는 슈퍼 관리자만 접근할 수 있습니다."
+          >
+            <Button size="lg" className="w-full" onClick={() => navigate('/admin/home')}>
+              관리자 홈으로 돌아가기
+            </Button>
+          </AccountNotice>
         </main>
 
-        <AdminBottomNavigation />
+        {reviewNav}
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-          <div className="flex-1" />
-          <Badge variant="secondary" className="flex items-center gap-1">
-            <Shield className="w-3 h-3" />
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader
+        title="인증 심사"
+        showLogo
+        trailing={
+          <AppTag className="mr-3 gap-1">
+            <Shield className="h-3 w-3" />
             슈퍼 관리자
-          </Badge>
-        </div>
-      </header>
+          </AppTag>
+        }
+      />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-4">
+      <main className="max-w-lg mx-auto">
         {/* Chart */}
-        <Card className="shadow-card">
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-primary" />
-              인증 현황
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <VerificationChart
-              stats={{
-                pending: verifications.filter(v => v.status === 'pending').length,
-                approved: verifications.filter(v => v.status === 'approved').length,
-                rejected: verifications.filter(v => v.status === 'rejected').length,
-              }}
-            />
-          </CardContent>
-        </Card>
+        <div className="px-5 pt-5">
+          <p className="flex items-center gap-1.5 text-title-md font-semibold text-app-text">
+            <BarChart3 className="h-4 w-4 text-app-green2" />
+            인증 현황
+          </p>
+          <VerificationChart
+            stats={{
+              pending: verifications.filter(v => v.status === 'pending').length,
+              approved: verifications.filter(v => v.status === 'approved').length,
+              rejected: verifications.filter(v => v.status === 'rejected').length,
+            }}
+          />
+        </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-3">
-          <Card className="shadow-card">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-warning">
-                {verifications.filter(v => v.status === 'pending').length}
-              </div>
-              <div className="text-xs text-muted-foreground">대기중</div>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-primary">
-                {verifications.filter(v => v.status === 'approved').length}
-              </div>
-              <div className="text-xs text-muted-foreground">승인됨</div>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-4 text-center">
-              <div className="text-2xl font-bold text-destructive">
-                {verifications.filter(v => v.status === 'rejected').length}
-              </div>
-              <div className="text-xs text-muted-foreground">거절됨</div>
-            </CardContent>
-          </Card>
+        <div className="px-5 pb-5">
+          <AcademyStatsBar
+            items={[
+              {
+                label: "대기중",
+                value: verifications.filter(v => v.status === 'pending').length,
+                valueClassName: "text-app-coral",
+              },
+              {
+                label: "승인됨",
+                value: verifications.filter(v => v.status === 'approved').length,
+                valueClassName: "text-app-green2",
+              },
+              {
+                label: "거절됨",
+                value: verifications.filter(v => v.status === 'rejected').length,
+                valueClassName: "text-app-error",
+              },
+            ]}
+          />
         </div>
+        <AcademySectionDivider />
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="pending" className="flex items-center gap-1">
-              <Clock className="w-4 h-4" />
-              대기중
-            </TabsTrigger>
-            <TabsTrigger value="approved" className="flex items-center gap-1">
-              <CheckCircle2 className="w-4 h-4" />
-              승인됨
-            </TabsTrigger>
-            <TabsTrigger value="rejected" className="flex items-center gap-1">
-              <XCircle className="w-4 h-4" />
-              거절됨
-            </TabsTrigger>
-          </TabsList>
+        <UnderlineTabs tabs={STATUS_TABS} value={activeTab} onChange={setActiveTab} />
 
-          <TabsContent value={activeTab} className="mt-4 space-y-4">
-            {filteredVerifications.length === 0 ? (
-              <Card className="shadow-card">
-                <CardContent className="p-8 text-center">
-                  <div className="text-muted-foreground">
-                    {activeTab === 'pending' && "대기 중인 인증 요청이 없습니다"}
-                    {activeTab === 'approved' && "승인된 인증 요청이 없습니다"}
-                    {activeTab === 'rejected' && "거절된 인증 요청이 없습니다"}
-                  </div>
-                </CardContent>
-              </Card>
-            ) : (
-              filteredVerifications.map((verification) => (
-                <Card key={verification.id} className="shadow-card">
-                  <CardContent className="p-4 space-y-4">
-                    <div className="flex items-start justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                          <Building2 className="w-5 h-5 text-primary" />
-                        </div>
-                        <div>
-                          <h3 className="font-semibold text-foreground">
-                            {verification.business_name || '상호명 없음'}
-                          </h3>
-                          <p className="text-sm text-muted-foreground">
-                            {verification.business_number || '번호 없음'}
-                          </p>
-                        </div>
-                      </div>
-                      {getStatusBadge(verification.status)}
-                    </div>
-
-                    <div className="text-xs text-muted-foreground">
-                      신청일: {new Date(verification.created_at).toLocaleDateString('ko-KR')}
-                      {verification.reviewed_at && (
-                        <> · 심사일: {new Date(verification.reviewed_at).toLocaleDateString('ko-KR')}</>
-                      )}
-                    </div>
-
-                    {verification.rejection_reason && (
-                      <div className="bg-destructive/10 rounded-lg p-3">
-                        <p className="text-sm text-destructive">
-                          거절 사유: {verification.rejection_reason}
-                        </p>
-                      </div>
+        <div className="space-y-3 px-5 py-5">
+          {filteredVerifications.length === 0 ? (
+            <AcademyEmptyText className="py-[60px] font-normal">
+              {activeTab === 'pending' && "대기 중인 인증 요청이 없습니다"}
+              {activeTab === 'approved' && "승인된 인증 요청이 없습니다"}
+              {activeTab === 'rejected' && "거절된 인증 요청이 없습니다"}
+            </AcademyEmptyText>
+          ) : (
+            filteredVerifications.map((verification) => (
+              <div key={verification.id} className="rounded-xl border border-app-gray-100 bg-white p-4">
+                <div className="flex items-center justify-between gap-2">
+                  {getStatusBadge(verification.status)}
+                  <span className="text-right text-[12px] leading-[18px] text-app-gray-600">
+                    신청일: {new Date(verification.created_at).toLocaleDateString('ko-KR')}
+                    {verification.reviewed_at && (
+                      <> · 심사일: {new Date(verification.reviewed_at).toLocaleDateString('ko-KR')}</>
                     )}
+                  </span>
+                </div>
 
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1"
-                        disabled={loadingDocument === verification.id}
-                        onClick={async () => {
-                          setLoadingDocument(verification.id);
-                          try {
-                            // Generate signed URL for secure document access (1 hour expiry)
-                            const { data, error } = await supabase.storage
-                              .from('verification-documents')
-                              .createSignedUrl(verification.document_url, 3600);
-                            
-                            if (error || !data?.signedUrl) {
-                              logError('VerificationReview SignedURL', error);
-                              toast.error("서류를 불러오는데 실패했습니다");
-                              return;
-                            }
-                            
-                            window.open(data.signedUrl, '_blank');
-                          } catch (error) {
-                            logError('VerificationReview SignedURL', error);
-                            toast.error("서류를 불러오는데 실패했습니다");
-                          } finally {
-                            setLoadingDocument(null);
-                          }
-                        }}
+                <div className="mt-2.5 flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-app-gray-50 text-app-gray-800">
+                    <Building2 className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="break-all text-[15px] font-bold leading-[21px] text-app-text">
+                      {verification.business_name || '상호명 없음'}
+                    </h3>
+                    <p className="text-[13px] leading-[18px] text-app-gray-600">
+                      {verification.business_number || '번호 없음'}
+                    </p>
+                  </div>
+                </div>
+
+                {verification.rejection_reason && (
+                  <p className="mt-3 rounded-lg bg-app-error-bg px-3 py-2.5 text-[13px] leading-[18px] text-app-error">
+                    거절 사유: {verification.rejection_reason}
+                  </p>
+                )}
+
+                <div className="mt-3.5 flex gap-2">
+                  <button
+                    type="button"
+                    className={`${CARD_BUTTON_CLASS} bg-white`}
+                    disabled={loadingDocument === verification.id}
+                    onClick={async () => {
+                      setLoadingDocument(verification.id);
+                      try {
+                        // Generate signed URL for secure document access (1 hour expiry)
+                        const { data, error } = await supabase.storage
+                          .from('verification-documents')
+                          .createSignedUrl(verification.document_url, 3600);
+                        
+                        if (error || !data?.signedUrl) {
+                          logError('VerificationReview SignedURL', error);
+                          toast.error("서류를 불러오는데 실패했습니다");
+                          return;
+                        }
+                        
+                        window.open(data.signedUrl, '_blank');
+                      } catch (error) {
+                        logError('VerificationReview SignedURL', error);
+                        toast.error("서류를 불러오는데 실패했습니다");
+                      } finally {
+                        setLoadingDocument(null);
+                      }
+                    }}
+                  >
+                    <FileText className="h-4 w-4" />
+                    {loadingDocument === verification.id ? "로딩..." : "서류 보기"}
+                  </button>
+
+                  {verification.status === 'pending' && (
+                    <>
+                      <button
+                        type="button"
+                        className={`${CARD_BUTTON_CLASS} bg-app-mint`}
+                        onClick={() => handleApprove(verification)}
+                        disabled={processing}
                       >
-                        <FileText className="w-4 h-4 mr-1" />
-                        {loadingDocument === verification.id ? "로딩..." : "서류 보기"}
-                      </Button>
-                      
-                      {verification.status === 'pending' && (
-                        <>
-                          <Button
-                            variant="default"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => handleApprove(verification)}
-                            disabled={processing}
-                          >
-                            <CheckCircle2 className="w-4 h-4 mr-1" />
-                            승인
-                          </Button>
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            className="flex-1"
-                            onClick={() => openRejectDialog(verification)}
-                            disabled={processing}
-                          >
-                            <XCircle className="w-4 h-4 mr-1" />
-                            거절
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
-            )}
-          </TabsContent>
-        </Tabs>
+                        <CheckCircle2 className="h-4 w-4" />
+                        승인
+                      </button>
+                      <button
+                        type="button"
+                        className={`${CARD_BUTTON_CLASS} bg-app-coral-bg`}
+                        onClick={() => openRejectDialog(verification)}
+                        disabled={processing}
+                      >
+                        <XCircle className="h-4 w-4" />
+                        거절
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
       </main>
 
       {/* Reject Dialog */}
       <Dialog open={rejectDialogOpen} onOpenChange={setRejectDialogOpen}>
-        <DialogContent>
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>인증 거절</DialogTitle>
+            <DialogTitle className="text-left text-[16px] font-bold leading-[22px] text-app-text">
+              인증 거절
+            </DialogTitle>
           </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-muted-foreground mb-2">
-                거절 사유를 입력해주세요. 신청자에게 이 내용이 전달됩니다.
-              </p>
-              <Textarea
-                placeholder="예: 사업자등록증이 불선명하여 확인이 어렵습니다. 다시 업로드해주세요."
-                value={rejectionReason}
-                onChange={(e) => setRejectionReason(e.target.value)}
-                rows={4}
-              />
-            </div>
+          <div>
+            <p className="mb-2 text-body-md text-app-gray-600">
+              거절 사유를 입력해주세요. 신청자에게 이 내용이 전달됩니다.
+            </p>
+            <Textarea
+              placeholder="예: 사업자등록증이 불선명하여 확인이 어렵습니다. 다시 업로드해주세요."
+              value={rejectionReason}
+              onChange={(e) => setRejectionReason(e.target.value)}
+              rows={4}
+              className={ACADEMY_TEXTAREA_CLASS}
+            />
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setRejectDialogOpen(false)}>
+          <DialogFooter className="flex-row gap-2 space-x-0 sm:space-x-0">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="flex-1 bg-app-gray-50 text-app-gray-800 hover:bg-app-gray-100"
+              onClick={() => setRejectDialogOpen(false)}
+            >
               취소
             </Button>
-            <Button 
-              variant="destructive" 
+            <Button
+              variant="ghost"
+              size="lg"
+              className="flex-1 bg-app-error-bg text-app-error hover:bg-app-error-bg"
               onClick={handleReject}
               disabled={processing || !rejectionReason.trim()}
             >
@@ -490,7 +473,7 @@ const VerificationReviewPage = () => {
         </DialogContent>
       </Dialog>
 
-      <AdminBottomNavigation />
+      {reviewNav}
     </div>
   );
 };

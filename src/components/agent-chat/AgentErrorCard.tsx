@@ -26,11 +26,11 @@ export function AgentErrorCard({
     detail && detail !== code && !body.includes(detail) ? detail : undefined;
 
   return (
-    <div className="max-w-[270px] bg-card rounded-2xl rounded-tl-sm p-3.5 border-l-[3px] border-destructive">
-      <p className="text-[13.5px] font-bold text-destructive mb-1.5">{title}</p>
-      <p className="text-[12.5px] leading-relaxed text-muted-foreground mb-2.5">{body}</p>
+    <div className="max-w-[270px] rounded-xl rounded-tl-[4px] border border-app-error bg-app-error-bg p-3.5">
+      <p className="mb-1 text-body-md font-semibold text-app-error">{title}</p>
+      <p className="mb-2.5 text-body-sm text-app-gray-800">{body}</p>
       {detailText && (
-        <p className="text-[11px] leading-relaxed text-muted-foreground/80 mb-2.5 break-all font-mono">
+        <p className="mb-2.5 break-all font-mono text-caption-md text-app-gray-600">
           {detailText}
         </p>
       )}
@@ -38,7 +38,7 @@ export function AgentErrorCard({
         {!maxRetriesReached && (
           <Button
             size="sm"
-            className="h-8 text-xs rounded-[10px]"
+            className="h-8 px-3 text-body-sm"
             onClick={onRetry}
             disabled={retryDisabled || (retryCountdown != null && retryCountdown > 0)}
           >
@@ -51,7 +51,7 @@ export function AgentErrorCard({
           <Button
             size="sm"
             variant="secondary"
-            className="h-8 text-xs rounded-[10px]"
+            className="h-8 px-3 text-body-sm"
             onClick={onReset}
           >
             처음으로
@@ -61,7 +61,7 @@ export function AgentErrorCard({
           <Button
             size="sm"
             variant="secondary"
-            className="h-8 text-xs rounded-[10px]"
+            className="h-8 px-3 text-body-sm"
             onClick={onReset}
           >
             처음으로

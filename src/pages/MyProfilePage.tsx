@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import BottomNavigation from "@/components/BottomNavigation";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
 import StudentBottomNavigation from "@/components/StudentBottomNavigation";
+import SuperAdminBottomNavigation from "@/components/SuperAdminBottomNavigation";
 import ImageUpload from "@/components/ImageUpload";
 
 // 앱 EditableValueRow: 왼쪽 라벨(16px Medium) + 오른쪽 정렬 입력칸(14px Medium)
@@ -26,6 +27,7 @@ const MyProfilePage = () => {
   // Determine which navigation to show based on current path
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isStudentRoute = location.pathname.startsWith("/s/");
+  const isSuperRoute = location.pathname.startsWith("/super/");
   
   const [formData, setFormData] = useState({
     user_name: "",
@@ -214,6 +216,8 @@ const MyProfilePage = () => {
 
       {isAdminRoute ? (
         <AdminBottomNavigation />
+      ) : isSuperRoute ? (
+        <SuperAdminBottomNavigation />
       ) : isStudentRoute ? (
         <StudentBottomNavigation />
       ) : (

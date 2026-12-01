@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import BottomNavigation from "@/components/BottomNavigation";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
 import StudentBottomNavigation from "@/components/StudentBottomNavigation";
+import SuperAdminBottomNavigation from "@/components/SuperAdminBottomNavigation";
 import { Switch } from "@/components/ui/switch";
 import { ChevronRight } from "lucide-react";
 import AppHeader from "@/components/app/AppHeader";
@@ -28,6 +29,7 @@ const SettingsPage = () => {
   // Determine which navigation to show based on current path
   const isAdminRoute = location.pathname.startsWith("/admin");
   const isStudentRoute = location.pathname.startsWith("/s/");
+  const isSuperRoute = location.pathname.startsWith("/super/");
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -132,6 +134,8 @@ const SettingsPage = () => {
 
       {isAdminRoute ? (
         <AdminBottomNavigation />
+      ) : isSuperRoute ? (
+        <SuperAdminBottomNavigation />
       ) : isStudentRoute ? (
         <StudentBottomNavigation />
       ) : (

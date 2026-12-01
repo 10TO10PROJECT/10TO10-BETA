@@ -32,12 +32,12 @@ export class MapErrorFallback extends Component<Props, State> {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="w-full h-48 rounded-lg bg-secondary/50 flex flex-col items-center justify-center gap-3 p-4">
-          <p className="text-sm text-muted-foreground text-center">
+        <div className="flex h-48 w-full flex-col items-center justify-center rounded-lg bg-app-gray-50 px-6">
+          <p className="text-center text-title-md text-app-gray-600">
             지도 로딩에 실패했습니다.
           </p>
-          <Button variant="outline" size="sm" onClick={this.handleRetry}>
-            <RefreshCw className="w-4 h-4 mr-2" />
+          <Button className="mt-4" onClick={this.handleRetry}>
+            <RefreshCw className="h-4 w-4" />
             새로고침
           </Button>
         </div>

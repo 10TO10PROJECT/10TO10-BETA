@@ -19,7 +19,7 @@ export function QuickReplyChips({
   return (
     <div
       className={cn(
-        "flex flex-wrap gap-1.5 ml-9 transition-opacity duration-300",
+        "ml-11 flex flex-wrap gap-1.5 transition-opacity duration-300",
         disabled && "opacity-0 pointer-events-none h-0 overflow-hidden",
         className,
       )}
@@ -30,7 +30,7 @@ export function QuickReplyChips({
           type="button"
           disabled={disabled}
           onClick={() => onSelect(item.label, item.payload)}
-          className="px-2.5 py-1.5 rounded-full text-[11.5px] font-semibold border border-primary text-edumap-mint-dark bg-card hover:bg-edumap-mint-light/60 transition-colors"
+          className="rounded-full border border-app-green2 bg-white px-3 py-1.5 text-body-sm font-medium text-app-green2 transition-colors hover:bg-app-mint"
         >
           {item.label}
         </button>

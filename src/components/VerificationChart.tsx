@@ -10,10 +10,11 @@ interface VerificationChartProps {
   stats: VerificationStats;
 }
 
+// 앱 팔레트: yellow · green2 · error
 const COLORS = {
-  pending: "hsl(var(--warning))",
-  approved: "hsl(var(--primary))",
-  rejected: "hsl(var(--destructive))",
+  pending: "#F4BE37",
+  approved: "#4CCFB2",
+  rejected: "#EF4444",
 };
 
 const VerificationChart = ({ stats }: VerificationChartProps) => {
@@ -27,14 +28,14 @@ const VerificationChart = ({ stats }: VerificationChartProps) => {
 
   if (total === 0) {
     return (
-      <div className="h-[200px] flex items-center justify-center text-muted-foreground">
+      <div className="flex h-[200px] items-center justify-center text-body-md text-app-gray-500">
         데이터가 없습니다
       </div>
     );
   }
 
   return (
-    <div className="h-[200px]">
+    <div className="h-[200px] text-body-sm">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart>
           <Pie
@@ -55,9 +56,12 @@ const VerificationChart = ({ stats }: VerificationChartProps) => {
           <Tooltip
             formatter={(value: number) => [`${value}건`, ""]}
             contentStyle={{
-              backgroundColor: "hsl(var(--card))",
-              border: "1px solid hsl(var(--border))",
+              backgroundColor: "#FFFFFF",
+              border: "1px solid #ECEEF0",
               borderRadius: "8px",
+              boxShadow: "none",
+              fontSize: "12px",
+              color: "#242628",
             }}
           />
         </PieChart>

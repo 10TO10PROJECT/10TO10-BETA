@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Camera } from "lucide-react";
+import { Camera, ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -189,15 +189,18 @@ const ParentQrScannerPage = () => {
 
   return (
     <div className="min-h-screen bg-black text-white relative">
-      <header className="absolute inset-x-0 top-0 z-20 px-4 pt-[max(1rem,env(safe-area-inset-top))] h-16 flex items-center">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-white hover:text-white hover:bg-white/15"
-          onClick={() => navigate(-1)}
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Button>
+      <header className="absolute inset-x-0 top-0 z-20 pt-[env(safe-area-inset-top)]">
+        <div className="relative mx-auto flex h-14 max-w-lg items-center justify-center">
+          <button
+            type="button"
+            aria-label="뒤로가기"
+            className="absolute left-1 flex h-11 w-11 items-center justify-center text-white"
+            onClick={() => navigate(-1)}
+          >
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
+          </button>
+          <h1 className="text-title-md font-semibold text-white">QR 체크인</h1>
+        </div>
       </header>
 
       <main className="relative min-h-screen">
@@ -210,10 +213,10 @@ const ParentQrScannerPage = () => {
         />
         <canvas ref={canvasRef} className="hidden" />
 
-        <div className="absolute inset-x-0 bottom-24 px-4">
-          <div className="mx-auto max-w-sm rounded-xl bg-black/50 backdrop-blur-sm border border-white/20 px-4 py-3 text-center">
-            <p className="text-sm font-medium">QR을 카메라 중앙에 맞춰주세요</p>
-            <p className="text-xs text-white/80 mt-1">
+        <div className="absolute inset-x-0 bottom-24 px-5">
+          <div className="mx-auto max-w-sm rounded-xl bg-black/55 px-4 py-3.5 text-center">
+            <p className="text-title-md font-semibold text-white">QR을 카메라 중앙에 맞춰주세요</p>
+            <p className="mt-1 text-body-sm text-white/80">
               {cameraError
                 ? "카메라 사용이 어려우면 세션 코드를 직접 입력하세요."
                 : cameraReady
@@ -226,7 +229,7 @@ const ParentQrScannerPage = () => {
         <div className="absolute inset-x-0 bottom-8 text-center">
           <button
             type="button"
-            className="text-sm text-white/90 underline underline-offset-4 hover:text-white"
+            className="inline-flex h-9 items-center rounded-lg border border-white/35 bg-white/15 px-3.5 text-caption-lg font-medium text-white active:bg-white/25"
             onClick={() => setManualOpen(true)}
           >
             세션 코드 직접 입력
@@ -237,29 +240,37 @@ const ParentQrScannerPage = () => {
           <div className="absolute inset-0 flex items-center justify-center bg-black/30">
             <div className="flex flex-col items-center gap-2">
               <Camera className="w-8 h-8 animate-pulse" />
-              <p className="text-sm text-white/85">카메라 연결 중</p>
+              <p className="text-body-md text-white/85">카메라 연결 중</p>
             </div>
           </div>
         )}
       </main>
 
       <Sheet open={manualOpen} onOpenChange={setManualOpen}>
-        <SheetContent side="bottom" className="rounded-t-2xl max-w-lg mx-auto">
+        <SheetContent side="bottom" className="max-w-lg mx-auto px-5">
           <SheetHeader>
-            <SheetTitle>세션 코드 직접 입력</SheetTitle>
+            <SheetTitle className="text-left text-title-lg font-bold text-app-text">
+              세션 코드 직접 입력
+            </SheetTitle>
           </SheetHeader>
-          <div className="space-y-4 mt-4">
-            <div className="space-y-2">
-              <Label htmlFor="sessionCode">세션 코드</Label>
-              <Input
-                id="sessionCode"
-                placeholder="예: SEM-20260520"
-                value={manualCode}
-                onChange={(e) => setManualCode(e.target.value.toUpperCase())}
-                autoComplete="off"
-              />
-            </div>
-            <Button className="w-full" onClick={handleManualSubmit} disabled={isResolving}>
+          <div className="mt-5">
+            <Label htmlFor="sessionCode" className="text-body-sm font-normal text-app-gray-600">
+              세션 코드
+            </Label>
+            <Input
+              id="sessionCode"
+              placeholder="예: SEM-20260520"
+              value={manualCode}
+              onChange={(e) => setManualCode(e.target.value.toUpperCase())}
+              autoComplete="off"
+              className="mt-2 h-12 px-3.5 text-app-gray-900 placeholder:text-app-gray-400"
+            />
+            <Button
+              className="mt-6 w-full"
+              size="lg"
+              onClick={handleManualSubmit}
+              disabled={isResolving}
+            >
               확인
             </Button>
           </div>

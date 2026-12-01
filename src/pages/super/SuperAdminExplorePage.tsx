@@ -1,10 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import Logo from "@/components/Logo";
 import SuperAdminBottomNavigation from "@/components/SuperAdminBottomNavigation";
 import GlobalRegionSelector from "@/components/GlobalRegionSelector";
 import { useRegion } from "@/contexts/RegionContext";
@@ -13,7 +10,7 @@ import {
   Search, 
   MapPin, 
   Building2, 
-  Loader2,
+  School,
   BookOpen,
   Calculator,
   Languages,
@@ -99,111 +96,119 @@ const SuperAdminExplorePage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 py-3 space-y-3">
-          <div className="flex items-center justify-between">
-            <h1 className="font-semibold text-foreground">학원 탐색</h1>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <div className="sticky top-0 z-40 bg-white">
+        {/* 탐색 탭과 같은 제목 줄: 왼쪽 제목, 오른쪽 지역 선택 + 로고 */}
+        <header className="mx-auto flex h-14 max-w-lg items-center px-5">
+          <h1 className="text-headline font-semibold text-app-text">학원 탐색</h1>
+          <div className="ml-auto flex items-center gap-2">
             <GlobalRegionSelector />
+            <Logo size="sm" showText={false} />
           </div>
-          
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
+        </header>
+
+        {/* 검색창 */}
+        <div className="mx-auto max-w-lg px-5 pb-2 pt-2">
+          <div className="flex h-12 items-center rounded border border-app-gray-100 bg-white px-3">
+            <Search className="h-6 w-6 shrink-0 text-app-gray-400" strokeWidth={1.75} />
+            <input
+              type="text"
               placeholder="학원명, 과목으로 검색"
-              className="pl-10"
+              className="ml-2 h-full min-w-0 flex-1 bg-transparent text-title-md text-app-gray-900 placeholder:text-app-gray-400 focus:outline-none"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
           </div>
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-lg mx-auto px-4 py-4 space-y-4">
-        {/* Category Tabs */}
-        <div className="overflow-x-auto -mx-4 px-4">
-          <div className="flex gap-2 pb-2">
-            {subjectCategories.map((category) => {
-              const Icon = category.icon;
-              return (
-                <Button
-                  key={category.id}
-                  variant={selectedCategory === category.id ? "default" : "outline"}
-                  size="sm"
-                  className="whitespace-nowrap gap-1.5"
-                  onClick={() => setSelectedCategory(category.id)}
-                >
-                  <Icon className="w-4 h-4" />
-                  {category.name}
-                </Button>
-              );
-            })}
-          </div>
+      {/* 과목 칩 (밑줄 탭 형태) */}
+      <div className="relative mx-auto h-10 max-w-lg bg-white">
+        <div className="absolute inset-x-0 bottom-0 h-px bg-app-gray-200" />
+        <div className="relative flex h-full gap-3 overflow-x-auto scrollbar-hide">
+          {subjectCategories.map((category) => {
+            const Icon = category.icon;
+            const selected = selectedCategory === category.id;
+            return (
+              <button
+                key={category.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setSelectedCategory(category.id)}
+                className={
+                  selected
+                    ? "flex h-full shrink-0 items-center gap-1.5 border-b-2 border-app-gray-900 px-4 text-body-md font-semibold text-app-gray-900"
+                    : "flex h-full shrink-0 items-center gap-1.5 border-b-2 border-transparent px-4 text-body-md font-normal text-app-gray-900"
+                }
+              >
+                <Icon className="h-4 w-4" strokeWidth={1.75} />
+                {category.name}
+              </button>
+            );
+          })}
         </div>
+      </div>
 
+      <main className="mx-auto min-h-[60vh] max-w-lg bg-white pt-3">
         {/* Location Info */}
         {selectedRegionName && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <MapPin className="w-4 h-4" />
+          <div className="flex items-center gap-1 px-5 pb-1 text-body-sm text-app-gray-800">
+            <MapPin className="h-3.5 w-3.5 text-app-gray-500" />
             <span>{selectedRegionName}</span>
-            <Badge variant="secondary" className="ml-auto">
-              {filteredAcademies.length}개 학원
-            </Badge>
+            <span className="ml-auto">총 {filteredAcademies.length}개 학원</span>
           </div>
         )}
 
         {/* Academy List */}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <div className="flex items-center justify-center py-16">
+            <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-app-green2 border-t-transparent" />
           </div>
         ) : filteredAcademies.length === 0 ? (
-          <div className="text-center py-12">
-            <Building2 className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">
-              {searchQuery ? '검색 결과가 없습니다' : '등록된 학원이 없습니다'}
-            </p>
-          </div>
+          <p className="py-16 text-center text-body-md text-app-text-sub">
+            {searchQuery ? '검색 결과가 없습니다' : '등록된 학원이 없습니다'}
+          </p>
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-app-gray-100">
             {filteredAcademies.map((academy) => (
-              <Card
+              <div
                 key={academy.id}
-                className="p-3 cursor-pointer hover:shadow-md transition-all border-border"
+                className="flex cursor-pointer items-start px-5 py-3"
                 onClick={() => navigate(`/super/academy/${academy.id}`)}
               >
-                <div className="flex gap-3 items-center">
-                  <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center overflow-hidden flex-shrink-0">
-                    {academy.profile_image ? (
-                      <img
-                        src={academy.profile_image}
-                        alt={academy.name}
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <BookOpen className="w-6 h-6 text-muted-foreground" />
-                    )}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h4 className="font-semibold text-foreground text-sm truncate">
-                      {academy.name}
-                    </h4>
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-xs text-muted-foreground">{academy.subject}</span>
-                      {academy.tags?.slice(0, 2).map((tag) => (
-                        <Badge 
-                          key={tag} 
-                          variant="secondary" 
-                          className="text-xs px-1.5 py-0 h-5 bg-secondary/50"
-                        >
-                          {tag}
-                        </Badge>
-                      ))}
-                    </div>
-                  </div>
+                <div className="flex h-[82px] w-[82px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-app-gray-100">
+                  {academy.profile_image ? (
+                    <img
+                      src={academy.profile_image}
+                      alt={academy.name}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <School className="h-8 w-8 text-app-gray-400" strokeWidth={1.5} />
+                  )}
                 </div>
-              </Card>
+                <div className="ml-2 min-w-0 flex-1">
+                  <div className="flex items-center">
+                    <h4 className="truncate text-title-md font-medium text-app-text">{academy.name}</h4>
+                    <span className="ml-1.5 shrink-0 text-body-sm text-app-gray-600">{academy.subject}</span>
+                  </div>
+                  <div className="mt-2.5 flex flex-wrap gap-1">
+                    {academy.is_mou && (
+                      <span className="rounded bg-app-mint px-2 py-0.5 text-body-sm font-medium text-app-primary-dark">
+                        MOU
+                      </span>
+                    )}
+                    {academy.tags?.slice(0, 2).map((tag) => (
+                      <span key={tag} className="rounded bg-app-gray-50 px-2 py-0.5 text-body-sm text-app-gray-800">
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+                  {academy.address && (
+                    <p className="mt-2.5 truncate text-body-sm text-app-gray-800">{academy.address}</p>
+                  )}
+                </div>
+              </div>
             ))}
           </div>
         )}

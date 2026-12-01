@@ -21,24 +21,22 @@ const FormalReleaseBanner = () => {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-background/95 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-[9999] bg-app-shell"
       aria-modal="true"
       role="dialog"
       aria-label="정식 출시 안내"
     >
-      <div className="max-w-sm w-full rounded-2xl border bg-card p-6 shadow-lg text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
-          <Megaphone className="h-6 w-6 text-primary" />
-        </div>
-        <div className="space-y-1">
-          <h2 className="text-lg font-semibold">정식 출시 준비 중입니다</h2>
-          <p className="text-sm text-muted-foreground">
-            현재 <strong>커뮤니티를 제외한 기능들만</strong> 이용 가능합니다.
+      <div className="mx-auto flex h-full max-w-lg flex-col bg-white px-6 pb-[calc(env(safe-area-inset-bottom)+1.5rem)]">
+        <div className="flex flex-1 flex-col items-center justify-center text-center">
+          <Megaphone className="h-12 w-12 text-app-green2" strokeWidth={1.75} />
+          <h2 className="mt-4 text-title-lg font-semibold text-app-gray-900">정식 출시 준비 중입니다</h2>
+          <p className="mt-2 text-body-md text-app-gray-600">
+            현재 <strong className="font-semibold text-app-gray-800">커뮤니티를 제외한 기능들만</strong> 이용 가능합니다.
             <br />
             커뮤니티 기능은 정식 출시 후 이용해 주세요.
           </p>
         </div>
-        <Button asChild className="w-full gap-2">
+        <Button asChild size="lg" className="w-full gap-2 font-medium">
           <Link to={getHomePath()}>
             <CalendarCheck className="h-4 w-4" />
             홈으로 돌아가기

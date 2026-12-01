@@ -13,15 +13,15 @@ export function ProfileTagStrip({ profileTags }: ProfileTagStripProps) {
   if (chips.length === 0) return null;
 
   return (
-    <div className="flex gap-1.5 overflow-x-auto px-3.5 py-2 bg-edumap-mint-light/80 border-b border-border shrink-0 scrollbar-hide">
+    <div className="flex shrink-0 gap-1.5 overflow-x-auto border-b border-app-gray-100 bg-white px-4 py-2 scrollbar-hide">
       {chips.map((chip, index) => (
         <span
           key={`${chip}-${index}`}
           className={cn(
-            "px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap shrink-0",
+            "shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-body-sm font-medium",
             index === 0
-              ? "bg-primary text-foreground"
-              : "bg-card text-muted-foreground",
+              ? "bg-app-mint text-app-primary-dark"
+              : "bg-app-gray-50 text-app-gray-800",
           )}
         >
           {chip}

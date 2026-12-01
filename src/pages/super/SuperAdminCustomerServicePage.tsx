@@ -2,9 +2,9 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
@@ -12,9 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { 
-  ArrowLeft, 
-  MessageCircle, 
+import {
   Search,
   Clock,
   CheckCircle,
@@ -35,6 +33,10 @@ interface Inquiry {
   response?: string;
   user_email?: string;
 }
+
+const STAT_CARD_CLASS = "flex flex-col items-center rounded-xl px-2 py-4 text-center";
+const STAT_VALUE_CLASS = "text-headline font-bold";
+const STAT_LABEL_CLASS = "mt-0.5 text-body-sm font-medium text-app-text-sub";
 
 const SuperAdminCustomerServicePage = () => {
   const navigate = useNavigate();
@@ -118,11 +120,11 @@ const SuperAdminCustomerServicePage = () => {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'pending':
-        return <Badge variant="outline" className="text-amber-600 border-amber-600"><Clock className="w-3 h-3 mr-1" />대기중</Badge>;
+        return <AppTag tone="waiting" className="shrink-0"><Clock className="w-3 h-3 mr-1" />대기중</AppTag>;
       case 'answered':
-        return <Badge variant="outline" className="text-green-600 border-green-600"><CheckCircle className="w-3 h-3 mr-1" />답변완료</Badge>;
+        return <AppTag tone="open" className="shrink-0"><CheckCircle className="w-3 h-3 mr-1" />답변완료</AppTag>;
       case 'closed':
-        return <Badge variant="secondary"><AlertCircle className="w-3 h-3 mr-1" />종료</Badge>;
+        return <AppTag tone="gray" className="shrink-0"><AlertCircle className="w-3 h-3 mr-1" />종료</AppTag>;
       default:
         return null;
     }
@@ -131,90 +133,74 @@ const SuperAdminCustomerServicePage = () => {
   const pendingCount = inquiries.filter(i => i.status === 'pending').length;
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-semibold text-foreground">고객센터 관리</h1>
-          {pendingCount > 0 && (
-            <Badge className="ml-auto">{pendingCount}건 대기중</Badge>
-          )}
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader
+        title="고객센터 관리"
+        trailing={
+          pendingCount > 0 ? (
+            <AppTag tone="mint" className="mr-2">{pendingCount}건 대기중</AppTag>
+          ) : undefined
+        }
+      />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-4">
+      <main className="mx-auto min-h-[calc(100vh-3.5rem)] max-w-lg bg-white px-5 py-5">
         {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
+        <div className="flex h-12 items-center rounded border border-app-gray-100 bg-white px-3">
+          <Search className="h-6 w-6 shrink-0 text-app-gray-400" strokeWidth={1.75} />
+          <input
+            type="text"
             placeholder="문의 검색..."
-            className="pl-10"
+            className="ml-2 h-full min-w-0 flex-1 bg-transparent text-title-md text-app-gray-900 placeholder:text-app-gray-400 focus:outline-none"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-3">
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-2xl font-bold text-foreground">{inquiries.length}</p>
-              <p className="text-xs text-muted-foreground">전체</p>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-2xl font-bold text-amber-600">{pendingCount}</p>
-              <p className="text-xs text-muted-foreground">대기중</p>
-            </CardContent>
-          </Card>
-          <Card className="shadow-card">
-            <CardContent className="p-3 text-center">
-              <p className="text-2xl font-bold text-green-600">
-                {inquiries.filter(i => i.status === 'answered').length}
-              </p>
-              <p className="text-xs text-muted-foreground">답변완료</p>
-            </CardContent>
-          </Card>
+        <div className="mt-4 grid grid-cols-3 gap-3">
+          <div className={`${STAT_CARD_CLASS} bg-app-gray-50`}>
+            <p className={`${STAT_VALUE_CLASS} text-app-text`}>{inquiries.length}</p>
+            <p className={STAT_LABEL_CLASS}>전체</p>
+          </div>
+          <div className={`${STAT_CARD_CLASS} bg-app-yellow-bg`}>
+            <p className={`${STAT_VALUE_CLASS} text-app-coral`}>{pendingCount}</p>
+            <p className={STAT_LABEL_CLASS}>대기중</p>
+          </div>
+          <div className={`${STAT_CARD_CLASS} bg-app-mint`}>
+            <p className={`${STAT_VALUE_CLASS} text-app-primary-deep`}>
+              {inquiries.filter(i => i.status === 'answered').length}
+            </p>
+            <p className={STAT_LABEL_CLASS}>답변완료</p>
+          </div>
         </div>
 
         {/* Inquiries List */}
         {loading ? (
           <div className="flex items-center justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
           </div>
         ) : filteredInquiries.length === 0 ? (
-          <Card className="shadow-card">
-            <CardContent className="p-8 text-center">
-              <MessageCircle className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">문의 내역이 없습니다</p>
-            </CardContent>
-          </Card>
+          <EmptyState message="문의 내역이 없습니다" />
         ) : (
-          <div className="space-y-3">
+          <div className="mt-4 space-y-3">
             {filteredInquiries.map((inquiry) => (
-              <Card 
-                key={inquiry.id} 
-                className="shadow-card cursor-pointer hover:shadow-lg transition-shadow"
+              <div
+                key={inquiry.id}
+                className="cursor-pointer rounded-xl border border-app-gray-100 bg-white p-4 active:bg-app-gray-50"
                 onClick={() => setSelectedInquiry(inquiry)}
               >
-                <CardContent className="p-4">
-                  <div className="flex items-start justify-between mb-2">
-                    <h3 className="font-medium text-foreground line-clamp-1">{inquiry.subject}</h3>
-                    {getStatusBadge(inquiry.status)}
-                  </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-                    {inquiry.content}
-                  </p>
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span>{inquiry.user_email}</span>
-                    <span>{new Date(inquiry.created_at).toLocaleDateString()}</span>
-                  </div>
-                </CardContent>
-              </Card>
+                <div className="flex items-start justify-between gap-2">
+                  <h3 className="line-clamp-1 text-title-md font-medium text-app-gray-900">{inquiry.subject}</h3>
+                  {getStatusBadge(inquiry.status)}
+                </div>
+                <p className="mt-1.5 line-clamp-2 text-body-md text-app-gray-700">
+                  {inquiry.content}
+                </p>
+                <div className="mt-2 flex items-center justify-between text-body-sm text-app-gray-500">
+                  <span>{inquiry.user_email}</span>
+                  <span>{new Date(inquiry.created_at).toLocaleDateString()}</span>
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -222,29 +208,31 @@ const SuperAdminCustomerServicePage = () => {
 
       {/* Inquiry Detail Dialog */}
       <Dialog open={!!selectedInquiry} onOpenChange={() => setSelectedInquiry(null)}>
-        <DialogContent className="max-w-lg mx-4">
+        <DialogContent className="w-[calc(100%-2.5rem)] max-w-lg">
           <DialogHeader>
-            <DialogTitle>{selectedInquiry?.subject}</DialogTitle>
+            <DialogTitle className="text-title-lg font-semibold text-app-gray-900">
+              {selectedInquiry?.subject}
+            </DialogTitle>
           </DialogHeader>
-          
+
           {selectedInquiry && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-muted-foreground">{selectedInquiry.user_email}</span>
+              <div className="flex items-center justify-between">
+                <span className="text-body-md text-app-text-sub">{selectedInquiry.user_email}</span>
                 {getStatusBadge(selectedInquiry.status)}
               </div>
-              
-              <div className="p-4 bg-secondary rounded-lg">
-                <p className="text-sm">{selectedInquiry.content}</p>
+
+              <div className="rounded-lg bg-app-gray-50 p-4">
+                <p className="text-body-md text-app-gray-800">{selectedInquiry.content}</p>
               </div>
-              
+
               {selectedInquiry.response && (
-                <div className="p-4 bg-primary/10 rounded-lg border border-primary/20">
-                  <p className="text-xs text-primary font-medium mb-1">답변</p>
-                  <p className="text-sm">{selectedInquiry.response}</p>
+                <div className="rounded-lg border border-app-primary-70 bg-app-mint p-4">
+                  <p className="mb-1 text-body-sm font-medium text-app-primary-deep">답변</p>
+                  <p className="text-body-md text-app-gray-800">{selectedInquiry.response}</p>
                 </div>
               )}
-              
+
               {selectedInquiry.status === 'pending' && (
                 <div className="space-y-3">
                   <Textarea
@@ -253,8 +241,9 @@ const SuperAdminCustomerServicePage = () => {
                     onChange={(e) => setResponse(e.target.value)}
                     rows={4}
                   />
-                  <Button 
-                    className="w-full gap-2" 
+                  <Button
+                    size="lg"
+                    className="w-full gap-2"
                     onClick={handleRespond}
                     disabled={responding}
                   >

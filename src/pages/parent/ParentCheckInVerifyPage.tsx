@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { signInWithPhoneNumber, RecaptchaVerifier, type ConfirmationResult } from "firebase/auth";
-import { ArrowLeft, Phone } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -353,7 +353,7 @@ const ParentCheckInVerifyPage = () => {
   if (loadingSession) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-app-green2" />
       </div>
     );
   }
@@ -362,33 +362,40 @@ const ParentCheckInVerifyPage = () => {
 
   return (
     <div className="min-h-screen bg-app-shell">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/p/check-in")}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">본인 확인</p>
-            <h1 className="font-semibold text-foreground truncate">
+      <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col bg-white">
+        <header className="sticky top-0 z-40 flex h-14 items-center bg-white px-1">
+          <button
+            type="button"
+            aria-label="뒤로가기"
+            className="flex h-11 w-11 items-center justify-center text-app-gray-800"
+            onClick={() => navigate("/p/check-in")}
+          >
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
+          </button>
+        </header>
+
+        <main className="flex flex-1 flex-col px-6 pb-[35px] pt-4">
+          <p className="text-body-sm font-medium text-app-green2">본인 확인</p>
+          <h1 className="mt-1 whitespace-pre-line text-headline-main font-semibold text-app-text">
+            {showOtp ? "문자로 전송된\n인증번호를 입력해주세요" : "휴대폰 번호로\n참석을 인증해주세요"}
+          </h1>
+          <p className="mt-2 text-body-sm text-app-gray-600">
+            <span className="block truncate font-medium text-app-gray-800">
               {formatSeminarHeader(session.academy?.name, session.title, session.date)}
-            </h1>
-          </div>
-        </div>
-      </header>
+            </span>
+            휴대폰 번호로 참석을 인증합니다.
+          </p>
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        <p className="text-sm text-muted-foreground">휴대폰 번호로 참석을 인증합니다.</p>
+          <div key={recaptchaKey} ref={recaptchaContainerRef} className="sr-only" aria-hidden />
 
-        <div key={recaptchaKey} ref={recaptchaContainerRef} className="sr-only" aria-hidden />
-
-        <div className="space-y-2">
-          <Label htmlFor="phone">휴대폰 번호</Label>
-          <div className="relative">
-            <Phone className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+          <div className="mt-8">
+            <Label htmlFor="phone" className="sr-only">
+              휴대폰 번호
+            </Label>
             <Input
               id="phone"
               type="tel"
-              placeholder="010-0000-0000"
+              placeholder="휴대폰 번호 입력"
               value={phone}
               onChange={(e) => {
                 setPhone(formatPhoneWithDash(e.target.value));
@@ -396,77 +403,83 @@ const ParentCheckInVerifyPage = () => {
                   autoSentPhoneRef.current = null;
                 }
               }}
-              className="pl-12 h-14 text-lg"
+              className="h-12 px-3.5 text-app-gray-900 placeholder:text-app-gray-400"
               disabled={lockoutSecondsLeft > 0}
             />
           </div>
-        </div>
 
-        {showOtp && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <Label>인증번호</Label>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {formatTimeLeft(otpSecondsLeft)}
-              </span>
+          {showOtp && (
+            <div className="mt-6">
+              <Label className="sr-only">인증번호</Label>
+              <InputOTP
+                maxLength={OTP_LENGTH}
+                value={otp}
+                onChange={setOtp}
+                disabled={lockoutSecondsLeft > 0 || submitting}
+                containerClassName="w-full"
+              >
+                <InputOTPGroup className="w-full justify-between gap-1.5">
+                  {Array.from({ length: OTP_LENGTH }).map((_, index) => (
+                    <InputOTPSlot
+                      key={index}
+                      index={index}
+                      className="h-14 min-w-0 max-w-[52px] flex-1 rounded border-[1.2px] border-app-main bg-white text-headline-main font-bold text-app-text first:rounded last:rounded"
+                    />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+              <div className="flex items-center justify-between pt-3">
+                <button
+                  type="button"
+                  className="text-body-sm text-app-gray-600 underline underline-offset-2 disabled:cursor-not-allowed disabled:text-app-gray-400"
+                  disabled={sendingOtp || lockoutSecondsLeft > 0}
+                  onClick={() => {
+                    autoSentPhoneRef.current = null;
+                    resetOtpState();
+                    requestOtp();
+                  }}
+                >
+                  인증번호 다시 받기
+                </button>
+                <span className="text-body-sm font-semibold tabular-nums text-app-green2">
+                  {formatTimeLeft(otpSecondsLeft)}
+                </span>
+              </div>
             </div>
-            <InputOTP
-              maxLength={OTP_LENGTH}
-              value={otp}
-              onChange={setOtp}
-              disabled={lockoutSecondsLeft > 0 || submitting}
+          )}
+
+          <div className="mt-6 flex items-center gap-2.5 rounded-lg border border-app-gray-200 px-5 py-4">
+            <Checkbox
+              id="terms"
+              checked={termsAgreed}
+              onCheckedChange={(checked) => setTermsAgreed(checked === true)}
+            />
+            <label
+              htmlFor="terms"
+              className="flex-1 cursor-pointer break-keep text-body-md font-medium text-app-gray-700"
             >
-              <InputOTPGroup className="w-full justify-between">
-                {Array.from({ length: OTP_LENGTH }).map((_, index) => (
-                  <InputOTPSlot
-                    key={index}
-                    index={index}
-                    className="h-12 w-12 text-lg rounded-xl"
-                  />
-                ))}
-              </InputOTPGroup>
-            </InputOTP>
-            <button
-              type="button"
-              className="text-sm text-primary hover:underline disabled:opacity-50"
-              disabled={sendingOtp || lockoutSecondsLeft > 0}
-              onClick={() => {
-                autoSentPhoneRef.current = null;
-                resetOtpState();
-                requestOtp();
-              }}
-            >
-              인증번호 다시 받기
-            </button>
+              서비스 이용약관 및 개인정보 처리방침에 동의합니다.
+            </label>
           </div>
-        )}
 
-        <div className="flex items-start gap-3">
-          <Checkbox
-            id="terms"
-            checked={termsAgreed}
-            onCheckedChange={(checked) => setTermsAgreed(checked === true)}
-          />
-          <label htmlFor="terms" className="text-sm text-muted-foreground leading-snug cursor-pointer">
-            서비스 이용약관 및 개인정보 처리방침에 동의합니다.
-          </label>
-        </div>
+          {lockoutSecondsLeft > 0 && (
+            <p className="mt-4 text-center text-body-sm text-app-error">
+              인증 시도가 제한되었습니다. {lockoutSecondsLeft}초 후 다시 시도해주세요.
+            </p>
+          )}
 
-        {lockoutSecondsLeft > 0 && (
-          <p className="text-sm text-destructive text-center">
-            인증 시도가 제한되었습니다. {lockoutSecondsLeft}초 후 다시 시도해주세요.
-          </p>
-        )}
-
-        <Button
-          className="w-full h-14 text-base"
-          size="xl"
-          onClick={handleConfirm}
-          disabled={submitting || !showOtp || otp.length !== OTP_LENGTH || lockoutSecondsLeft > 0}
-        >
-          {submitting ? "확인 중..." : "확인"}
-        </Button>
-      </main>
+          <div className="mt-auto pt-8">
+            <Button
+              className="w-full"
+              size="lg"
+              onClick={handleConfirm}
+              disabled={submitting || !showOtp || otp.length !== OTP_LENGTH || lockoutSecondsLeft > 0}
+            >
+              {submitting ? "확인 중..." : "확인"}
+            </Button>
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

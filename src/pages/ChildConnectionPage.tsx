@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { 
-  ArrowLeft, 
   UserPlus, 
   Trash2, 
   User, 
@@ -14,8 +13,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
@@ -48,6 +47,13 @@ interface ConnectionCodeData {
   student_profile_id: string;
   code_id: string;
 }
+
+const CHILD_ROW_CLASS = "flex items-center gap-3 px-5 py-4";
+const CHILD_NAME_CLASS = "truncate text-title-md font-medium text-app-gray-900";
+const CHILD_META_CLASS = "mt-0.5 flex items-center gap-3 text-body-sm text-app-gray-500";
+const DIALOG_TITLE_CLASS = "text-title-lg font-semibold text-app-gray-900";
+const DIALOG_DESCRIPTION_CLASS = "text-body-md text-app-gray-600";
+const FIELD_LABEL_CLASS = "text-body-md font-medium text-app-gray-900";
 
 const ChildConnectionPage = () => {
   const navigate = useNavigate();
@@ -298,217 +304,191 @@ const ChildConnectionPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-app-green2" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-1">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-semibold">자녀 관리</h1>
-        </div>
-      </header>
+      <AppHeader title="자녀 관리" />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <main className="mx-auto min-h-[calc(100vh-3.5rem)] max-w-lg bg-white pb-6">
         {/* 자녀 추가 탭 */}
-        <Tabs defaultValue="code" className="w-full">
+        <Tabs defaultValue="code" className="w-full px-5 pt-6">
           <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="code" className="gap-2">
+            <TabsTrigger value="code" className="gap-1.5">
               <Link2 className="w-4 h-4" />
               코드로 연결
             </TabsTrigger>
-            <TabsTrigger value="manual" className="gap-2">
+            <TabsTrigger value="manual" className="gap-1.5">
               <UserPlus className="w-4 h-4" />
               직접 입력
             </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="code" className="mt-4">
-            <Card>
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Smartphone className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">자녀 앱과 연결</h3>
-                    <p className="text-sm text-muted-foreground">
-                      자녀가 발급한 6자리 코드를 입력하세요
-                    </p>
-                  </div>
-                </div>
+          <TabsContent value="code" className="mt-6">
+            <div className="flex items-center gap-2">
+              <Smartphone className="h-5 w-5 shrink-0 text-app-green2" />
+              <h3 className="text-title-md font-semibold text-app-gray-900">자녀 앱과 연결</h3>
+            </div>
+            <p className="mt-1 text-body-md text-app-gray-600">
+              자녀가 발급한 6자리 코드를 입력하세요
+            </p>
 
-                <div className="space-y-3">
-                  <Input
-                    value={connectionCode}
-                    onChange={(e) => setConnectionCode(e.target.value.toUpperCase())}
-                    placeholder="예: 7K2L9M"
-                    className="font-mono text-center text-xl tracking-[0.5em] uppercase"
-                    maxLength={6}
-                  />
-                  <Button
-                    onClick={handleSearchCode}
-                    disabled={codeLoading || connectionCode.length !== 6}
-                    className="w-full"
-                  >
-                    {codeLoading ? "조회 중..." : "연결하기"}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+            <Input
+              value={connectionCode}
+              onChange={(e) => setConnectionCode(e.target.value.toUpperCase())}
+              placeholder="예: 7K2L9M"
+              className="mt-4 h-14 text-center text-[24px] font-bold uppercase leading-none tracking-[0.4em] text-app-gray-900 placeholder:font-normal placeholder:text-app-gray-300"
+              maxLength={6}
+            />
+            <Button
+              onClick={handleSearchCode}
+              disabled={codeLoading || connectionCode.length !== 6}
+              size="lg"
+              className="mt-3 w-full font-medium"
+            >
+              {codeLoading ? "조회 중..." : "연결하기"}
+            </Button>
           </TabsContent>
 
-          <TabsContent value="manual" className="mt-4">
-            <Card>
-              <CardContent className="p-5 space-y-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
-                    <UserPlus className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">자녀 정보 직접 입력</h3>
-                    <p className="text-sm text-muted-foreground">
-                      자녀가 앱을 사용하지 않는 경우
-                    </p>
-                  </div>
-                </div>
+          <TabsContent value="manual" className="mt-6">
+            <div className="flex items-center gap-2">
+              <UserPlus className="h-5 w-5 shrink-0 text-app-gray-600" />
+              <h3 className="text-title-md font-semibold text-app-gray-900">자녀 정보 직접 입력</h3>
+            </div>
+            <p className="mt-1 text-body-md text-app-gray-600">
+              자녀가 앱을 사용하지 않는 경우
+            </p>
 
-                <Button
-                  variant="outline"
-                  onClick={() => setShowAddDialog(true)}
-                  className="w-full gap-2"
-                >
-                  <UserPlus className="w-4 h-4" />
-                  자녀 프로필 추가
-                </Button>
-              </CardContent>
-            </Card>
+            <Button
+              variant="secondary"
+              size="lg"
+              onClick={() => setShowAddDialog(true)}
+              className="mt-4 w-full gap-2 font-medium"
+            >
+              <UserPlus className="w-4 h-4" />
+              자녀 프로필 추가
+            </Button>
           </TabsContent>
         </Tabs>
 
+        {(connectedChildren.length > 0 || virtualChildren.length > 0) && (
+          <div className="mt-8 h-2 bg-app-gray-50" />
+        )}
+
         {/* 연결된 자녀 (실제 계정) */}
         {connectedChildren.length > 0 && (
-          <section>
-            <h2 className="text-base font-semibold mb-3 flex items-center gap-2">
-              <Check className="w-4 h-4 text-primary" />
+          <section className="pt-6">
+            <h2 className="flex items-center gap-1.5 px-5 text-title-lg font-semibold text-app-gray-900">
+              <Check className="h-4 w-4 text-app-green2" />
               연결된 자녀
             </h2>
-            <div className="space-y-2">
+            <ul className="mt-1 divide-y divide-app-gray-100">
               {connectedChildren.map((relation) => (
-                <Card key={relation.id} className="border-primary/30">
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <p className="font-medium">{relation.student_profile?.name}</p>
-                          <Badge variant="default" className="text-xs">연결됨</Badge>
-                        </div>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                          {relation.student_profile?.school_name && (
-                            <span className="flex items-center gap-1">
-                              <School className="w-3 h-3" />
-                              {relation.student_profile.school_name}
-                            </span>
-                          )}
-                          {relation.student_profile?.grade && (
-                            <span className="flex items-center gap-1">
-                              <GraduationCap className="w-3 h-3" />
-                              {relation.student_profile.grade}
-                            </span>
-                          )}
-                        </div>
-                      </div>
+                <li key={relation.id} className={CHILD_ROW_CLASS}>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-mint">
+                    <User className="h-5 w-5 text-app-green2" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <p className={CHILD_NAME_CLASS}>{relation.student_profile?.name}</p>
+                      <AppTag tone="mint">연결됨</AppTag>
                     </div>
-                  </CardContent>
-                </Card>
+                    <div className={CHILD_META_CLASS}>
+                      {relation.student_profile?.school_name && (
+                        <span className="flex items-center gap-1">
+                          <School className="w-3 h-3" />
+                          {relation.student_profile.school_name}
+                        </span>
+                      )}
+                      {relation.student_profile?.grade && (
+                        <span className="flex items-center gap-1">
+                          <GraduationCap className="w-3 h-3" />
+                          {relation.student_profile.grade}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {/* 수동 등록 자녀 (가상 프로필) */}
         {virtualChildren.length > 0 && (
-          <section>
-            <h2 className="text-base font-semibold mb-3 text-muted-foreground">
+          <section className="pt-6">
+            <h2 className="px-5 text-title-lg font-semibold text-app-gray-900">
               수동 등록 자녀
             </h2>
-            <div className="space-y-2">
+            <ul className="mt-1 divide-y divide-app-gray-100">
               {virtualChildren.map((relation) => (
-                <Card key={relation.id} className="bg-muted/30">
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
-                        <User className="w-5 h-5 text-muted-foreground" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium">{relation.student_profile?.name}</p>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                          {relation.student_profile?.school_name && (
-                            <span className="flex items-center gap-1">
-                              <School className="w-3 h-3" />
-                              {relation.student_profile.school_name}
-                            </span>
-                          )}
-                          {relation.student_profile?.grade && (
-                            <span className="flex items-center gap-1">
-                              <GraduationCap className="w-3 h-3" />
-                              {relation.student_profile.grade}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-destructive"
-                        onClick={() => relation.student_profile && handleDeleteProfile(
-                          relation.student_profile.id, 
-                          relation.student_profile.is_virtual
-                        )}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
+                <li key={relation.id} className={CHILD_ROW_CLASS}>
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-gray-50">
+                    <User className="h-5 w-5 text-app-gray-500" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={CHILD_NAME_CLASS}>{relation.student_profile?.name}</p>
+                    <div className={CHILD_META_CLASS}>
+                      {relation.student_profile?.school_name && (
+                        <span className="flex items-center gap-1">
+                          <School className="w-3 h-3" />
+                          {relation.student_profile.school_name}
+                        </span>
+                      )}
+                      {relation.student_profile?.grade && (
+                        <span className="flex items-center gap-1">
+                          <GraduationCap className="w-3 h-3" />
+                          {relation.student_profile.grade}
+                        </span>
+                      )}
                     </div>
-                  </CardContent>
-                </Card>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label="자녀 프로필 삭제"
+                    className="-mr-2 h-10 w-10 shrink-0 text-app-gray-500 hover:bg-app-error-bg hover:text-app-error"
+                    onClick={() => relation.student_profile && handleDeleteProfile(
+                      relation.student_profile.id, 
+                      relation.student_profile.is_virtual
+                    )}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
 
         {/* 안내 */}
-        <Card className="bg-muted/30">
-          <CardContent className="py-4">
-            <p className="text-xs text-muted-foreground">
-              <strong>• 코드로 연결:</strong> 자녀가 앱에서 발급한 코드를 입력하면 데이터가 연동됩니다.<br />
-              <strong>• 직접 입력:</strong> 자녀가 앱을 사용하지 않을 때 수동으로 관리할 수 있습니다.<br />
-              <strong>• 병합:</strong> 나중에 자녀가 앱을 설치하면 기존 데이터를 자녀 계정에 연결할 수 있습니다.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="px-5 pt-6">
+          <p className="rounded-lg bg-app-gray-50 px-4 py-3.5 text-body-sm text-app-gray-600">
+            <strong className="font-semibold text-app-gray-800">• 코드로 연결:</strong> 자녀가 앱에서 발급한 코드를 입력하면 데이터가 연동됩니다.<br />
+            <strong className="font-semibold text-app-gray-800">• 직접 입력:</strong> 자녀가 앱을 사용하지 않을 때 수동으로 관리할 수 있습니다.<br />
+            <strong className="font-semibold text-app-gray-800">• 병합:</strong> 나중에 자녀가 앱을 설치하면 기존 데이터를 자녀 계정에 연결할 수 있습니다.
+          </p>
+        </div>
       </main>
 
       {/* 수동 자녀 추가 다이얼로그 */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
           <DialogHeader>
-            <DialogTitle>자녀 정보 입력</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className={DIALOG_TITLE_CLASS}>자녀 정보 입력</DialogTitle>
+            <DialogDescription className={DIALOG_DESCRIPTION_CLASS}>
               자녀의 정보를 직접 입력해주세요.
             </DialogDescription>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="space-y-5 py-2">
             <div className="space-y-2">
-              <Label>이름 *</Label>
+              <Label className={FIELD_LABEL_CLASS}>
+                이름 <span className="text-app-error">*</span>
+              </Label>
               <Input
                 value={newChildName}
                 onChange={(e) => setNewChildName(e.target.value)}
@@ -516,7 +496,7 @@ const ChildConnectionPage = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label>학교 (선택)</Label>
+              <Label className={FIELD_LABEL_CLASS}>학교 (선택)</Label>
               <Input
                 value={newChildSchool}
                 onChange={(e) => setNewChildSchool(e.target.value)}
@@ -524,7 +504,7 @@ const ChildConnectionPage = () => {
               />
             </div>
             <div className="space-y-2">
-              <Label>학년 (선택)</Label>
+              <Label className={FIELD_LABEL_CLASS}>학년 (선택)</Label>
               <Input
                 value={newChildGrade}
                 onChange={(e) => setNewChildGrade(e.target.value)}
@@ -532,11 +512,21 @@ const ChildConnectionPage = () => {
               />
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+          <DialogFooter className="flex-row gap-2 sm:space-x-0">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="flex-1 bg-app-gray-50 px-0 font-medium text-app-gray-800"
+              onClick={() => setShowAddDialog(false)}
+            >
               취소
             </Button>
-            <Button onClick={handleAddManualChild} disabled={!newChildName.trim()}>
+            <Button
+              size="lg"
+              className="flex-1 px-0 font-medium"
+              onClick={handleAddManualChild}
+              disabled={!newChildName.trim()}
+            >
               추가
             </Button>
           </DialogFooter>
@@ -547,40 +537,34 @@ const ChildConnectionPage = () => {
       <Dialog open={showConfirmDialog} onOpenChange={setShowConfirmDialog}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
           <DialogHeader>
-            <DialogTitle>자녀 확인</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className={DIALOG_TITLE_CLASS}>자녀 확인</DialogTitle>
+            <DialogDescription className={DIALOG_DESCRIPTION_CLASS}>
               찾으시는 자녀가 맞나요?
             </DialogDescription>
           </DialogHeader>
           {foundStudent && (
-            <div className="py-4">
-              <Card className="bg-primary/5 border-primary/20">
-                <CardContent className="p-4">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <User className="w-6 h-6 text-primary" />
-                    </div>
-                    <div>
-                      <p className="font-semibold text-lg">{foundStudent.student_name}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {foundStudent.student_school && `${foundStudent.student_school} `}
-                        {foundStudent.student_grade && foundStudent.student_grade}
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="flex items-center gap-3 rounded-lg border border-app-green2 bg-app-mint px-4 py-3.5">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white">
+                <User className="h-5 w-5 text-app-green2" />
+              </div>
+              <div className="min-w-0">
+                <p className="truncate text-title-lg font-semibold text-app-gray-900">{foundStudent.student_name}</p>
+                <p className="text-body-md text-app-gray-600">
+                  {foundStudent.student_school && `${foundStudent.student_school} `}
+                  {foundStudent.student_grade && foundStudent.student_grade}
+                </p>
+              </div>
             </div>
           )}
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button onClick={() => handleConfirmConnection()} className="w-full">
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button onClick={() => handleConfirmConnection()} size="lg" className="w-full font-medium">
               네, 맞습니다
             </Button>
-            <Button variant="outline" onClick={() => {
+            <Button variant="ghost" size="lg" onClick={() => {
               setShowConfirmDialog(false);
               setFoundStudent(null);
               setConnectionCode("");
-            }} className="w-full">
+            }} className="w-full bg-app-gray-50 font-medium text-app-gray-800">
               아니요, 다시 입력할게요
             </Button>
           </DialogFooter>
@@ -591,34 +575,30 @@ const ChildConnectionPage = () => {
       <Dialog open={showMergeDialog} onOpenChange={setShowMergeDialog}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
           <DialogHeader>
-            <DialogTitle>기존 프로필과 합치기</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className={DIALOG_TITLE_CLASS}>기존 프로필과 합치기</DialogTitle>
+            <DialogDescription className={DIALOG_DESCRIPTION_CLASS}>
               기존에 등록하신 '{similarProfile?.name}' 프로필과 합치시겠습니까?
             </DialogDescription>
           </DialogHeader>
-          <div className="py-4 space-y-3">
-            <Card className="bg-muted/30">
-              <CardContent className="p-3">
-                <p className="text-sm font-medium">기존 수동 프로필</p>
-                <p className="text-xs text-muted-foreground">{similarProfile?.name}</p>
-              </CardContent>
-            </Card>
-            <div className="text-center text-muted-foreground">↓</div>
-            <Card className="bg-primary/5 border-primary/20">
-              <CardContent className="p-3">
-                <p className="text-sm font-medium text-primary">실제 학생 계정</p>
-                <p className="text-xs text-muted-foreground">{foundStudent?.student_name}</p>
-              </CardContent>
-            </Card>
+          <div className="space-y-2">
+            <div className="rounded-lg bg-app-gray-50 px-4 py-3">
+              <p className="text-body-md font-medium text-app-gray-900">기존 수동 프로필</p>
+              <p className="mt-0.5 text-body-sm text-app-gray-600">{similarProfile?.name}</p>
+            </div>
+            <div className="text-center text-body-md text-app-gray-400">↓</div>
+            <div className="rounded-lg border border-app-green2 bg-app-mint px-4 py-3">
+              <p className="text-body-md font-medium text-app-green2">실제 학생 계정</p>
+              <p className="mt-0.5 text-body-sm text-app-gray-600">{foundStudent?.student_name}</p>
+            </div>
           </div>
-          <DialogFooter className="flex-col gap-2 sm:flex-col">
-            <Button onClick={() => handleConfirmConnection(similarProfile?.id)} className="w-full">
+          <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+            <Button onClick={() => handleConfirmConnection(similarProfile?.id)} size="lg" className="w-full font-medium">
               합치기
             </Button>
-            <Button variant="outline" onClick={() => {
+            <Button variant="ghost" size="lg" onClick={() => {
               setShowMergeDialog(false);
               setShowConfirmDialog(true);
-            }} className="w-full">
+            }} className="w-full bg-app-gray-50 font-medium text-app-gray-800">
               새로 추가
             </Button>
           </DialogFooter>

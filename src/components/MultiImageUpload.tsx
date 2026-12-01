@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Upload, X, Loader2, Plus } from "lucide-react";
+import { X, Loader2 } from "lucide-react";
+import MaskIcon from "@/components/app/community/MaskIcon";
+import imageIcon from "@/assets/app/common/image.png";
 import { toast } from "sonner";
 
 interface MultiImageUploadProps {
@@ -108,79 +109,73 @@ const MultiImageUpload = ({
 
   const canAddMore = values.length < maxImages;
 
+  const isEmpty = values.length === 0;
+  // 기존과 같이 이미지가 없을 때만 드래그 앤 드롭을 받는다.
+  const dropHandlers = isEmpty
+    ? { onDragEnter: handleDrag, onDragLeave: handleDrag, onDragOver: handleDrag, onDrop: handleDrop }
+    : {};
+
   return (
     <div className={className}>
-      {/* Image Grid */}
-      {values.length > 0 && (
-        <div className="grid grid-cols-3 gap-2 mb-3">
-          {values.map((url, index) => (
-            <div key={index} className="relative aspect-square rounded-lg overflow-hidden bg-muted">
-              <img src={url} alt={`Preview ${index + 1}`} className="w-full h-full object-cover" />
-              <Button
-                type="button"
-                variant="destructive"
-                size="icon"
-                className="absolute top-1 right-1 h-6 w-6"
-                onClick={() => handleRemove(index)}
-              >
-                <X className="w-3 h-3" />
-              </Button>
-            </div>
-          ))}
-          
-          {/* Add More Button */}
-          {canAddMore && !uploading && (
+      {/* 앱 ImageAttachStrip: 80px 점선 추가 버튼 + 80px 썸네일 가로 줄 */}
+      <div className="flex gap-2.5 overflow-x-auto pr-1.5 pt-1.5 scrollbar-hide" {...dropHandlers}>
+        {(canAddMore || isEmpty) && (
+          <button
+            type="button"
+            aria-label="이미지 추가"
+            className={`flex h-20 w-20 shrink-0 items-center justify-center rounded-[10px] border-[1.5px] border-dashed transition-colors ${
+              dragActive ? "border-app-main bg-app-mint-light" : "border-app-gray-300 bg-white"
+            }`}
+            onClick={() => inputRef.current?.click()}
+          >
+            {uploading ? (
+              <Loader2 className="h-6 w-6 animate-spin text-app-gray-400" />
+            ) : (
+              <MaskIcon src={imageIcon} size={28} className="bg-app-gray-400" />
+            )}
+          </button>
+        )}
+
+        {values.map((url, index) => (
+          <div key={index} className="relative h-20 w-20 shrink-0">
+            <img
+              src={url}
+              alt={`Preview ${index + 1}`}
+              className="h-full w-full rounded-[10px] bg-app-gray-100 object-cover"
+            />
             <button
               type="button"
-              className="aspect-square rounded-lg border-2 border-dashed border-border hover:border-primary/50 bg-muted/30 flex flex-col items-center justify-center gap-1 transition-colors"
-              onClick={() => inputRef.current?.click()}
+              aria-label="이미지 삭제"
+              className="absolute -right-1.5 -top-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-app-gray-800 text-white"
+              onClick={() => handleRemove(index)}
             >
-              <Plus className="w-5 h-5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">추가</span>
+              <X className="h-3.5 w-3.5" />
             </button>
-          )}
-        </div>
-      )}
+          </div>
+        ))}
 
-      {/* Upload Area (shown when no images) */}
-      {values.length === 0 && (
-        <div
-          className={`relative w-full h-32 rounded-xl border-2 border-dashed transition-colors cursor-pointer flex flex-col items-center justify-center gap-2 ${
-            dragActive
-              ? "border-primary bg-primary/5"
-              : "border-border hover:border-primary/50 bg-muted/30"
-          }`}
-          onDragEnter={handleDrag}
-          onDragLeave={handleDrag}
-          onDragOver={handleDrag}
-          onDrop={handleDrop}
-          onClick={() => inputRef.current?.click()}
-        >
-          {uploading ? (
-            <>
-              <Loader2 className="w-8 h-8 text-primary animate-spin" />
-              <span className="text-sm text-muted-foreground">업로드 중...</span>
-            </>
-          ) : (
-            <>
-              <div className="p-3 rounded-full bg-primary/10">
-                <Upload className="w-5 h-5 text-primary" />
-              </div>
-              <span className="text-sm text-muted-foreground">
-                클릭하거나 이미지를 드래그하세요
-              </span>
-              <span className="text-xs text-muted-foreground">
+        {/* 이미지가 없을 때의 안내 (드롭 영역 겸용) */}
+        {isEmpty && (
+          <div
+            className="flex min-w-0 flex-1 cursor-pointer flex-col justify-center"
+            onClick={() => inputRef.current?.click()}
+          >
+            <span className="text-[13px] font-medium leading-[18px] text-app-gray-700">
+              {uploading ? "업로드 중..." : "클릭하거나 이미지를 드래그하세요"}
+            </span>
+            {!uploading && (
+              <span className="mt-0.5 text-[12px] leading-[18px] text-app-gray-500">
                 최대 {maxImages}장, 각 5MB 이하
               </span>
-            </>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
+      </div>
 
       {/* Uploading indicator when images exist */}
-      {uploading && values.length > 0 && (
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="w-4 h-4 animate-spin" />
+      {uploading && !isEmpty && (
+        <div className="mt-2 flex items-center gap-1.5 text-[12px] leading-[18px] text-app-gray-600">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
           업로드 중...
         </div>
       )}
