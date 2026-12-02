@@ -77,11 +77,6 @@ export function AgentChatMessage({
                   className="max-w-[85%] whitespace-pre-wrap break-words rounded-xl rounded-tl-[4px] border border-app-gray-200 bg-white px-3.5 py-2.5 text-[14px] leading-[1.4] text-app-gray-900"
                 >
                   {block.text}
-                  {message.session_meta && i === textBlocks.length - 1 && !cardBlock && (
-                    <small className="mt-1 block text-[10px] font-medium leading-[14px] text-app-gray-700">
-                      {message.session_meta}
-                    </small>
-                  )}
                 </div>
               ) : null,
             )
