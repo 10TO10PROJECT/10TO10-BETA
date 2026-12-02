@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import Logo from "@/components/Logo";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRegion, REGION_ALL } from "@/contexts/RegionContext";
@@ -6,13 +7,15 @@ import { useToast } from "@/hooks/use-toast";
 import { useInfiniteScroll } from "@/hooks/useInfiniteScroll";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 import BottomNavigation from "@/components/BottomNavigation";
-import Logo from "@/components/Logo";
 import GlobalRegionSelector from "@/components/GlobalRegionSelector";
 import FeedPostCard from "@/components/FeedPostCard";
 import ParentCommunityPostDialog from "@/components/ParentCommunityPostDialog";
+import UnderlineTabs from "@/components/app/UnderlineTabs";
+import FilterChip from "@/components/app/FilterChip";
+import EmptyState from "@/components/app/EmptyState";
 import { fetchCommentCounts } from "@/lib/postComments";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 import { 
   Bell, 
   PartyPopper, 
@@ -23,7 +26,7 @@ import {
   Megaphone,
   MessageCircle,
   Pencil,
-  FileText,
+  Plus,
 } from "lucide-react";
 
 interface FeedPost {
@@ -68,6 +71,16 @@ const parentFilterOptions = [
   { id: 'life-parenting', label: '생활·육아', icon: Bell },
   { id: 'free-talk', label: '자유수다', icon: MessageCircle },
 ];
+
+const communityTabs = [
+  { value: 'academy', label: '학원' },
+  { value: 'parent', label: '학부모' },
+] as const;
+
+const sortOptions = [
+  { value: 'latest', label: '최신' },
+  { value: 'popular', label: '인기' },
+] as const;
 
 const CommunityPage = () => {
   const navigate = useNavigate();
@@ -550,173 +563,115 @@ const CommunityPage = () => {
 
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <GlobalRegionSelector />
-          <Logo size="sm" showText={false} />
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      {/* 제목 줄 + 학원/학부모 탭 + 카테고리 칩 + 정렬 */}
+      <div className="sticky top-0 z-40">
+        <div className="mx-auto max-w-lg bg-white">
+          <header className="flex items-center justify-between py-2.5 pl-5 pr-3">
+            <h1 className="text-headline font-semibold text-app-text">커뮤니티</h1>
+            <div className="flex items-center gap-2">
+              <GlobalRegionSelector />
+              <Logo size="sm" showText={false} />
+            </div>
+          </header>
 
-      {/* Community Tabs + Filter Chips */}
-      <div className="sticky top-14 bg-white z-30 border-b border-border">
-        <div className="max-w-lg mx-auto px-4 pt-3 pb-0">
-          {/* Top tabs: 학원 / 학부모 */}
-          <div className="flex border-b border-border">
-            <button
-              onClick={() => {
-                setActiveCommunityTab("academy");
-                setActiveFilter("all");
-              }}
-              className={`flex-1 pb-2 text-center text-sm font-medium transition-colors border-b-2 ${
-                activeCommunityTab === "academy"
-                  ? "text-primary border-primary"
-                  : "text-muted-foreground border-transparent"
-              }`}
-            >
-              학원
-            </button>
-            <button
-              onClick={() => {
-                setActiveCommunityTab("parent");
-                setActiveFilter("all");
-              }}
-              className={`flex-1 pb-2 text-center text-sm font-medium transition-colors border-b-2 ${
-                activeCommunityTab === "parent"
-                  ? "text-primary border-primary"
-                  : "text-muted-foreground border-transparent"
-              }`}
-            >
-              학부모
-            </button>
+          <UnderlineTabs
+            tabs={communityTabs}
+            value={activeCommunityTab}
+            onChange={(tab) => {
+              setActiveCommunityTab(tab);
+              setActiveFilter("all");
+            }}
+          />
+
+          <div className="mt-2 flex h-10 items-center gap-1.5 overflow-x-auto px-5 scrollbar-hide">
+            {currentFilterOptions.map((option) => (
+              <FilterChip
+                key={option.id}
+                selected={activeFilter === option.id}
+                onClick={() => setActiveFilter(option.id)}
+              >
+                {option.label}
+              </FilterChip>
+            ))}
           </div>
 
-          {/* Category chips (text only) */}
-          <div className="flex gap-2 overflow-x-auto scrollbar-hide mt-3">
-            {currentFilterOptions.map((option) => {
-              const isActive = activeFilter === option.id;
+          <div className="flex items-center justify-end gap-4 border-b border-app-gray-100 px-5 pb-2.5 pt-1.5">
+            {sortOptions.map((option) => {
+              const selected = feedSortOrder === option.value;
               return (
                 <button
-                  key={option.id}
-                  onClick={() => setActiveFilter(option.id)}
-                  className={`
-                    px-3 py-1.5 rounded-full text-sm whitespace-nowrap
-                    transition-all border shrink-0
-                    ${
-                      isActive
-                        ? "bg-primary text-primary-foreground border-primary"
-                        : "bg-background text-muted-foreground border-transparent"
-                    }
-                  `}
+                  key={option.value}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => setFeedSortOrder(option.value)}
+                  className={cn(
+                    "flex items-center gap-1.5 text-body-md",
+                    selected ? "font-semibold text-app-gray-900" : "text-app-gray-400",
+                  )}
                 >
+                  <span
+                    className={cn(
+                      "h-1 w-1 rounded-full",
+                      selected ? "bg-app-green2" : "bg-app-gray-400",
+                    )}
+                  />
                   {option.label}
                 </button>
               );
             })}
           </div>
-
-          {/* Sort: 최신순 / 인기순 - 오른쪽 정렬 */}
-          <div className="flex items-center justify-end gap-1 mt-2 mb-3">
-            <button
-              type="button"
-              onClick={() => setFeedSortOrder('latest')}
-              className={`text-sm transition-colors ${
-                feedSortOrder === 'latest'
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              최신
-            </button>
-            <span className="text-muted-foreground/60">|</span>
-            <button
-              type="button"
-              onClick={() => setFeedSortOrder('popular')}
-              className={`text-sm transition-colors ${
-                feedSortOrder === 'popular'
-                  ? "font-medium text-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              인기
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Content */}
-      <main className="max-w-lg mx-auto px-4 py-4">
+      {/* 게시글 목록 */}
+      <main className="mx-auto max-w-lg">
         {loading && posts.length === 0 ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="p-4 bg-card rounded-xl border border-border">
-                <div className="flex items-center gap-3 mb-3">
-                  <Skeleton className="w-10 h-10 rounded-full" />
-                  <div className="flex-1">
-                    <Skeleton className="h-4 w-24 mb-1" />
-                    <Skeleton className="h-3 w-16" />
-                  </div>
-                </div>
-                <Skeleton className="h-5 w-3/4 mb-2" />
-                <Skeleton className="h-4 w-full mb-1" />
-                <Skeleton className="h-4 w-2/3" />
-              </div>
-            ))}
+          <div className="flex justify-center py-24">
+            <Loader2 className="h-7 w-7 animate-spin text-app-green2" />
           </div>
         ) : posts.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 px-4">
-            <div className="w-20 h-20 flex items-center justify-center mx-auto mb-6 text-muted-foreground/80">
-              <FileText className="w-16 h-16" strokeWidth={1.25} />
-            </div>
-            <h3 className="text-lg font-semibold text-foreground mb-2 text-center">
-              {activeCommunityTab === 'academy' ? '아직 등록된 소식이 없어요' : '아직 작성된 글이 없어요'}
-            </h3>
-            <p className="text-sm text-muted-foreground mb-8 text-center">
-              {activeCommunityTab === 'academy'
-                ? "새로운 학원 소식을 기다려주세요"
-                : "첫 번째 글을 작성해보세요!"}
-            </p>
-            {activeCommunityTab === 'academy' ? (
-              <Button
-                onClick={() => navigate(`${prefix}/explore`)}
-                className="gap-2 rounded-xl px-6"
-              >
-                <Search className="w-4 h-4" />
-                탐색하러 가기
-              </Button>
-            ) : (
-              <Button
-                onClick={() => setIsParentPostDialogOpen(true)}
-                className="gap-2 rounded-xl px-6"
-              >
-                <Pencil className="w-4 h-4" />
-                글 작성하기
-              </Button>
-            )}
-          </div>
+          <EmptyState
+            message="아직 게시글이 없어요."
+            className="py-24"
+            action={
+              activeCommunityTab === 'academy' ? (
+                <Button onClick={() => navigate(`${prefix}/explore`)} className="gap-2 px-6">
+                  <Search className="h-4 w-4" />
+                  탐색하러 가기
+                </Button>
+              ) : (
+                <Button onClick={() => setIsParentPostDialogOpen(true)} className="gap-2 px-6">
+                  <Pencil className="h-4 w-4" />
+                  글 작성하기
+                </Button>
+              )
+            }
+          />
         ) : (
-          <div className="space-y-4">
-            {posts.map((post) => (
-              <FeedPostCard
-                key={post.id}
-                post={post}
-                onLikeToggle={handleLikeToggle}
-                onAcademyClick={(id) => navigate(`${prefix}/academy/${id}`)}
-                onCardClick={() => navigate(`${prefix}/community/post/${post.id}`, { state: { post } })}
-              />
-            ))}
-            
+          <div className="pt-2">
+            <div className="divide-y divide-app-gray-100 border-b border-app-gray-100">
+              {posts.map((post) => (
+                <FeedPostCard
+                  key={post.id}
+                  post={post}
+                  onLikeToggle={handleLikeToggle}
+                  onAcademyClick={(id) => navigate(`${prefix}/academy/${id}`)}
+                  onCardClick={() => navigate(`${prefix}/community/post/${post.id}`, { state: { post } })}
+                />
+              ))}
+            </div>
+
             {/* Infinite scroll trigger */}
-            <div ref={setLoadMoreElement} className="py-4 flex justify-center">
+            <div ref={setLoadMoreElement} className="flex justify-center py-4">
               {loadingMore && (
-                <div className="flex items-center gap-2 text-muted-foreground">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">불러오는 중...</span>
+                <div className="flex items-center gap-2 text-app-gray-500">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span className="text-body-md">불러오는 중...</span>
                 </div>
               )}
               {!hasMore && posts.length > 0 && (
-                <p className="text-sm text-muted-foreground">모든 소식을 불러왔습니다</p>
+                <p className="text-body-sm text-app-gray-400">모든 소식을 불러왔습니다</p>
               )}
             </div>
           </div>
@@ -725,13 +680,18 @@ const CommunityPage = () => {
 
       {activeCommunityTab === 'parent' && userRole === 'parent' && (
         <>
-          <button
-            onClick={() => setIsParentPostDialogOpen(true)}
-            className="fixed bottom-24 right-4 w-14 h-14 bg-primary text-primary-foreground rounded-full shadow-lg flex items-center justify-center z-40 hover:bg-primary/90 transition-colors"
-            aria-label="글쓰기"
-          >
-            <Pencil className="w-6 h-6" />
-          </button>
+          <div className="pointer-events-none fixed inset-x-0 bottom-28 z-40">
+            <div className="mx-auto flex max-w-lg justify-end px-5">
+              <button
+                type="button"
+                onClick={() => setIsParentPostDialogOpen(true)}
+                className="pointer-events-auto flex h-[50px] w-[50px] items-center justify-center rounded-full bg-app-primary-70 text-app-gray-700"
+                aria-label="글쓰기"
+              >
+                <Plus className="h-6 w-6" />
+              </button>
+            </div>
+          </div>
           <ParentCommunityPostDialog
             open={isParentPostDialogOpen}
             onOpenChange={setIsParentPostDialogOpen}

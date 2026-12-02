@@ -77,14 +77,14 @@ const AnnouncementBanner = () => {
   return (
     <>
       <div 
-        className="bg-primary/10 border border-primary/20 rounded-xl p-3 relative cursor-pointer hover:bg-primary/15 transition-colors"
+        className="relative cursor-pointer rounded-xl bg-app-mint px-3 py-2.5"
         onClick={() => setSelectedAnnouncement(currentAnnouncement)}
       >
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-            <Megaphone className="w-3.5 h-3.5 text-primary" />
+          <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-white">
+            <Megaphone className="h-3.5 w-3.5 text-app-primary-dark" />
           </div>
-          <h4 className="font-medium text-foreground text-sm flex-1 truncate">
+          <h4 className="flex-1 truncate text-body-md font-medium text-app-text">
             {currentAnnouncement.title}
           </h4>
           {visibleAnnouncements.length > 1 && (
@@ -92,18 +92,18 @@ const AnnouncementBanner = () => {
               <Button
                 variant="ghost"
                 size="icon"
-                className="w-5 h-5"
+                className="h-5 w-5 text-app-gray-600"
                 onClick={handlePrev}
               >
                 <ChevronLeft className="w-3 h-3" />
               </Button>
-              <span className="text-[10px] text-muted-foreground min-w-[24px] text-center">
+              <span className="min-w-[24px] text-center text-caption-ss font-medium text-app-gray-600">
                 {(currentIndex % visibleAnnouncements.length) + 1}/{visibleAnnouncements.length}
               </span>
               <Button
                 variant="ghost"
                 size="icon"
-                className="w-5 h-5"
+                className="h-5 w-5 text-app-gray-600"
                 onClick={handleNext}
               >
                 <ChevronRight className="w-3 h-3" />
@@ -113,7 +113,7 @@ const AnnouncementBanner = () => {
           <Button
             variant="ghost"
             size="icon"
-            className="w-5 h-5 flex-shrink-0"
+            className="h-5 w-5 flex-shrink-0 text-app-gray-600"
             onClick={(e) => handleDismiss(e, currentAnnouncement.id)}
           >
             <X className="w-3 h-3" />
@@ -122,15 +122,15 @@ const AnnouncementBanner = () => {
       </div>
 
       <Dialog open={!!selectedAnnouncement} onOpenChange={() => setSelectedAnnouncement(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-md rounded-[20px] p-5">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-primary" />
+            <DialogTitle className="flex items-center gap-2 text-left text-[18px] leading-[26px] tracking-[-0.4px] font-semibold text-app-gray-900">
+              <Megaphone className="h-5 w-5 shrink-0 text-app-primary-dark" />
               {selectedAnnouncement?.title}
             </DialogTitle>
           </DialogHeader>
           <div className="mt-2">
-            <p className="text-sm text-muted-foreground whitespace-pre-wrap leading-relaxed">
+            <p className="whitespace-pre-wrap text-body-md text-app-gray-800">
               {selectedAnnouncement?.content}
             </p>
           </div>

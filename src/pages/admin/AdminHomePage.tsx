@@ -1,13 +1,72 @@
 import { useEffect, useState } from "react";
+import Logo from "@/components/Logo";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcademyMembership } from "@/hooks/useAcademyMembership";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
-import { Card, CardContent } from "@/components/ui/card";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import {
+  AcademyHomeMenuCard,
+  AcademyHomeStatCard,
+  type AcademyHomeMenuVisual,
+} from "@/components/app/academy-home/AcademyHomeCards";
+import { AcademyLoadingSpinner } from "@/components/app/academy-home/AcademyReservationParts";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { MessageSquare, Calendar, Users, User, CalendarCheck, FileText, CalendarDays, AlertCircle } from "lucide-react";
+import { MessageSquare, Calendar, Users, FileText } from "lucide-react";
+import textLogo from "@/assets/app/common/textlogo-black.png";
+import homeProfileImage from "@/assets/app/academy/home_profile.png";
+import homeSeminarImage from "@/assets/app/academy/home_seminar.png";
+import homeReservationImage from "@/assets/app/academy/home_reservation.png";
+import homeChatImage from "@/assets/app/academy/home_chat.png";
+
+interface QuickAction extends AcademyHomeMenuVisual {
+  label: string;
+  path: string;
+  requiresEditPermission?: boolean;
+}
+
+// 앱 학원 홈과 같은 순서(프로필·설명회·상담 예약·채팅) 뒤에 WEB 전용 메뉴를 둔다.
+// imageWidthPercent 는 앱의 일러스트 크기 / 카드 한 변(149px) 비율이다.
+const QUICK_ACTIONS: readonly QuickAction[] = [
+  {
+    image: homeProfileImage,
+    imageWidthPercent: 44,
+    label: "학원 프로필",
+    // 하단 탭에서 "학원 프로필"이 빠져 이 메뉴가 프로필 열람의 진입점이다.
+    // 앱처럼 열람 화면으로 보내고, 수정은 그 화면의 수정 버튼(권한 확인)에서 한다.
+    path: "/admin/profileread",
+  },
+  {
+    image: homeSeminarImage,
+    imageWidthPercent: 60,
+    label: "설명회 · 쿠폰",
+    path: "/admin/sessions",
+  },
+  {
+    image: homeReservationImage,
+    imageWidthPercent: 63,
+    label: "상담 예약",
+    path: "/admin/consultations",
+  },
+  {
+    image: homeChatImage,
+    imageWidthPercent: 63,
+    label: "학원 채팅",
+    path: "/admin/chat-management",
+  },
+  {
+    icon: Users,
+    label: "학원 멤버",
+    path: "/admin/members",
+  },
+  {
+    icon: FileText,
+    label: "게시물",
+    path: "/admin/feed-posts",
+  },
+];
 
 const AdminHomePage = () => {
   const navigate = useNavigate();
@@ -177,40 +236,6 @@ const AdminHomePage = () => {
     navigate(path);
   };
 
-  const quickActions = [
-    {
-      icon: User,
-      label: "학원 프로필 관리",
-      path: "/admin/profile",
-      requiresEditPermission: true
-    },
-    {
-      icon: Users,
-      label: "학원 멤버 관리",
-      path: "/admin/members"
-    },
-    {
-      icon: CalendarCheck,
-      label: "상담 예약 관리",
-      path: "/admin/consultations"
-    },
-    {
-      icon: FileText,
-      label: "게시물 관리",
-      path: "/admin/feed-posts"
-    },
-    {
-      icon: CalendarDays,
-      label: "설명회 · 쿠폰",
-      path: "/admin/sessions"
-    },
-    {
-      icon: MessageSquare,
-      label: "학원 채팅 관리",
-      path: "/admin/chat-management"
-    }
-  ];
-
   const hasAcademy = academyId !== null;
   const isLoading = loading || membershipLoading;
 
@@ -231,147 +256,96 @@ const AdminHomePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showText={false} />
-          <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-            관리자 모드
-          </span>
+    <div className="min-h-screen bg-app-shell pb-28">
+      {/* 앱 학원 홈 헤더: 텍스트 로고(높이 22px), 좌우 20px·위 12px·아래 20px */}
+      <header className="sticky top-0 z-40 bg-white">
+        <div className="mx-auto flex max-w-lg items-center justify-between px-5 pb-5 pt-3">
+          <div className="flex items-center gap-2">
+            <Logo size="sm" showText={false} />
+            <img src={textLogo} alt="10to10" className="h-[22px] w-auto object-contain" />
+          </div>
+          <AppTag tone="mint">관리자 모드</AppTag>
         </div>
       </header>
 
-      {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6">
-        {/* Welcome Banner */}
-        <div className="gradient-primary rounded-2xl p-5 mb-6 shadow-soft">
-          <h2 className="text-primary-foreground font-semibold text-lg mb-1">
+      <main className="mx-auto max-w-lg px-5">
+        {/* 인사말 (WEB 전용) */}
+        <div className="mb-7">
+          <h2 className="text-headline font-semibold text-app-gray-900">
             안녕하세요, {userName || "관리자"} {getUserRoleLabel(userRole, userGrade)}님 👋
           </h2>
-          <p className="text-primary-foreground/80 text-sm">
+          <p className="mt-1 text-body-md text-app-text-sub">
             오늘도 10to10과 함께 학원을 운영해보세요
           </p>
         </div>
 
         {isLoading ? (
-          <div className="flex items-center justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-          </div>
+          <AcademyLoadingSpinner />
         ) : !hasAcademy ? (
-          <Card className="shadow-card border-border">
-            <CardContent className="p-8 text-center">
-              <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-                <Users className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="font-semibold text-foreground mb-2">등록된 학원이 없습니다</h3>
-              <p className="text-sm text-muted-foreground">
-                학원을 등록하거나 참여 코드로 학원에 합류해주세요
-              </p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            title="등록된 학원이 없습니다"
+            message="학원을 등록하거나 참여 코드로 학원에 합류해주세요"
+          />
         ) : (
           <>
-            {/* Stats Cards - highlighted with different colors */}
-            <div className={`grid gap-3 mb-6 ${upcomingSeminar ? 'grid-cols-3' : 'grid-cols-2'}`}>
-              {/* Unanswered Chats - blue accent */}
-              <Card 
-                className="shadow-card border-blue-200 bg-blue-50 cursor-pointer hover:shadow-soft transition-all"
+            {/* 요약 카드 (WEB 전용) */}
+            <div className={`mb-7 grid gap-3 ${upcomingSeminar ? 'grid-cols-3' : 'grid-cols-2'}`}>
+              <AcademyHomeStatCard
+                tone="blue"
+                icon={MessageSquare}
+                value={loading ? "-" : unreadChats}
+                label="미응답 채팅"
                 onClick={() => navigate("/admin/chats")}
-              >
-                <CardContent className="p-4 text-center">
-                  <MessageSquare className="w-5 h-5 text-blue-600 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-blue-700">
-                    {loading ? "-" : unreadChats}
-                  </div>
-                  <p className="text-xs text-blue-600 mt-1">미응답 채팅</p>
-                </CardContent>
-              </Card>
-
-              {/* Today's Visit Consultations - orange accent */}
-              <Card 
-                className="shadow-card border-orange-200 bg-orange-50 cursor-pointer hover:shadow-soft transition-all"
+              />
+              <AcademyHomeStatCard
+                tone="yellow"
+                icon={Calendar}
+                value={loading ? "-" : todayVisitConsultations}
+                label="오늘 방문상담"
                 onClick={() => navigate("/admin/consultations")}
-              >
-                <CardContent className="p-4 text-center">
-                  <Calendar className="w-5 h-5 text-orange-600 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-orange-700">
-                    {loading ? "-" : todayVisitConsultations}
-                  </div>
-                  <p className="text-xs text-orange-600 mt-1">오늘 방문상담</p>
-                </CardContent>
-              </Card>
-
-              {/* Upcoming Seminar - only show if exists */}
+              />
               {upcomingSeminar && (
-                <Card 
-                  className="shadow-card border-green-200 bg-green-50 cursor-pointer hover:shadow-soft transition-all"
+                <AcademyHomeStatCard
+                  tone="mint"
+                  icon={Users}
+                  value={`D-${upcomingSeminar.daysLeft}`}
+                  label={`설명회 ${upcomingSeminar.currentAttendees}/${upcomingSeminar.capacity}명`}
                   onClick={() => navigate("/admin/sessions")}
-                >
-                  <CardContent className="p-4 text-center">
-                    <Users className="w-5 h-5 text-green-600 mx-auto mb-2" />
-                    <div className="text-2xl font-bold text-green-700">
-                      D-{upcomingSeminar.daysLeft}
-                    </div>
-                    <p className="text-xs text-green-600 mt-1">
-                      설명회 {upcomingSeminar.currentAttendees}/{upcomingSeminar.capacity}명
-                    </p>
-                  </CardContent>
-                </Card>
+                />
               )}
             </div>
 
-            {/* Quick Actions Section Title */}
-            <h3 className="text-sm font-semibold text-muted-foreground mb-3">학원 관리 탭</h3>
-            
-            {/* Quick Actions - 2x3 Grid */}
-            <div className="grid grid-cols-2 gap-4">
-              {quickActions.map((action) => (
-                <Card
+            {/* 앱 '학원 관리' 섹션: 2열, 가로 간격 37px·세로 간격 20px */}
+            <h3 className="mb-4 text-title-md font-semibold text-app-gray-900">학원 관리</h3>
+            <div className="grid grid-cols-2 gap-x-[37px] gap-y-5">
+              {QUICK_ACTIONS.map((action) => (
+                <AcademyHomeMenuCard
                   key={action.path}
-                  className={`shadow-card border-border transition-all ${
-                    'disabled' in action && action.disabled
-                      ? 'opacity-50 cursor-not-allowed'
-                      : 'cursor-pointer hover:shadow-soft'
-                  }`}
-                  onClick={() => !('disabled' in action && action.disabled) && handleQuickActionClick(action.path, action.requiresEditPermission)}
-                >
-                  <CardContent className="p-6 flex flex-col items-center justify-center text-center">
-                    <div className={`w-14 h-14 rounded-xl flex items-center justify-center mb-3 ${
-                      'disabled' in action && action.disabled ? 'bg-muted' : 'bg-secondary'
-                    }`}>
-                      <action.icon className={`w-7 h-7 ${'disabled' in action && action.disabled ? 'text-muted-foreground' : 'text-primary'}`} />
-                    </div>
-                    <span className={`font-medium text-sm ${'disabled' in action && action.disabled ? 'text-muted-foreground' : 'text-foreground'}`}>
-                      {action.label}
-                    </span>
-                    {'disabled' in action && action.disabled && (
-                      <span className="text-xs text-muted-foreground mt-1">준비 중</span>
-                    )}
-                  </CardContent>
-                </Card>
+                  image={action.image}
+                  imageWidthPercent={action.imageWidthPercent}
+                  icon={action.icon}
+                  label={action.label}
+                  dimmed={action.requiresEditPermission === true && !hasEditProfilePermission}
+                  onClick={() => handleQuickActionClick(action.path, action.requiresEditPermission)}
+                />
               ))}
             </div>
           </>
         )}
-        
       </main>
 
-      {/* Permission Dialog */}
+      {/* 권한 안내: 앱 확인 다이얼로그 형태(radius 20, 가운데 정렬, 48px 버튼) */}
       <Dialog open={showPermissionDialog} onOpenChange={setShowPermissionDialog}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <div className="flex items-center gap-3 mb-2">
-              <div className="w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-destructive" />
-              </div>
-              <DialogTitle>권한이 없습니다</DialogTitle>
-            </div>
-            <DialogDescription>
+        <DialogContent className="w-[calc(100%-2.5rem)] max-w-sm gap-5 rounded-[20px] border-0 p-6 sm:rounded-[20px]">
+          <DialogHeader className="space-y-2 text-center sm:text-center">
+            <DialogTitle className="text-title-lg font-semibold text-app-gray-900">
+              권한이 없습니다
+            </DialogTitle>
+            <DialogDescription className="text-body-md text-app-text-sub">
               프로필 편집 권한이 없습니다. 학원 원장님에게 권한을 요청해주세요.
             </DialogDescription>
           </DialogHeader>
-          <Button onClick={() => setShowPermissionDialog(false)} className="w-full">
+          <Button size="lg" onClick={() => setShowPermissionDialog(false)} className="w-full">
             확인
           </Button>
         </DialogContent>

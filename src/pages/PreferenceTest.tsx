@@ -3,10 +3,8 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, ArrowRight, Check, Sparkles } from "lucide-react";
+import AppTag from "@/components/app/AppTag";
+import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
 import { PARENT_TEST_QUESTIONS, getTagLabel } from "@/lib/tagDictionary";
 import { cn } from "@/lib/utils";
@@ -136,119 +134,113 @@ const PreferenceTest = () => {
   if (!currentQuestion) return null;
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary/5 to-background">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-4">
-          <button onClick={handleBack} className="p-2 -ml-2 hover:bg-muted rounded-full">
-            <ArrowLeft className="w-5 h-5" />
+    <div className="flex min-h-screen min-h-dvh flex-col bg-app-shell">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col bg-white">
+        {/* 뒤로가기만 있는 상단 바 (앱 SignupBackAppBar) */}
+        <header className="flex h-14 shrink-0 items-center justify-between px-1">
+          <button
+            type="button"
+            aria-label="뒤로가기"
+            onClick={handleBack}
+            className="flex h-11 w-11 items-center justify-center text-app-gray-800"
+          >
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
           </button>
-          <div className="flex-1">
-            <Progress value={progress} className="h-2" />
-          </div>
-          <span className="text-sm text-muted-foreground font-medium">
+          <span className="pr-5 text-body-sm font-medium tabular-nums text-app-gray-600">
             {currentStep + 1}/{PARENT_TEST_QUESTIONS.length}
           </span>
-        </div>
-      </header>
+        </header>
 
-      {/* Content */}
-      <main className="max-w-lg mx-auto px-4 py-8">
-        {/* Question */}
-        <div className="mb-8">
-          <Badge variant="secondary" className="mb-4">
-            {currentQuestion.id}
-          </Badge>
-          <h1 className="text-2xl font-bold text-foreground mb-2">
-            {currentQuestion.question}
-          </h1>
-          {currentQuestion.description && (
-            <p className="text-muted-foreground">
-              {currentQuestion.description}
-            </p>
-          )}
-        </div>
+        <main className="flex flex-1 flex-col px-6 pb-[35px] pt-1.5">
+          {/* 진행률 바 */}
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+            className="h-2 overflow-hidden rounded bg-app-gray-50"
+          >
+            <div
+              className="h-full rounded bg-app-main transition-all duration-200"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
 
-        {/* Options */}
-        <div className="grid gap-3 mb-8">
-          {currentQuestion.options.map((option) => {
-            const selected = isSelected(option.key);
-            return (
-              <Card
-                key={option.key}
-                className={cn(
-                  "cursor-pointer transition-all duration-200 border-2",
-                  selected
-                    ? "border-primary bg-primary/5 shadow-soft"
-                    : "border-border hover:border-primary/50 hover:shadow-card"
-                )}
-                onClick={() => handleSelect(option.key)}
-              >
-                <CardContent className="p-4 flex items-center justify-between">
-                  <span className={cn(
-                    "font-medium",
-                    selected ? "text-primary" : "text-foreground"
-                  )}>
+          {/* Question */}
+          <div className="mt-8">
+            <AppTag>{currentQuestion.id}</AppTag>
+            <h1 className="mt-2 text-headline-main font-semibold text-app-text">
+              {currentQuestion.question}
+            </h1>
+            {currentQuestion.description && (
+              <p className="mt-2 text-body-sm text-app-gray-600">
+                {currentQuestion.description}
+              </p>
+            )}
+          </div>
+
+          {/* Options */}
+          <div className="mt-10 grid gap-3">
+            {currentQuestion.options.map((option) => {
+              const selected = isSelected(option.key);
+              return (
+                <button
+                  type="button"
+                  key={option.key}
+                  aria-pressed={selected}
+                  className={cn(
+                    "flex min-h-11 items-center justify-center rounded-lg border px-4 py-3 text-center transition-colors duration-150",
+                    selected
+                      ? "border-app-green2 bg-app-green2/[0.12]"
+                      : "border-app-gray-100 bg-white"
+                  )}
+                  onClick={() => handleSelect(option.key)}
+                >
+                  <span className={selected ? "text-body-md text-app-green2" : "text-body-md text-app-gray-300"}>
                     {option.label}
                   </span>
-                  {selected && (
-                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center">
-                      <Check className="w-4 h-4 text-primary-foreground" />
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Navigation Buttons */}
-        <div className="flex gap-3">
-          {!currentQuestion.required && (
-            <Button
-              variant="outline"
-              onClick={handleSkip}
-              className="flex-1"
-              disabled={isSubmitting}
-            >
-              {currentQuestion.skipLabel || "건너뛰기"}
-            </Button>
-          )}
-          <Button
-            onClick={handleNext}
-            className="flex-1 gap-2"
-            disabled={!canProceed() || isSubmitting}
-          >
-            {isSubmitting ? (
-              "저장 중..."
-            ) : isLastStep ? (
-              <>
-                <Sparkles className="w-4 h-4" />
-                결과 보기
-              </>
-            ) : (
-              <>
-                다음
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
-          </Button>
-        </div>
-
-        {/* Selected summary for multi-select */}
-        {currentQuestion.multiSelect && (answers[currentQuestion.category] || []).length > 0 && (
-          <div className="mt-6 p-4 bg-muted/50 rounded-xl">
-            <p className="text-sm text-muted-foreground mb-2">선택됨:</p>
-            <div className="flex flex-wrap gap-2">
-              {(answers[currentQuestion.category] || []).map(tagKey => (
-                <Badge key={tagKey} variant="default">
-                  {getTagLabel(tagKey)}
-                </Badge>
-              ))}
-            </div>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </main>
+
+          {/* Selected summary for multi-select */}
+          {currentQuestion.multiSelect && (answers[currentQuestion.category] || []).length > 0 && (
+            <div className="mt-6 rounded-xl bg-app-gray-50 p-4">
+              <p className="mb-2 text-body-sm text-app-gray-600">선택됨:</p>
+              <div className="flex flex-wrap gap-2">
+                {(answers[currentQuestion.category] || []).map(tagKey => (
+                  <AppTag key={tagKey} tone="mint">
+                    {getTagLabel(tagKey)}
+                  </AppTag>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Navigation Buttons */}
+          <div className="mt-auto flex gap-3 pt-8">
+            {!currentQuestion.required && (
+              <button
+                type="button"
+                onClick={handleSkip}
+                className="h-12 flex-1 rounded-md bg-app-green2/[0.12] text-title-md font-medium text-app-green2 disabled:opacity-50"
+                disabled={isSubmitting}
+              >
+                {currentQuestion.skipLabel || "건너뛰기"}
+              </button>
+            )}
+            <Button
+              onClick={handleNext}
+              size="lg"
+              className="flex-1 px-4"
+              disabled={!canProceed() || isSubmitting}
+            >
+              {isSubmitting ? "저장 중..." : isLastStep ? "결과 보기" : "다음"}
+            </Button>
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

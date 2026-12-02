@@ -2,13 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import AppTag from "@/components/app/AppTag";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
-import { Megaphone, Calendar, PartyPopper, Newspaper, Heart, ChevronRight, MessageCircle } from "lucide-react";
+import { Heart, ChevronRight, MessageCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fetchCommentCounts } from "@/lib/postComments";
 
@@ -38,10 +36,10 @@ interface AcademyNewsTabProps {
 }
 
 const typeConfig = {
-  notice: { label: '학원 소식', icon: Megaphone, color: 'bg-blue-500 text-white' },
-  seminar: { label: '설명회', icon: Calendar, color: 'bg-orange-500 text-white' },
-  event: { label: '이벤트', icon: PartyPopper, color: 'bg-purple-500 text-white' },
-};
+  notice: { label: '소식', tone: 'gray' },
+  seminar: { label: '설명회', tone: 'upcoming' },
+  event: { label: '이벤트', tone: 'purple' },
+} as const;
 
 const AcademyNewsTab = ({ academyId, academyName, academyProfileImage }: AcademyNewsTabProps) => {
   const navigate = useNavigate();
@@ -166,15 +164,13 @@ const AcademyNewsTab = ({ academyId, academyName, academyProfileImage }: Academy
 
   if (loading) {
     return (
-      <div className="space-y-3">
+      <div className="divide-y divide-app-gray-100">
         {[1, 2, 3].map(i => (
-          <Card key={i} className="shadow-card">
-            <CardContent className="p-4">
-              <Skeleton className="h-5 w-3/4 mb-2" />
-              <Skeleton className="h-4 w-full mb-1" />
-              <Skeleton className="h-4 w-2/3" />
-            </CardContent>
-          </Card>
+          <div key={i} className="px-5 py-4">
+            <Skeleton className="h-5 w-3/4 mb-2" />
+            <Skeleton className="h-4 w-full mb-1" />
+            <Skeleton className="h-4 w-2/3" />
+          </div>
         ))}
       </div>
     );
@@ -182,93 +178,80 @@ const AcademyNewsTab = ({ academyId, academyName, academyProfileImage }: Academy
 
   if (posts.length === 0) {
     return (
-      <Card className="shadow-card">
-        <CardContent className="p-6 text-center">
-          <Newspaper className="w-10 h-10 text-muted-foreground mx-auto mb-2" />
-          <p className="text-sm text-muted-foreground">등록된 소식이 없습니다</p>
-        </CardContent>
-      </Card>
+      <p className="px-5 py-16 text-center text-body-md text-app-text-sub">등록된 소식이 없습니다.</p>
     );
   }
 
   return (
     <>
-      <div className="space-y-3">
+      <div className="divide-y divide-app-gray-100 pb-4">
         {posts.map((post) => {
           const config = typeConfig[post.type];
-          const TypeIcon = config.icon;
           const imageUrls = getImageUrls(post.image_url);
 
           return (
-            <Card 
+            <div
               key={post.id} 
-              className="shadow-card overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
+              className="cursor-pointer px-5 py-4 active:bg-app-gray-50"
               onClick={() => navigate(`${prefix}/community/post/${post.id}`, { state: { post } })}
             >
-              <CardContent className="p-4">
-                {/* Type Badge & Title */}
-                <div className="flex items-center gap-2 mb-2">
-                  <Badge className={cn("text-xs px-2 py-0.5 gap-1", config.color)}>
-                    <TypeIcon className="w-3 h-3" />
-                    {config.label}
-                  </Badge>
-                  <span className="text-xs text-muted-foreground">
+              <AppTag tone={config.tone} className="py-[3px] text-[10px] leading-[14px]">
+                {config.label}
+              </AppTag>
+
+              <h4 className="mt-2 line-clamp-2 text-title-md font-semibold text-app-gray-900">
+                {post.title}
+              </h4>
+
+              {post.body && (
+                <p className="mt-1.5 line-clamp-2 text-body-md text-app-gray-600">
+                  {post.body}
+                </p>
+              )}
+
+              {/* 첨부 이미지 미리보기 */}
+              {imageUrls.length > 0 && (
+                <img
+                  src={imageUrls[0]}
+                  alt={post.title}
+                  className="mt-3 h-32 w-full rounded-lg object-cover"
+                />
+              )}
+
+              {/* 메타 줄: 학원명 | 시간 · 좋아요 · 댓글 */}
+              <div className="mt-2.5 flex items-center justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-2 text-body-sm text-app-gray-500">
+                  <span className="truncate">
+                    {post.academy.name}
+                    {"  |  "}
                     {formatDistanceToNow(new Date(post.created_at), { addSuffix: true, locale: ko })}
                   </span>
+                  <span className="flex shrink-0 items-center gap-0.5">
+                    <Heart className={cn("h-3.5 w-3.5", post.is_liked && "fill-app-favorite text-app-favorite")} />
+                    {post.like_count}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-0.5">
+                    <MessageCircle className="h-3.5 w-3.5" />
+                    {post.comment_count || 0}
+                  </span>
                 </div>
-                
-                <h4 className="font-semibold text-foreground mb-1 line-clamp-1">
-                  {post.title}
-                </h4>
-                
-                {post.body && (
-                  <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                    {post.body}
-                  </p>
-                )}
 
-                {/* Image Preview */}
-                {imageUrls.length > 0 && (
-                  <div className="mb-3">
-                    <img
-                      src={imageUrls[0]}
-                      alt={post.title}
-                      className="w-full h-32 object-cover rounded-lg"
-                    />
-                  </div>
+                {/* 설명회 글이면 설명회 상세로 바로 이동 */}
+                {post.type === 'seminar' && post.seminar_id && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleSeminarClick(post.seminar_id!);
+                    }}
+                    className="inline-flex h-7 shrink-0 items-center gap-0.5 rounded-lg border border-app-gray-800 pl-3 pr-2 text-body-sm font-medium text-app-gray-800"
+                  >
+                    설명회 신청하기
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
                 )}
-
-                {/* Actions */}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <div className="flex items-center gap-1">
-                      <Heart className={cn("w-4 h-4", post.is_liked && "fill-destructive text-destructive")} />
-                      <span>{post.like_count}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <MessageCircle className="w-4 h-4" />
-                      <span>{post.comment_count || 0}</span>
-                    </div>
-                  </div>
-                  
-                  {/* Seminar CTA - Direct to seminar detail page */}
-                  {post.type === 'seminar' && post.seminar_id && (
-                    <Button
-                      variant="default"
-                      size="sm"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleSeminarClick(post.seminar_id!);
-                      }}
-                      className="gap-1"
-                    >
-                      설명회 신청하기
-                      <ChevronRight className="w-4 h-4" />
-                    </Button>
-                  )}
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           );
         })}
       </div>

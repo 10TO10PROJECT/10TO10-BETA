@@ -1,9 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { format, differenceInDays } from "date-fns";
 import { ko } from "date-fns/locale";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ChevronRight } from "lucide-react";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 
 interface Seminar {
@@ -19,6 +16,10 @@ interface Seminar {
     user_name: string | null;
   } | null;
 }
+
+const SECTION_HEADER_CLASS = "flex items-center justify-between px-5 pb-1 pt-7";
+const SECTION_TITLE_CLASS = "text-title-lg font-semibold text-app-gray-900";
+const SEE_ALL_CLASS = "py-2 pl-3 text-body-sm text-app-gray-500";
 
 interface SeminarCarouselProps {
   seminars: Seminar[];
@@ -42,47 +43,44 @@ const SeminarCarousel = ({ seminars, loading }: SeminarCarouselProps) => {
 
   if (loading) {
     return (
-      <section className="mb-8">
-        <div className="flex items-center justify-between mb-4 px-4">
-          <h3 className="font-bold text-foreground">🎯 지금 신청 가능한 설명회</h3>
-          <span className="text-sm text-primary">전체보기</span>
+      <section>
+        <div className={SECTION_HEADER_CLASS}>
+          <h3 className={SECTION_TITLE_CLASS}>지금 신청 가능한 설명회</h3>
+          <span className={SEE_ALL_CLASS}>전체보기</span>
         </div>
-        <div className="flex gap-3 overflow-x-auto pb-2 px-4 scrollbar-hide">
+        <div className="flex gap-3 overflow-x-auto px-5 scrollbar-hide">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="flex-shrink-0 w-40 overflow-hidden animate-pulse">
-              <div className="aspect-square bg-muted" />
-              <div className="p-3 space-y-2">
-                <div className="h-3 w-16 bg-muted rounded" />
-                <div className="h-4 w-full bg-muted rounded" />
-                <div className="h-3 w-20 bg-muted rounded" />
-              </div>
-            </Card>
+            <div key={i} className="w-[220px] shrink-0 animate-pulse">
+              <div className="h-36 rounded-xl bg-app-gray-100" />
+              <div className="mt-2.5 h-3 w-20 rounded bg-app-gray-100" />
+              <div className="mt-2 h-4 w-full rounded bg-app-gray-100" />
+            </div>
           ))}
         </div>
       </section>
     );
   }
 
-  if (seminars.length === 0) {
-    return null;
-  }
-
   return (
-    <section className="mb-8">
-      <div className="flex items-center justify-between mb-4 px-4">
-        <h3 className="font-bold text-foreground">🎯 지금 신청 가능한 설명회</h3>
+    <section>
+      <div className={SECTION_HEADER_CLASS}>
+        <h3 className={SECTION_TITLE_CLASS}>지금 신청 가능한 설명회</h3>
         <button 
+          type="button"
           onClick={() => navigate(`${prefix}/explore?tab=seminars`)}
-          className="flex items-center text-sm text-primary font-medium"
+          className={SEE_ALL_CLASS}
         >
           전체보기
-          <ChevronRight className="w-4 h-4" />
         </button>
       </div>
-      <div className="flex gap-3 overflow-x-auto pb-2 px-4 scrollbar-hide">
+      {seminars.length === 0 && (
+        <div className="flex h-[209px] items-center justify-center">
+          <p className="text-body-md text-app-gray-400">신청 가능한 설명회가 없어요</p>
+        </div>
+      )}
+      <div className="flex gap-3 overflow-x-auto px-5 scrollbar-hide">
         {seminars.map((seminar) => {
           const dDay = getDDay(seminar.date);
-          const isUrgent = dDay === "D-Day" || (dDay.startsWith("D-") && parseInt(dDay.slice(2)) <= 3);
 
           // Parse image URL - could be JSON array or single URL
           const getFirstImageUrl = (): string | null => {
@@ -105,53 +103,49 @@ const SeminarCarousel = ({ seminars, loading }: SeminarCarouselProps) => {
           };
 
           const thumbnailUrl = getFirstImageUrl();
+          const organizerName =
+            seminar.academy_id && seminar.academy
+              ? seminar.academy.name
+              : (seminar.author?.user_name || "운영자");
 
           return (
-            <Card
+            <button
               key={seminar.id}
-              className="flex-shrink-0 w-40 overflow-hidden cursor-pointer hover:shadow-lg transition-shadow border-border"
+              type="button"
+              className="w-[220px] shrink-0 text-left"
               onClick={() => navigate(`${prefix}/seminar/${seminar.id}`)}
             >
               {/* Thumbnail */}
-              <div className="relative aspect-square bg-muted">
-                {thumbnailUrl ? (
+              <div className="relative h-36 w-[220px] overflow-hidden rounded-xl bg-gradient-to-br from-[#69D5FF] to-app-blue">
+                {thumbnailUrl && (
                   <img
                     src={thumbnailUrl}
                     alt={seminar.title}
-                    className="w-full h-full object-cover"
+                    className="h-full w-full object-cover"
                   />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
-                    <span className="text-3xl">📚</span>
-                  </div>
                 )}
                 {/* D-Day Badge */}
-                <Badge
-                  className={`absolute top-2 left-2 text-xs ${
-                    isUrgent
-                      ? "bg-destructive text-destructive-foreground"
-                      : "bg-primary text-primary-foreground"
-                  }`}
-                >
+                <span className="absolute left-2.5 top-2.5 rounded-[20px] bg-app-favorite px-2.5 py-1 text-body-sm font-semibold text-white">
                   {dDay}
-                </Badge>
+                </span>
               </div>
 
               {/* Content */}
-              <div className="p-3">
-                <p className="text-xs text-muted-foreground mb-1 truncate">
-                  {seminar.academy_id && seminar.academy 
-                    ? seminar.academy.name 
-                    : (seminar.author?.user_name || "운영자")}
-                </p>
-                <h4 className="font-medium text-foreground text-sm line-clamp-2 leading-tight mb-2">
-                  {seminar.title}
-                </h4>
-                <p className="text-xs text-muted-foreground">
-                  {format(new Date(seminar.date), "M/d(EEE) a h시", { locale: ko })}
-                </p>
+              <div className="mt-2.5 flex items-center">
+                <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-app-mint text-[8px] font-semibold leading-none text-app-gray-800">
+                  {organizerName.charAt(0)}
+                </span>
+                <span className="ml-1 min-w-0 flex-1 truncate text-body-sm font-medium text-app-gray-700">
+                  {organizerName}
+                </span>
               </div>
-            </Card>
+              <h4 className="mt-1 line-clamp-2 text-title-md font-medium text-app-gray-900">
+                {seminar.title}
+              </h4>
+              <p className="mt-1 text-body-sm text-app-gray-500">
+                {format(new Date(seminar.date), "M/d(EEE) a h시", { locale: ko })}
+              </p>
+            </button>
           );
         })}
       </div>

@@ -1,6 +1,4 @@
 import { useState, useEffect } from "react";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -8,7 +6,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, X } from "lucide-react";
+import { X } from "lucide-react";
+import { AcademyDashedButton } from "@/components/app/academy-profile/AcademyFormParts";
+import { AppMaskIcon } from "@/components/app/academy-profile/AcademyProfileParts";
+import clockIcon from "@/assets/app/common/clock.png";
+
+const TIME_TRIGGER_CLASS =
+  "h-9 rounded border-app-gray-100 bg-white px-1.5 text-body-sm text-app-text shadow-none focus:border-app-main focus:ring-0 focus:ring-offset-0";
 
 interface ScheduleEntry {
   day: string;
@@ -133,22 +137,22 @@ export default function ClassScheduleInput({ value, onChange }: ClassScheduleInp
   const selectedDays = entries.map(e => e.day).filter(Boolean);
 
   return (
-    <div className="space-y-1">
-      <Label className="text-sm">수업 일정</Label>
-      
+    <div>
+      <p className="mb-2.5 text-[13px] font-semibold leading-[18px] text-app-text">시간표</p>
+
       <div className="space-y-2">
         {entries.map((entry, index) => {
           const startTimeParts = splitTime(entry.startTime);
           const endTimeParts = splitTime(entry.endTime);
           
           return (
-            <div key={index} className="flex items-center gap-0.5 p-1.5 bg-muted/30 rounded-lg">
+            <div key={index} className="flex items-center gap-0.5 rounded-[10px] border border-app-gray-100 p-1.5">
               {/* Day Selection */}
               <Select 
                 value={entry.day} 
                 onValueChange={(val) => updateEntry(index, "day", val)}
               >
-                <SelectTrigger className="w-[52px] h-8 px-1.5 text-xs shrink-0">
+                <SelectTrigger className={`w-[52px] shrink-0 ${TIME_TRIGGER_CLASS}`}>
                   <SelectValue placeholder="요일" />
                 </SelectTrigger>
                 <SelectContent>
@@ -169,7 +173,7 @@ export default function ClassScheduleInput({ value, onChange }: ClassScheduleInp
                 value={startTimeParts.hour} 
                 onValueChange={(val) => updateEntry(index, "startTime", combineTime(val, startTimeParts.minute || "00"))}
               >
-                <SelectTrigger className="w-[54px] h-8 px-1.5 text-xs shrink-0">
+                <SelectTrigger className={`min-w-0 flex-1 ${TIME_TRIGGER_CLASS}`}>
                   <SelectValue placeholder="시" />
                 </SelectTrigger>
                 <SelectContent className="max-h-48">
@@ -186,7 +190,7 @@ export default function ClassScheduleInput({ value, onChange }: ClassScheduleInp
                 value={startTimeParts.minute} 
                 onValueChange={(val) => updateEntry(index, "startTime", combineTime(startTimeParts.hour || "00", val))}
               >
-                <SelectTrigger className="w-[54px] h-8 px-1.5 text-xs shrink-0">
+                <SelectTrigger className={`min-w-0 flex-1 ${TIME_TRIGGER_CLASS}`}>
                   <SelectValue placeholder="분" />
                 </SelectTrigger>
                 <SelectContent>
@@ -198,14 +202,14 @@ export default function ClassScheduleInput({ value, onChange }: ClassScheduleInp
                 </SelectContent>
               </Select>
 
-              <span className="text-muted-foreground text-xs px-0.5">~</span>
+              <span className="px-0.5 text-body-sm text-app-gray-500">~</span>
 
               {/* End Time - Hour */}
               <Select 
                 value={endTimeParts.hour} 
                 onValueChange={(val) => updateEntry(index, "endTime", combineTime(val, endTimeParts.minute || "00"))}
               >
-                <SelectTrigger className="w-[54px] h-8 px-1.5 text-xs shrink-0">
+                <SelectTrigger className={`min-w-0 flex-1 ${TIME_TRIGGER_CLASS}`}>
                   <SelectValue placeholder="시" />
                 </SelectTrigger>
                 <SelectContent className="max-h-48">
@@ -222,7 +226,7 @@ export default function ClassScheduleInput({ value, onChange }: ClassScheduleInp
                 value={endTimeParts.minute} 
                 onValueChange={(val) => updateEntry(index, "endTime", combineTime(endTimeParts.hour || "00", val))}
               >
-                <SelectTrigger className="w-[54px] h-8 px-1.5 text-xs shrink-0">
+                <SelectTrigger className={`min-w-0 flex-1 ${TIME_TRIGGER_CLASS}`}>
                   <SelectValue placeholder="분" />
                 </SelectTrigger>
                 <SelectContent>
@@ -235,37 +239,32 @@ export default function ClassScheduleInput({ value, onChange }: ClassScheduleInp
               </Select>
 
               {/* Remove Button */}
-              <Button
+              <button
                 type="button"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 shrink-0 ml-0.5"
+                aria-label="시간표 삭제"
+                className="ml-0.5 flex h-7 w-7 shrink-0 items-center justify-center text-app-gray-500"
                 onClick={() => removeEntry(index)}
               >
-                <X className="h-3.5 w-3.5 text-muted-foreground" />
-              </Button>
+                <X className="h-5 w-5" />
+              </button>
             </div>
           );
         })}
       </div>
 
       {/* Add Button */}
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        className="w-full gap-1"
+      <AcademyDashedButton
+        label="시간표 추가"
+        className="mt-3"
         onClick={addEntry}
         disabled={entries.length >= 7}
-      >
-        <Plus className="h-4 w-4" />
-        수업 추가
-      </Button>
+      />
 
       {/* Preview */}
       {entries.some(e => e.day && e.startTime && e.endTime) && (
-        <div className="text-xs text-muted-foreground bg-muted/50 rounded-md px-3 py-2">
-          📅 {buildSchedule(entries)}
+        <div className="mt-2 flex items-start rounded bg-app-gray-50 px-3 py-2 text-app-gray-500">
+          <AppMaskIcon src={clockIcon} className="mt-px h-4 w-4" />
+          <p className="ml-1 min-w-0 flex-1 text-body-sm text-app-gray-700">{buildSchedule(entries)}</p>
         </div>
       )}
     </div>

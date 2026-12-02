@@ -1,6 +1,13 @@
-import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  ACADEMY_FIELD_CLASS,
+  ACADEMY_TEXTAREA_CLASS,
+  AcademyBenefitCard,
+  AcademyFieldError,
+  AcademyFieldHint,
+  AcademyFormSection,
+} from "@/components/app/academy-seminar/AcademyUi";
 import {
   BENEFIT_TYPE_OPTIONS,
   createDefaultBenefit,
@@ -51,84 +58,85 @@ const SessionBenefitSelector = ({
   };
 
   return (
-    <section className="space-y-4">
-      <div className="space-y-1">
-        <h2 className="text-sm font-semibold text-foreground">발급할 혜택</h2>
-        <p className="text-xs text-muted-foreground">복수 선택 가능 · 학부모에게 혜택별 쿠폰이 발급됩니다</p>
+    <section className="space-y-[18px]">
+      <div>
+        <h2 className="text-[14px] font-semibold leading-5 text-app-text">참석자 혜택</h2>
+        <AcademyFieldHint className="mt-1">
+          복수 선택 가능 · 학부모에게 혜택별 쿠폰이 발급됩니다
+        </AcademyFieldHint>
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {BENEFIT_TYPE_OPTIONS.map((option) => {
-          const selected = selectedTypes.has(option.id);
-          return (
-            <button
-              key={option.id}
-              type="button"
-              onClick={() => toggleBenefitType(option.id)}
-              className={cn(
-                "px-3 py-1.5 rounded-full text-sm border transition-colors",
-                selected
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card border-border text-foreground",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      <div>
+        <div className="flex flex-wrap gap-2">
+          {BENEFIT_TYPE_OPTIONS.map((option) => {
+            const selected = selectedTypes.has(option.id);
+            return (
+              <button
+                key={option.id}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => toggleBenefitType(option.id)}
+                className={cn(
+                  "inline-flex h-7 items-center rounded border px-2.5 text-[12px] font-medium",
+                  selected
+                    ? "border-app-green2 bg-app-mint text-app-gray-800"
+                    : "border-transparent bg-app-gray-50 text-app-gray-600",
+                )}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
 
-      {errors.benefits && <p className="text-xs text-destructive">{errors.benefits}</p>}
+        {errors.benefits && <AcademyFieldError>{errors.benefits}</AcademyFieldError>}
+      </div>
 
       {benefits.length > 0 && (
-        <div className="space-y-2">
-          <Label>선택된 혜택 ({benefits.length}개)</Label>
-          <div className="space-y-2">
+        <AcademyFormSection title={`선택된 혜택 (${benefits.length}개)`}>
+          <div className="space-y-3">
             {benefits.map((benefit) => (
-              <div
+              <AcademyBenefitCard
                 key={benefit.benefitType}
-                className="bg-card border border-border rounded-xl px-3 py-2 text-sm flex items-center justify-between gap-3"
-              >
-                <span className="font-medium text-foreground">{benefit.benefitLabel || "직접입력"}</span>
-                <span className="text-primary font-semibold shrink-0">{benefit.discountValue || "-"}</span>
-              </div>
+                title={benefit.benefitLabel || "직접입력"}
+                value={benefit.discountValue || "-"}
+              />
             ))}
           </div>
-        </div>
+        </AcademyFormSection>
       )}
 
       {customBenefit && (
-        <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-          <p className="text-sm font-medium text-foreground">직접입력 혜택</p>
-          <div className="space-y-2">
-            <Label htmlFor="customBenefitLabel">혜택명</Label>
+        <div className="space-y-[18px] rounded-xl border border-app-gray-100 bg-white p-4">
+          <p className="text-[14px] font-semibold leading-5 text-app-text">직접입력 혜택</p>
+          <AcademyFormSection title="혜택 이름" htmlFor="customBenefitLabel">
             <Input
               id="customBenefitLabel"
               value={customBenefit.benefitLabel}
               onChange={(e) => updateCustomBenefit("benefitLabel", e.target.value)}
               placeholder="예: 재등록 할인"
+              className={ACADEMY_FIELD_CLASS}
             />
             {errors.customBenefitLabel && (
-              <p className="text-xs text-destructive">{errors.customBenefitLabel}</p>
+              <AcademyFieldError>{errors.customBenefitLabel}</AcademyFieldError>
             )}
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="customDiscountValue">할인값</Label>
+          </AcademyFormSection>
+          <AcademyFormSection title="할인값" htmlFor="customDiscountValue">
             <Input
               id="customDiscountValue"
               value={customBenefit.discountValue}
               onChange={(e) => updateCustomBenefit("discountValue", e.target.value)}
               placeholder="10% / 50,000원 / 1회"
+              className={ACADEMY_FIELD_CLASS}
             />
             {errors.customDiscountValue && (
-              <p className="text-xs text-destructive">{errors.customDiscountValue}</p>
+              <AcademyFieldError>{errors.customDiscountValue}</AcademyFieldError>
             )}
-          </div>
+          </AcademyFormSection>
         </div>
       )}
 
-      <div className="space-y-2">
-        <Label htmlFor="validDays">유효기간 (일)</Label>
+      <AcademyFormSection title="유효 기간(일)" htmlFor="validDays">
         <Input
           id="validDays"
           type="number"
@@ -136,12 +144,13 @@ const SessionBenefitSelector = ({
           max={90}
           value={validDays}
           onChange={(e) => onValidDaysChange(e.target.value)}
+          placeholder="예) 30"
+          className={ACADEMY_FIELD_CLASS}
         />
-        {errors.validDays && <p className="text-xs text-destructive">{errors.validDays}</p>}
-      </div>
+        {errors.validDays && <AcademyFieldError>{errors.validDays}</AcademyFieldError>}
+      </AcademyFormSection>
 
-      <div className="space-y-2">
-        <Label htmlFor="usageCondition">사용 조건</Label>
+      <AcademyFormSection title="사용 조건 (선택)" htmlFor="usageCondition">
         <Textarea
           id="usageCondition"
           value={usageCondition}
@@ -149,8 +158,9 @@ const SessionBenefitSelector = ({
           placeholder="학원 등록 시 사용 가능"
           rows={2}
           maxLength={120}
+          className={ACADEMY_TEXTAREA_CLASS}
         />
-      </div>
+      </AcademyFormSection>
     </section>
   );
 };

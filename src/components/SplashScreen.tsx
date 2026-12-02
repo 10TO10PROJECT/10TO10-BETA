@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import logoImage from "@/assets/logo.png";
+import mainLogoImage from "@/assets/app/common/mainlogo.png";
 
 interface SplashScreenProps {
   onComplete: () => void;
@@ -24,23 +24,19 @@ const SplashScreen = ({ onComplete }: SplashScreenProps) => {
   }, [onComplete]);
 
   return (
-    <div 
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-primary transition-opacity duration-500 ${
+    <div
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-app-main transition-opacity duration-500 ${
         fadeOut ? "opacity-0" : "opacity-100"
       }`}
     >
-      <div className="animate-scale-in flex flex-col items-center gap-4">
-        <img 
-          src={logoImage} 
-          alt="10to10 로고" 
-          className="w-24 h-24 rounded-2xl animate-float shadow-lg"
+      <div className="animate-scale-in flex flex-col items-center">
+        <img
+          src={mainLogoImage}
+          alt="10to10 로고"
+          className="h-[200px] w-[200px] rounded-[40px] object-cover"
         />
-        <div className="text-3xl font-bold text-primary-foreground">
-          10to10
-        </div>
-        <p className="text-primary-foreground/70 text-sm mt-2">
-          우리 동네 학원 탐색 플랫폼
-        </p>
+        <div className="text-headline-main font-bold text-white">10to10</div>
+        <p className="mt-2 text-body-md text-white/80">우리 동네 학원 탐색 플랫폼</p>
       </div>
     </div>
   );

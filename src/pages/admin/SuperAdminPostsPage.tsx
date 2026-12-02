@@ -2,12 +2,19 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
-import Logo from "@/components/Logo";
-import { Card, CardContent } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import { PostListTile, PostMetaRow } from "@/components/app/community/PostListTile";
+import {
+  B_SUPER_DANGER_ICON_BUTTON_CLASS,
+  BSuperAccessDenied,
+  BSuperListSkeleton,
+  BSuperLoading,
+  BSuperSearchField,
+  BSuperStatChip,
+} from "@/components/app/super/BSuperParts";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -19,15 +26,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { 
-  ArrowLeft, 
-  Shield, 
-  Loader2,
   Trash2,
-  Search,
   Bell,
   Calendar,
   PartyPopper,
-  Heart,
   Building2,
   GraduationCap,
   MessageCircle,
@@ -37,7 +39,6 @@ import {
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { useToast } from "@/hooks/use-toast";
-import { cn } from "@/lib/utils";
 
 interface FeedPost {
   id: string;
@@ -57,22 +58,24 @@ interface FeedPost {
   authorName: string | null;
 }
 
-type TypeStyle = { label: string; icon: LucideIcon; color: string };
+type TypeTone = "gray" | "mint" | "open" | "waiting" | "upcoming" | "danger" | "purple";
+
+type TypeStyle = { label: string; icon: LucideIcon; tone: TypeTone };
 
 const typeConfig: Record<string, TypeStyle> = {
-  notice: { label: '공지', icon: Bell, color: 'bg-blue-500 text-white' },
-  seminar: { label: '설명회', icon: Calendar, color: 'bg-orange-500 text-white' },
-  event: { label: '이벤트', icon: PartyPopper, color: 'bg-purple-500 text-white' },
-  admission: { label: '입시', icon: GraduationCap, color: 'bg-emerald-600 text-white' },
-  'academy-admission': { label: '학원·입학', icon: Building2, color: 'bg-teal-600 text-white' },
-  'life-parenting': { label: '육아·생활', icon: Users, color: 'bg-pink-600 text-white' },
-  'free-talk': { label: '자유수다', icon: MessageCircle, color: 'bg-slate-600 text-white' },
+  notice: { label: '공지', icon: Bell, tone: 'upcoming' },
+  seminar: { label: '설명회', icon: Calendar, tone: 'waiting' },
+  event: { label: '이벤트', icon: PartyPopper, tone: 'purple' },
+  admission: { label: '입시', icon: GraduationCap, tone: 'open' },
+  'academy-admission': { label: '학원·입학', icon: Building2, tone: 'mint' },
+  'life-parenting': { label: '육아·생활', icon: Users, tone: 'danger' },
+  'free-talk': { label: '자유수다', icon: MessageCircle, tone: 'gray' },
 };
 
 const defaultTypeStyle: TypeStyle = {
   label: '게시물',
   icon: MessageCircle,
-  color: 'bg-muted text-foreground',
+  tone: 'gray',
 };
 
 const getTypeStyle = (type: string): TypeStyle =>
@@ -220,93 +223,57 @@ const SuperAdminPostsPage = () => {
     : "/admin/super";
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <BSuperLoading />;
   }
 
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center p-4">
-        <Shield className="w-16 h-16 text-muted-foreground mb-4" />
-        <h1 className="text-xl font-semibold text-foreground mb-2">접근 권한이 없습니다</h1>
-        <p className="text-muted-foreground text-center mb-6">
-          이 페이지는 슈퍼관리자만 접근할 수 있습니다.
-        </p>
-        <Button onClick={() => navigate('/admin/home')}>
-          관리자 홈으로 돌아가기
-        </Button>
-      </div>
+      <BSuperAccessDenied
+        description="이 페이지는 슈퍼관리자만 접근할 수 있습니다."
+        actionLabel="관리자 홈으로 돌아가기"
+        onAction={() => navigate('/admin/home')}
+      />
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(backPath)}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-          <span className="font-semibold text-foreground">게시물 관리</span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-10">
+      <AppHeader title="게시물 관리" onBack={() => navigate(backPath)} showLogo />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-4">
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-          <Input
-            placeholder="게시물 또는 학원명 검색..."
+      <main className="mx-auto max-w-lg">
+        <div className="space-y-3 px-5 pb-3 pt-4">
+          {/* Search */}
+          <BSuperSearchField
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
+            onChange={setSearchQuery}
+            placeholder="게시물 또는 학원명 검색..."
           />
-        </div>
 
-        {/* Stats */}
-        <div className="flex flex-wrap gap-2">
-          <Badge variant="secondary" className="gap-1">
-            <Bell className="w-3 h-3" />
-            공지 {posts.filter((p) => p.type === "notice").length}
-          </Badge>
-          <Badge variant="secondary" className="gap-1">
-            <Calendar className="w-3 h-3" />
-            설명회 {posts.filter((p) => p.type === "seminar").length}
-          </Badge>
-          <Badge variant="secondary" className="gap-1">
-            <PartyPopper className="w-3 h-3" />
-            이벤트 {posts.filter((p) => p.type === "event").length}
-          </Badge>
-          <Badge variant="secondary" className="gap-1">
-            <MessageCircle className="w-3 h-3" />
-            커뮤니티{" "}
-            {posts.filter((p) => COMMUNITY_TYPES.has(p.type)).length}
-          </Badge>
+          {/* Stats */}
+          <div className="flex flex-wrap gap-2">
+            <BSuperStatChip icon={<Bell />}>
+              공지 {posts.filter((p) => p.type === "notice").length}
+            </BSuperStatChip>
+            <BSuperStatChip icon={<Calendar />}>
+              설명회 {posts.filter((p) => p.type === "seminar").length}
+            </BSuperStatChip>
+            <BSuperStatChip icon={<PartyPopper />}>
+              이벤트 {posts.filter((p) => p.type === "event").length}
+            </BSuperStatChip>
+            <BSuperStatChip icon={<MessageCircle />}>
+              커뮤니티{" "}
+              {posts.filter((p) => COMMUNITY_TYPES.has(p.type)).length}
+            </BSuperStatChip>
+          </div>
         </div>
 
         {/* Posts List */}
         {postsLoading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map(i => (
-              <Card key={i} className="shadow-card">
-                <CardContent className="p-4">
-                  <Skeleton className="h-5 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-1/2" />
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <BSuperListSkeleton />
         ) : filteredPosts.length === 0 ? (
-          <div className="text-center py-12">
-            <Building2 className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-            <p className="text-muted-foreground">게시물이 없습니다</p>
-          </div>
+          <EmptyState message="게시물이 없습니다" className="py-[120px] [&>p]:text-title-md" />
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-app-gray-100 border-y border-app-gray-100">
             {filteredPosts.map((post) => {
               const config = getTypeStyle(post.type);
               const TypeIcon = config.icon;
@@ -316,42 +283,38 @@ const SuperAdminPostsPage = () => {
                 (post.academy_id == null ? "커뮤니티" : "학원 정보 없음");
               
               return (
-                <Card key={post.id} className="shadow-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Badge className={cn("text-xs px-2 py-0.5 gap-1", config.color)}>
-                            <TypeIcon className="w-3 h-3" />
-                            {config.label}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {format(new Date(post.created_at), "M/d HH:mm", { locale: ko })}
-                          </span>
-                        </div>
-                        <h3 className="font-medium text-foreground text-sm truncate mb-1">
-                          {post.title}
-                        </h3>
-                        <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                          <span className="truncate">{sourceLabel}</span>
-                          <span>•</span>
-                          <span className="flex items-center gap-0.5">
-                            <Heart className="w-3 h-3" />
-                            {post.like_count}
-                          </span>
-                        </div>
-                      </div>
+                <PostListTile
+                  key={post.id}
+                  header={
+                    <div className="flex items-center justify-between">
+                      <AppTag tone={config.tone} className="gap-1 py-[3px] text-caption-ss">
+                        <TypeIcon className="h-3 w-3" />
+                        {config.label}
+                      </AppTag>
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10 shrink-0"
+                        aria-label="게시물 삭제"
+                        className={`-my-2 -mr-2 shrink-0 ${B_SUPER_DANGER_ICON_BUTTON_CLASS}`}
                         onClick={() => setDeletePostId(post.id)}
                       >
-                        <Trash2 className="w-4 h-4" />
+                        <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
-                  </CardContent>
-                </Card>
+                  }
+                  title={post.title}
+                  titleMaxLines={1}
+                  meta={
+                    <PostMetaRow
+                      texts={[
+                        sourceLabel,
+                        format(new Date(post.created_at), "M/d HH:mm", { locale: ko }),
+                      ]}
+                      likeCount={post.like_count}
+                      showCommentCount={false}
+                    />
+                  }
+                />
               );
             })}
           </div>
@@ -369,7 +332,7 @@ const SuperAdminPostsPage = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeletePost} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction onClick={handleDeletePost} className="bg-app-error-bg text-app-error">
               삭제
             </AlertDialogAction>
           </AlertDialogFooter>

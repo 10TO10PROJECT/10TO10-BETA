@@ -1,12 +1,12 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { Equal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
 interface SortableProfileRowProps {
   id: string;
-  /** 드래그 핸들을 행 맨 앞에 넣어 주세요 */
+  /** 드래그 핸들은 앱처럼 행 오른쪽 끝에 넣는다 */
   children: (dragHandle: ReactNode) => ReactNode;
   className?: string;
 }
@@ -25,14 +25,14 @@ export function SortableProfileRow({ id, children, className }: SortableProfileR
     <button
       type="button"
       className={cn(
-        "touch-none cursor-grab shrink-0 rounded-md p-1 text-muted-foreground hover:bg-muted/50",
+        "flex h-10 w-10 shrink-0 cursor-grab touch-none items-center justify-center rounded-md text-app-gray-500 hover:bg-app-gray-50",
         "active:cursor-grabbing"
       )}
       {...attributes}
       {...listeners}
       aria-label="드래그하여 순서 변경"
     >
-      <GripVertical className="h-5 w-5" />
+      <Equal className="h-6 w-6" />
     </button>
   );
 

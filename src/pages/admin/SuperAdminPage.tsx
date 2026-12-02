@@ -2,12 +2,11 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
-import Logo from "@/components/Logo";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
 import { Button } from "@/components/ui/button";
-import { 
-  ArrowLeft, 
-  Shield, 
+import {
+  Shield,
+  ChevronRight,
   FileCheck, 
   Users, 
   Settings,
@@ -28,6 +27,18 @@ interface PlatformStats {
   pendingConsultations: number;
   totalSeminars: number;
 }
+
+const STAT_CARD_CLASS = "flex min-w-0 flex-col items-center rounded-xl px-1 py-4 text-center";
+const STAT_VALUE_CLASS = "mt-2 text-headline font-bold text-app-text";
+const STAT_LABEL_CLASS = "mt-0.5 text-caption-md font-medium text-app-text-sub";
+const CHART_CARD_CLASS = "rounded-xl border border-app-gray-100 bg-white p-3";
+const CHART_TITLE_CLASS = "px-1 text-body-md font-semibold text-app-gray-900";
+const CHART_TOOLTIP_STYLE = {
+  background: "#FFFFFF",
+  border: "1px solid #ECEEF0",
+  borderRadius: "8px",
+  fontSize: "12px",
+};
 
 const SuperAdminPage = () => {
   const navigate = useNavigate();
@@ -89,20 +100,20 @@ const SuperAdminPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
       </div>
     );
   }
 
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center p-4">
-        <Shield className="w-16 h-16 text-muted-foreground mb-4" />
-        <h1 className="text-xl font-semibold text-foreground mb-2">접근 권한이 없습니다</h1>
-        <p className="text-muted-foreground text-center mb-6">
+      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center px-10">
+        <Shield className="mb-4 h-14 w-14 text-app-gray-300" strokeWidth={1.5} />
+        <h1 className="text-title-lg font-semibold text-app-gray-900">접근 권한이 없습니다</h1>
+        <p className="mb-6 mt-2 text-center text-body-md text-app-gray-600">
           이 페이지는 슈퍼관리자만 접근할 수 있습니다.
         </p>
-        <Button onClick={() => navigate('/admin/home')}>
+        <Button size="lg" className="px-6" onClick={() => navigate('/admin/home')}>
           관리자 홈으로 돌아가기
         </Button>
       </div>
@@ -173,181 +184,142 @@ const SuperAdminPage = () => {
   ] : [];
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/home')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-          <span className="font-semibold text-foreground">슈퍼관리자</span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-10">
+      <AppHeader title="슈퍼관리자" showLogo onBack={() => navigate('/admin/home')} />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <main className="mx-auto max-w-lg px-5 py-5">
         {/* Super Admin Badge */}
-        <Card className="shadow-card bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center">
-                <Shield className="w-7 h-7 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-lg font-bold text-foreground">슈퍼관리자 센터</h2>
-                <p className="text-sm text-muted-foreground">
-                  플랫폼 전체를 관리할 수 있는 권한이 있습니다
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        <div className="mb-6 flex items-center gap-3.5">
+          <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-app-mint">
+            <Shield className="h-7 w-7 text-app-green2" strokeWidth={1.75} />
+          </span>
+          <div className="min-w-0">
+            <h2 className="text-headline font-semibold text-app-gray-900">슈퍼관리자 센터</h2>
+            <p className="mt-1 text-body-md text-app-text-sub">
+              플랫폼 전체를 관리할 수 있는 권한이 있습니다
+            </p>
+          </div>
+        </div>
 
         {/* Platform Statistics */}
         {statsLoading ? (
-          <Card className="shadow-card">
-            <CardContent className="p-6 flex items-center justify-center">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </CardContent>
-          </Card>
+          <div className="flex items-center justify-center py-10">
+            <Loader2 className="h-6 w-6 animate-spin text-app-green2" />
+          </div>
         ) : stats && (
           <>
             {/* Quick Stats */}
             <div className="grid grid-cols-4 gap-2">
-              <Card className="shadow-card">
-                <CardContent className="p-3 text-center">
-                  <Users className="w-5 h-5 text-black mx-auto mb-1" />
-                  <p className="text-xl font-bold text-foreground">{stats.totalUsers}</p>
-                  <p className="text-[10px] text-muted-foreground">전체 사용자</p>
-                </CardContent>
-              </Card>
-              <Card className="shadow-card">
-                <CardContent className="p-3 text-center">
-                  <Building2 className="w-5 h-5 text-chart-2 mx-auto mb-1" />
-                  <p className="text-xl font-bold text-foreground">{stats.totalAcademies}</p>
-                  <p className="text-[10px] text-muted-foreground">등록 학원</p>
-                </CardContent>
-              </Card>
-              <Card className="shadow-card">
-                <CardContent className="p-3 text-center">
-                  <MessageSquare className="w-5 h-5 text-chart-3 mx-auto mb-1" />
-                  <p className="text-xl font-bold text-foreground">{stats.totalConsultations}</p>
-                  <p className="text-[10px] text-muted-foreground">총 상담</p>
-                </CardContent>
-              </Card>
-              <Card className="shadow-card">
-                <CardContent className="p-3 text-center">
-                  <Calendar className="w-5 h-5 text-chart-4 mx-auto mb-1" />
-                  <p className="text-xl font-bold text-foreground">{stats.totalSeminars}</p>
-                  <p className="text-[10px] text-muted-foreground">총 설명회</p>
-                </CardContent>
-              </Card>
+              <div className={`${STAT_CARD_CLASS} bg-app-gray-50`}>
+                <Users className="h-5 w-5 text-app-gray-800" />
+                <p className={STAT_VALUE_CLASS}>{stats.totalUsers}</p>
+                <p className={STAT_LABEL_CLASS}>전체 사용자</p>
+              </div>
+              <div className={`${STAT_CARD_CLASS} bg-app-mint`}>
+                <Building2 className="h-5 w-5 text-app-green2" />
+                <p className={STAT_VALUE_CLASS}>{stats.totalAcademies}</p>
+                <p className={STAT_LABEL_CLASS}>등록 학원</p>
+              </div>
+              <div className={`${STAT_CARD_CLASS} bg-app-blue-bg`}>
+                <MessageSquare className="h-5 w-5 text-app-blue" />
+                <p className={STAT_VALUE_CLASS}>{stats.totalConsultations}</p>
+                <p className={STAT_LABEL_CLASS}>총 상담</p>
+              </div>
+              <div className={`${STAT_CARD_CLASS} bg-app-yellow-bg`}>
+                <Calendar className="h-5 w-5 text-app-yellow" />
+                <p className={STAT_VALUE_CLASS}>{stats.totalSeminars}</p>
+                <p className={STAT_LABEL_CLASS}>총 설명회</p>
+              </div>
             </div>
 
             {/* Charts */}
-            <div className="grid grid-cols-2 gap-4">
-              {/* User Distribution Pie Chart */}
-              <Card className="shadow-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">사용자 분포</CardTitle>
-                </CardHeader>
-                <CardContent className="p-2">
-                  <div className="h-32">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={userChartData}
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={25}
-                          outerRadius={45}
-                          paddingAngle={5}
-                          dataKey="value"
-                        >
-                          {userChartData.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.color} />
-                          ))}
-                        </Pie>
-                        <Tooltip 
-                          formatter={(value: number) => [`${value}명`, '']}
-                          contentStyle={{ 
-                            background: 'hsl(var(--card))', 
-                            border: '1px solid hsl(var(--border))',
-                            borderRadius: '8px'
-                          }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="flex justify-center gap-3 mt-2">
-                    {userChartData.map((entry) => (
-                      <div key={entry.name} className="flex items-center gap-1">
-                        <div 
-                          className="w-2 h-2 rounded-full" 
-                          style={{ backgroundColor: entry.color }}
-                        />
-                        <span className="text-xs text-muted-foreground">{entry.name}</span>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <div className={CHART_CARD_CLASS}>
+                <h3 className={CHART_TITLE_CLASS}>사용자 분포</h3>
+                <div className="mt-2 h-32">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={userChartData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={25}
+                        outerRadius={45}
+                        paddingAngle={5}
+                        dataKey="value"
+                      >
+                        {userChartData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: number) => [`${value}명`, '']}
+                        contentStyle={CHART_TOOLTIP_STYLE}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-2 flex flex-wrap justify-center gap-3">
+                  {userChartData.map((entry) => (
+                    <div key={entry.name} className="flex items-center gap-1">
+                      <div
+                        className="h-2 w-2 rounded-full"
+                        style={{ backgroundColor: entry.color }}
+                      />
+                      <span className="text-body-sm text-app-text-sub">{entry.name}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-              {/* Stats Bar Chart */}
-              <Card className="shadow-card">
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm">플랫폼 현황</CardTitle>
-                </CardHeader>
-                <CardContent className="p-2">
-                  <div className="h-32">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={statsBarData} layout="vertical">
-                        <XAxis type="number" hide />
-                        <YAxis 
-                          type="category" 
-                          dataKey="name" 
-                          width={35}
-                          tick={{ fontSize: 10 }}
-                        />
-                        <Tooltip 
-                          formatter={(value: number) => [`${value}개`, '']}
-                          contentStyle={{ 
-                            background: 'hsl(var(--card))', 
-                            border: '1px solid hsl(var(--border))',
-                            borderRadius: '8px'
-                          }}
-                        />
-                        <Bar dataKey="value" radius={[0, 4, 4, 0]} />
-                      </BarChart>
-                    </ResponsiveContainer>
-                  </div>
-                </CardContent>
-              </Card>
+              <div className={CHART_CARD_CLASS}>
+                <h3 className={CHART_TITLE_CLASS}>플랫폼 현황</h3>
+                <div className="mt-2 h-32">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={statsBarData} layout="vertical">
+                      <XAxis type="number" hide />
+                      <YAxis
+                        type="category"
+                        dataKey="name"
+                        width={35}
+                        tick={{ fontSize: 10 }}
+                      />
+                      <Tooltip
+                        formatter={(value: number) => [`${value}개`, '']}
+                        contentStyle={CHART_TOOLTIP_STYLE}
+                      />
+                      <Bar dataKey="value" radius={[0, 4, 4, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             </div>
           </>
         )}
 
         {/* Menu Items */}
+        <h3 className="mb-3 mt-7 text-title-md font-semibold text-app-gray-900">관리 메뉴</h3>
         <div className="space-y-3">
           {menuItems.map((item) => (
-            <Card 
+            <button
               key={item.path}
-              className="shadow-card transition-all duration-200 hover:shadow-lg cursor-pointer hover:-translate-y-0.5"
+              type="button"
+              className="flex w-full items-center rounded-xl border border-app-gray-100 bg-white px-4 py-4 text-left active:bg-app-gray-50"
               onClick={() => navigate(item.path)}
             >
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-xl bg-secondary flex items-center justify-center`}>
-                  <item.icon className={`w-6 h-6 ${item.color}`} />
-                </div>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-foreground">{item.title}</h3>
-                  <p className="text-sm text-muted-foreground">{item.description}</p>
-                </div>
-              </CardContent>
-            </Card>
+              <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-full bg-app-gray-50 text-app-green2">
+                <item.icon className="h-6 w-6" strokeWidth={1.75} />
+              </span>
+              <span className="ml-4 min-w-0 flex-1">
+                <span className="block text-title-md font-semibold text-app-gray-900">{item.title}</span>
+                <span className="mt-1 block text-body-sm text-app-gray-700">{item.description}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-app-gray-500" strokeWidth={1.75} />
+            </button>
           ))}
         </div>
       </main>
+
     </div>
   );
 };

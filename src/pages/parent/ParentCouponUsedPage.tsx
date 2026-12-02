@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
+import AppBottomBar from "@/components/app/AppBottomBar";
 import { Button } from "@/components/ui/button";
 import { fetchCouponById, formatUsedAt } from "@/lib/digitalCoupon";
 import { logError } from "@/lib/errorLogger";
@@ -43,7 +44,7 @@ const ParentCouponUsedPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-app-green2" />
       </div>
     );
   }
@@ -53,49 +54,41 @@ const ParentCouponUsedPage = () => {
   const usedAtLabel = coupon.used_at ? formatUsedAt(coupon.used_at) : null;
 
   return (
-    <div className="min-h-screen bg-app-shell flex flex-col">
-      <main className="flex-1 max-w-lg mx-auto w-full px-4 flex flex-col items-center justify-center text-center">
+    <div className="min-h-screen bg-app-shell">
+      <main className="mx-auto flex min-h-screen w-full max-w-lg flex-col bg-white px-6 pb-28 pt-16">
         <div
-          className={`mb-8 transition-all duration-700 ${
-            showSuccess ? "opacity-100 scale-100" : "opacity-0 scale-75"
-          }`}
-        >
-          <div className="relative">
-            <div className="absolute inset-0 rounded-full bg-primary/20 blur-2xl animate-pulse" />
-            <CheckCircle2 className="relative w-20 h-20 text-primary animate-scale-in" />
-          </div>
-        </div>
-
-        <div
-          className={`space-y-3 transition-all duration-700 delay-150 ${
+          className={`transition-all duration-700 ${
             showSuccess ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
           }`}
         >
-          <h1 className="text-2xl font-bold text-foreground">사용 완료</h1>
-          <p className="text-sm text-foreground">
-            <span className="font-semibold">{coupon.academy?.name ?? "학원"}</span>
-            {usedAtLabel && (
-              <>
-                <br />
-                <span className="text-muted-foreground">{usedAtLabel}</span>
-              </>
-            )}
+          <h1 className="text-headline-main font-semibold text-app-text">사용 완료</h1>
+          <p className="mt-2 text-body-sm text-app-gray-600">문의가 있다면 학원에 연락하세요.</p>
+        </div>
+
+        <div
+          className={`flex flex-1 flex-col items-center justify-center text-center transition-all duration-700 delay-150 ${
+            showSuccess ? "opacity-100 scale-100" : "opacity-0 scale-75"
+          }`}
+        >
+          <div className="flex h-24 w-24 items-center justify-center rounded-full bg-app-mint">
+            <CheckCircle2 className="h-12 w-12 text-app-green2" strokeWidth={1.75} />
+          </div>
+          <p className="mt-6 text-title-lg font-semibold text-app-gray-900">
+            {coupon.academy?.name ?? "학원"}
           </p>
-          <p className="text-xs text-muted-foreground pt-2">문의가 있다면 학원에 연락하세요.</p>
+          {usedAtLabel && <p className="mt-1 text-body-md text-app-gray-600">{usedAtLabel}</p>}
         </div>
       </main>
 
-      <div className="sticky bottom-0 bg-card/95 backdrop-blur-lg border-t border-border p-4">
-        <div className="max-w-lg mx-auto">
-          <Button
-            className="w-full h-14 text-base font-semibold"
-            size="xl"
-            onClick={() => navigate("/p/coupons", { replace: true })}
-          >
-            쿠폰함으로
-          </Button>
-        </div>
-      </div>
+      <AppBottomBar>
+        <Button
+          className="w-full"
+          size="lg"
+          onClick={() => navigate("/p/coupons", { replace: true })}
+        >
+          쿠폰함으로
+        </Button>
+      </AppBottomBar>
     </div>
   );
 };

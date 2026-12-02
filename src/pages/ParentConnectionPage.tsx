@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Copy, RefreshCw, Check, User, Clock, Share2 } from "lucide-react";
+import { Copy, RefreshCw, Check, User, Clock, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import StudentBottomNavigation from "@/components/StudentBottomNavigation";
@@ -28,6 +28,9 @@ interface ConnectedParent {
   parent_user_id: string;
   created_at: string;
 }
+
+const ACTION_CHIP_CLASS =
+  "flex h-[30px] items-center gap-1.5 rounded-lg border border-app-gray-200 bg-app-gray-50 px-2.5 text-body-md text-app-gray-800";
 
 const ParentConnectionPage = () => {
   const navigate = useNavigate();
@@ -244,148 +247,130 @@ const ParentConnectionPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-app-green2" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-1">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <h1 className="text-lg font-semibold">부모님 연결</h1>
-        </div>
-      </header>
+      <AppHeader title="부모님 연결" />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <main className="mx-auto min-h-[calc(100vh-3.5rem)] max-w-lg bg-white">
         {/* 코드 발급 섹션 */}
-        <section>
-          <Card className="overflow-hidden">
-            <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-5">
-              <h2 className="font-semibold text-center mb-1">부모님께 전달할 코드</h2>
-              <p className="text-sm text-muted-foreground text-center">
-                부모님 앱의 [자녀 관리] 화면에 입력하세요
-              </p>
-            </div>
-            
-            <CardContent className="p-5 space-y-4">
-              {activeCode ? (
-                <>
-                  {/* 코드 표시 */}
-                  <div className="bg-muted rounded-2xl p-6 text-center">
-                    <p className="font-mono text-4xl font-bold tracking-[0.3em] text-primary mb-2">
-                      {activeCode.code}
-                    </p>
-                    <div className="flex items-center justify-center gap-1 text-sm text-muted-foreground">
-                      <Clock className="w-4 h-4" />
-                      <span>유효시간 {timeRemaining}</span>
-                    </div>
-                  </div>
+        <section className="px-5 pb-8 pt-10 sm:px-12">
+          <h2 className="text-center text-title-lg font-bold text-app-primary-deep">
+            부모님께 전달할 코드
+          </h2>
+          <p className="mt-2 text-center text-body-md text-app-gray-600">
+            부모님 앱의 [자녀 관리] 화면에 입력하세요
+          </p>
 
-                  {/* 버튼들 */}
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button
-                      variant="outline"
-                      onClick={handleCopyCode}
-                      className="gap-2"
-                    >
-                      <Copy className="w-4 h-4" />
-                      코드 복사
-                    </Button>
-                    <Button
-                      onClick={handleShare}
-                      className="gap-2"
-                    >
-                      <Share2 className="w-4 h-4" />
-                      공유하기
-                    </Button>
-                  </div>
-
-                  {/* 새 코드 생성 */}
-                  <Button
-                    variant="ghost"
-                    onClick={handleGenerateCode}
-                    disabled={generatingCode}
-                    className="w-full gap-2 text-muted-foreground"
+          {activeCode ? (
+            <>
+              {/* 코드 표시 */}
+              <div className="mt-7 flex h-[94px] w-full items-center justify-evenly rounded-lg border border-app-green2 bg-white px-4">
+                {activeCode.code.split("").map((char, index) => (
+                  <span
+                    key={`${char}-${index}`}
+                    className="text-[44px] font-bold leading-none text-app-gray-900"
                   >
-                    <RefreshCw className={`w-4 h-4 ${generatingCode ? "animate-spin" : ""}`} />
-                    새 코드 생성
-                  </Button>
-                </>
+                    {char}
+                  </span>
+                ))}
+              </div>
+
+              {/* 버튼들 */}
+              <div className="mt-5 flex items-center gap-2">
+                <button type="button" onClick={handleCopyCode} className={ACTION_CHIP_CLASS}>
+                  <Copy className="h-4 w-4" />
+                  복사
+                </button>
+                <button type="button" onClick={handleShare} className={ACTION_CHIP_CLASS}>
+                  <Share2 className="h-4 w-4" />
+                  공유
+                </button>
+                <div className="ml-auto flex h-[30px] items-center gap-1 rounded-lg bg-app-mint px-3 text-body-md tabular-nums text-app-gray-900">
+                  <Clock className="h-3.5 w-3.5 text-app-gray-600" />
+                  <span>유효시간 {timeRemaining}</span>
+                </div>
+              </div>
+
+              {/* 새 코드 생성 */}
+              <Button
+                variant="ghost"
+                onClick={handleGenerateCode}
+                disabled={generatingCode}
+                className="mt-4 w-full gap-2 text-app-gray-600"
+              >
+                <RefreshCw className={`w-4 h-4 ${generatingCode ? "animate-spin" : ""}`} />
+                새 코드 생성
+              </Button>
+            </>
+          ) : (
+            <Button
+              onClick={handleGenerateCode}
+              disabled={generatingCode}
+              size="lg"
+              className="mt-7 w-full gap-2 font-medium"
+            >
+              {generatingCode ? (
+                <RefreshCw className="animate-spin" />
               ) : (
-                <Button
-                  onClick={handleGenerateCode}
-                  disabled={generatingCode}
-                  className="w-full h-16 text-lg gap-2"
-                >
-                  {generatingCode ? (
-                    <RefreshCw className="w-5 h-5 animate-spin" />
-                  ) : (
-                    <Copy className="w-5 h-5" />
-                  )}
-                  연결 코드 생성
-                </Button>
+                <Copy />
               )}
-            </CardContent>
-          </Card>
+              연결 코드 생성
+            </Button>
+          )}
         </section>
 
+        <div className="h-2 bg-app-gray-50" />
+
         {/* 연결된 부모님 */}
-        <section>
-          <h2 className="text-base font-semibold mb-3">연결된 부모님</h2>
+        <section className="pt-6">
+          <h2 className="px-5 text-title-lg font-semibold text-app-gray-900">연결된 부모님</h2>
 
           {connectedParents.length === 0 ? (
-            <Card className="bg-muted/30">
-              <CardContent className="py-8 text-center">
-                <p className="text-muted-foreground text-sm">
-                  아직 연결된 부모님이 없습니다.
-                </p>
-                <p className="text-muted-foreground text-xs mt-1">
-                  위에서 코드를 생성하여 부모님께 전달하세요.
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-2">
-              {connectedParents.map((parent) => (
-                <Card key={parent.id}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <User className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium">부모님</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(parent.created_at).toLocaleDateString("ko-KR")} 연결됨
-                        </p>
-                      </div>
-                      <Badge variant="default" className="gap-1">
-                        <Check className="w-3 h-3" />
-                        연결됨
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
+            <div className="px-5 py-12 text-center">
+              <p className="text-body-md text-app-gray-600">
+                아직 연결된 부모님이 없습니다.
+              </p>
+              <p className="mt-1 text-body-sm text-app-gray-500">
+                위에서 코드를 생성하여 부모님께 전달하세요.
+              </p>
             </div>
+          ) : (
+            <ul className="mt-2 divide-y divide-app-gray-100">
+              {connectedParents.map((parent) => (
+                <li key={parent.id} className="flex items-center gap-3 px-5 py-4">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-app-gray-50">
+                    <User className="h-5 w-5 text-app-gray-500" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-title-md font-medium text-app-gray-900">부모님</p>
+                    <p className="mt-0.5 text-body-sm text-app-gray-500">
+                      {new Date(parent.created_at).toLocaleDateString("ko-KR")} 연결됨
+                    </p>
+                  </div>
+                  <AppTag tone="mint" className="gap-1">
+                    <Check className="h-3 w-3" />
+                    연결됨
+                  </AppTag>
+                </li>
+              ))}
+            </ul>
           )}
         </section>
 
         {/* 안내 */}
-        <Card className="bg-muted/30">
-          <CardContent className="py-4">
-            <p className="text-xs text-muted-foreground">
-              • 연결 코드는 10분간 유효합니다.<br />
-              • 부모님이 코드를 입력하면 자동으로 연결됩니다.<br />
-              • 연결되면 부모님이 시간표, 수업 정보 등을 함께 확인할 수 있습니다.
-            </p>
-          </CardContent>
-        </Card>
+        <div className="px-5 pb-6 pt-4">
+          <p className="rounded-lg bg-app-gray-50 px-4 py-3.5 text-body-sm text-app-gray-600">
+            • 연결 코드는 10분간 유효합니다.<br />
+            • 부모님이 코드를 입력하면 자동으로 연결됩니다.<br />
+            • 연결되면 부모님이 시간표, 수업 정보 등을 함께 확인할 수 있습니다.
+          </p>
+        </div>
       </main>
 
       <StudentBottomNavigation />

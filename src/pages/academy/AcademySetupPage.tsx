@@ -5,16 +5,20 @@ import { useBusinessVerification } from "@/hooks/useBusinessVerification";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "@/hooks/use-toast";
-import Logo from "@/components/Logo";
 import ImageUpload from "@/components/ImageUpload";
 import AddressSearch from "@/components/AddressSearch";
+import AppHeader from "@/components/app/AppHeader";
+import {
+  AccountNotice,
+  SIGNUP_FIELD_CLASS,
+  SignupFieldLabel,
+  SignupStepHeading,
+} from "@/components/app/academy-seminar/AcademyUi";
 import { loadNaverMapScript, geocodeAddress } from "@/utils/naverMap";
-import { ArrowLeft, Building2, MapPin, BookOpen, GraduationCap, FileCheck, ShieldAlert } from "lucide-react";
+import { ShieldAlert } from "lucide-react";
 
 const SUBJECTS = ["수학", "영어", "국어", "과학", "사회", "음악", "미술", "체육", "코딩", "기타"];
 
@@ -32,7 +36,7 @@ const AcademySetupPage = () => {
   const [loading, setLoading] = useState(false);
   const [checkingAcademy, setCheckingAcademy] = useState(true);
   const [user, setUser] = useState<any>(null);
-  
+
   // Form state
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
@@ -50,7 +54,7 @@ const AcademySetupPage = () => {
         navigate(`/auth?redirect=${encodeURIComponent(redirect)}`);
         return;
       }
-      
+
       setUser(session.user);
 
       // Check if user already has an academy
@@ -82,7 +86,7 @@ const AcademySetupPage = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!name.trim()) {
       toast({ title: "학원명을 입력해주세요", variant: "destructive" });
       return;
@@ -176,10 +180,10 @@ const AcademySetupPage = () => {
       navigate("/admin/home", { replace: true });
     } catch (error: any) {
       console.error("Error creating academy:", error);
-      toast({ 
-        title: "학원 등록 중 오류가 발생했습니다", 
+      toast({
+        title: "학원 등록 중 오류가 발생했습니다",
         description: error.message,
-        variant: "destructive" 
+        variant: "destructive"
       });
     } finally {
       setLoading(false);
@@ -189,7 +193,7 @@ const AcademySetupPage = () => {
   if (checkingAcademy || verificationLoading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-pulse text-muted-foreground">확인 중...</div>
+        <div className="animate-pulse text-body-md text-app-gray-600">확인 중...</div>
       </div>
     );
   }
@@ -198,193 +202,139 @@ const AcademySetupPage = () => {
   if (!isVerified) {
     return (
       <div className="min-h-screen bg-app-shell">
-        {/* Header */}
-        <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-          <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors">
-              <ArrowLeft className="w-5 h-5 text-foreground" />
-            </button>
-            <h1 className="font-semibold text-foreground">내 학원 등록</h1>
-          </div>
-        </header>
+        <AppHeader title="내 학원 등록" divider={false} showLogo />
 
-        <main className="max-w-lg mx-auto px-4 py-6">
-          <Card className="shadow-card border-border">
-            <CardContent className="p-8 text-center">
-              <div className="w-16 h-16 rounded-full bg-warning/10 flex items-center justify-center mx-auto mb-4">
-                <ShieldAlert className="w-8 h-8 text-warning" />
-              </div>
-              <h2 className="text-xl font-bold text-foreground mb-2">사업자 인증이 필요합니다</h2>
-              <p className="text-muted-foreground mb-6">
-                학원 프로필을 등록하려면 먼저 사업자등록증 인증을 완료해야 합니다.
-              </p>
-              <Button 
-                onClick={() => navigate('/admin/verification')}
-                className="w-full"
-                size="lg"
-              >
-                <FileCheck className="w-5 h-5 mr-2" />
-                사업자 인증하러 가기
-              </Button>
-            </CardContent>
-          </Card>
+        <main className="max-w-lg mx-auto px-6 pb-6 pt-24">
+          <AccountNotice
+            icon={<ShieldAlert strokeWidth={1.75} />}
+            title="사업자 인증이 필요합니다"
+            message={"학원 프로필을 등록하려면 먼저\n사업자등록증 인증을 완료해야 합니다."}
+          >
+            <Button
+              onClick={() => navigate('/admin/verification')}
+              className="w-full"
+              size="lg"
+            >
+              사업자 인증하러 가기
+            </Button>
+          </AccountNotice>
         </main>
       </div>
     );
   }
 
-  
+
 
   return (
     <div className="min-h-screen bg-app-shell">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 hover:bg-muted rounded-lg transition-colors">
-            <ArrowLeft className="w-5 h-5 text-foreground" />
-          </button>
-          <h1 className="font-semibold text-foreground">내 학원 등록</h1>
-        </div>
-      </header>
+      <AppHeader title="내 학원 등록" divider={false} showLogo />
 
       {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6">
-        <div className="text-center mb-6">
-          <div className="mx-auto mb-4">
-            <Logo size="md" showText={false} />
-          </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">학원 정보를 등록해주세요</h2>
-          <p className="text-sm text-muted-foreground">
-            등록하신 정보는 학부모님들에게 노출됩니다
-          </p>
-        </div>
+      <main className="max-w-lg mx-auto px-6 pb-9 pt-10">
+        <SignupStepHeading
+          title="학원 정보를 등록해주세요"
+          description="등록하신 정보는 학부모님들에게 노출됩니다"
+        />
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="mt-8">
           {/* Academy Name */}
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <Building2 className="w-4 h-4 text-primary" />
-                기본 정보
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="space-y-1">
-                <Label htmlFor="name">학원명 *</Label>
-                <Input
-                  id="name"
-                  placeholder="예: 에듀플러스 수학학원"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={50}
-                />
-              </div>
+          <div>
+            <SignupFieldLabel htmlFor="name">학원명</SignupFieldLabel>
+            <Input
+              id="name"
+              placeholder="학원명을 입력해주세요."
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={50}
+              className={SIGNUP_FIELD_CLASS}
+            />
+          </div>
 
-              <div className="space-y-1">
-                <Label>학원 로고 이미지 (정사각형)</Label>
-                <ImageUpload
-                  value={profileImage}
-                  onChange={setProfileImage}
-                  folder="academy-profiles"
-                  className="mt-2"
-                />
-              </div>
+          <div className="mt-5">
+            <SignupFieldLabel required={false}>학원 로고 이미지 (정사각형)</SignupFieldLabel>
+            <ImageUpload
+              value={profileImage}
+              onChange={setProfileImage}
+              folder="academy-profiles"
+            />
+          </div>
 
-              <div className="space-y-1">
-                <Label>학원 배너 이미지 (직사각형)</Label>
-                <ImageUpload
-                  value={bannerImage}
-                  onChange={setBannerImage}
-                  folder="academy-profiles"
-                  className="mt-2"
-                />
-              </div>
+          <div className="mt-5">
+            <SignupFieldLabel required={false}>학원 배너 이미지 (직사각형)</SignupFieldLabel>
+            <ImageUpload
+              value={bannerImage}
+              onChange={setBannerImage}
+              folder="academy-profiles"
+            />
+          </div>
 
-              <div className="space-y-1">
-                <Label htmlFor="description">학원 소개</Label>
-                <Textarea
-                  id="description"
-                  placeholder="학원의 특장점, 교육 철학 등을 소개해주세요"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  maxLength={500}
-                  className="min-h-[100px]"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  {description.length}/500자
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <div className="mt-5">
+            <SignupFieldLabel htmlFor="description" required={false}>학원 소개</SignupFieldLabel>
+            <Textarea
+              id="description"
+              placeholder="학원의 특장점, 교육 철학 등을 소개해주세요"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              maxLength={500}
+              className="min-h-[100px] rounded-lg border-app-gray-100 px-3 py-3 text-[14px] text-app-gray-900 placeholder:text-app-gray-300"
+            />
+            <p className="mt-1 text-right text-caption-md text-app-gray-500">
+              {description.length}/500자
+            </p>
+          </div>
 
           {/* Location */}
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-primary" />
-                위치 정보 *
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <AddressSearch
-                value={address}
-                onChange={setAddress}
-                placeholder="학원 주소를 검색해주세요"
-              />
-            </CardContent>
-          </Card>
+          <div className="mt-5">
+            <SignupFieldLabel>학원 위치</SignupFieldLabel>
+            <AddressSearch
+              value={address}
+              onChange={setAddress}
+              placeholder="주소를 검색해주세요"
+            />
+          </div>
 
           {/* Subject & Target */}
-          <Card className="shadow-card border-border">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-primary" />
-                과목 및 대상
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="space-y-1">
-                <Label>대표 과목 *</Label>
-                <Select value={subject} onValueChange={setSubject}>
-                  <SelectTrigger>
-                    <SelectValue placeholder="과목을 선택하세요" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {SUBJECTS.map((s) => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          <div className="mt-5">
+            <SignupFieldLabel>대표 과목</SignupFieldLabel>
+            <Select value={subject} onValueChange={setSubject}>
+              <SelectTrigger className={SIGNUP_FIELD_CLASS}>
+                <SelectValue placeholder="과목을 선택하세요" />
+              </SelectTrigger>
+              <SelectContent>
+                {SUBJECTS.map((s) => (
+                  <SelectItem key={s} value={s}>{s}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4" />
-                  대상 학년 *
-                </Label>
-                <div className="grid grid-cols-2 gap-3 mt-2">
-                  {TARGET_GRADES.map((grade) => (
-                    <div key={grade.id} className="flex items-center space-x-2">
-                      <Checkbox
-                        id={grade.id}
-                        checked={targetGrades.includes(grade.id)}
-                        onCheckedChange={(checked) => 
-                          handleTargetGradeChange(grade.id, checked as boolean)
-                        }
-                      />
-                      <Label htmlFor={grade.id} className="text-sm font-normal cursor-pointer">
-                        {grade.label}
-                      </Label>
-                    </div>
-                  ))}
+          <div className="mt-5">
+            <SignupFieldLabel>대상 학년</SignupFieldLabel>
+            <div className="grid grid-cols-2 gap-3">
+              {TARGET_GRADES.map((grade) => (
+                <div
+                  key={grade.id}
+                  className="flex h-11 items-center gap-2 rounded-lg border border-app-gray-100 px-3"
+                >
+                  <Checkbox
+                    id={grade.id}
+                    checked={targetGrades.includes(grade.id)}
+                    onCheckedChange={(checked) =>
+                      handleTargetGradeChange(grade.id, checked as boolean)
+                    }
+                  />
+                  <label htmlFor={grade.id} className="flex-1 cursor-pointer text-body-md text-app-gray-900">
+                    {grade.label}
+                  </label>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              ))}
+            </div>
+          </div>
 
-          <Button 
-            type="submit" 
-            className="w-full h-12 text-base font-medium"
+          <Button
+            type="submit"
+            className="mt-10 w-full rounded-lg"
+            size="lg"
             disabled={loading}
           >
             {loading ? "등록 중..." : "학원 등록하기"}

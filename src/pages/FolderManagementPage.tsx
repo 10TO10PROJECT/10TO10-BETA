@@ -3,8 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useChatRooms } from "@/hooks/useChatRooms";
 import { useChatFolders } from "@/hooks/useChatFolders";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
-import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { ChevronRight, Plus } from "lucide-react";
+import AppHeader from "@/components/app/AppHeader";
 
 const FolderManagementPage = () => {
   const navigate = useNavigate();
@@ -33,53 +33,44 @@ const FolderManagementPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(`${prefix}/chats`)}
-            aria-label="뒤로"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="text-lg font-semibold text-foreground">폴더 관리</h1>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader
+        title="채팅방 폴더 관리"
+        onBack={() => navigate(`${prefix}/chats`)}
+        trailing={
           <button
             type="button"
             onClick={handleAddFolder}
-            className="text-sm font-medium text-primary"
+            aria-label="폴더 추가"
+            className="flex h-10 w-10 items-center justify-center text-app-gray-800"
           >
-            추가
+            <Plus className="h-6 w-6" strokeWidth={1.75} />
           </button>
-        </div>
-      </header>
+        }
+      />
 
-      {/* Folder List */}
-      <main className="max-w-lg mx-auto px-4 py-4">
+      {/* 폴더 목록 */}
+      <main className="mx-auto max-w-lg">
         {folders.length === 0 ? (
-          <div className="py-12 text-center">
-            <p className="text-muted-foreground">
-              폴더가 없습니다. 추가 버튼을 눌러 새 폴더를 만들어보세요.
-            </p>
+          <div className="flex min-h-[60vh] items-center justify-center px-10 text-center">
+            <p className="text-body-md text-app-text-sub">폴더가 없습니다.</p>
           </div>
         ) : (
-          <div className="divide-y divide-border">
+          <div className="divide-y divide-app-gray-100">
             {folders.map((folder) => (
               <button
                 key={folder.id}
                 type="button"
                 onClick={() => handleFolderClick(folder.id, folder.name)}
-                className="w-full flex items-center justify-between py-4 text-left hover:bg-muted/50 transition-colors"
+                className="flex w-full items-center py-3.5 pl-6 pr-1.5 text-left"
               >
-                <span className="font-medium text-foreground truncate flex-1 mr-2">
+                <span className="min-w-0 flex-1 truncate text-title-md font-medium text-app-gray-900">
                   {folder.name}
                 </span>
-                <span className="text-muted-foreground text-sm shrink-0 flex items-center gap-1">
+                <span className="ml-1.5 shrink-0 text-title-md font-medium text-app-gray-700">
                   {folder.chatRoomIds.length}
-                  <ChevronRight className="w-4 h-4" />
                 </span>
+                <ChevronRight className="h-5 w-5 shrink-0 text-app-gray-800" />
               </button>
             ))}
           </div>

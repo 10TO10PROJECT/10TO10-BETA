@@ -2,17 +2,16 @@ import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useChatMessages } from "@/hooks/useChatMessages";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ArrowLeft, Send, GraduationCap } from "lucide-react";
+import { ChevronLeft } from "lucide-react";
 import { toast } from "sonner";
-
-const formatTime = (dateStr: string) => {
-  return new Date(dateStr).toLocaleTimeString("ko-KR", {
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-};
+import { ChatLoading } from "@/components/app/chat/ChatParts";
+import {
+  ChatIncomingMessage,
+  ChatInputBar,
+  ChatOutgoingMessage,
+  ChatSystemNotice,
+} from "@/components/app/chat/ChatMessageParts";
+import { firstChar, formatChatBubbleTime } from "@/components/app/chat/chatFormat";
 
 const ChatRoomPage = () => {
   const { id } = useParams<{ id: string }>();
@@ -61,162 +60,127 @@ const ChatRoomPage = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-      </div>
-    );
+    return <ChatLoading />;
   }
 
   if (!roomInfo) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <p className="text-muted-foreground">채팅방을 찾을 수 없습니다</p>
+        <p className="text-body-md text-app-text-sub">채팅방을 찾을 수 없습니다</p>
       </div>
     );
   }
 
+  const academyName = roomInfo.academy.name;
+  const academyAvatar = (
+    <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-gray-200 text-body-md font-semibold text-app-gray-700">
+      {roomInfo.academy.profile_image ? (
+        <img
+          src={roomInfo.academy.profile_image}
+          alt={academyName}
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        firstChar(academyName)
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-app-shell flex flex-col">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={handleBack}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <button 
-            className="flex items-center gap-2 flex-1 min-w-0"
+    <div className="min-h-screen bg-app-shell">
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-app-gray-100">
+        {/* 헤더 */}
+        <header className="sticky top-0 z-40 flex items-center border-b border-app-gray-200 bg-app-gray-100 pb-2.5 pl-2 pr-5 pt-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="뒤로"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-app-gray-700"
+          >
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
+          </button>
+          <button
+            type="button"
+            className="ml-0.5 min-w-0 flex-1 text-left"
             onClick={() => navigate(`${prefix}/academy/${roomInfo.academy.id}`)}
           >
-            <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center overflow-hidden shrink-0">
-              {roomInfo.academy.profile_image ? (
-                <img
-                  src={roomInfo.academy.profile_image}
-                  alt={roomInfo.academy.name}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <GraduationCap className="w-4 h-4 text-primary" />
-              )}
-            </div>
-            <div className="min-w-0">
-              <h1 className="font-semibold text-foreground truncate">{roomInfo.academy.name}</h1>
-              {(roomInfo.staff_profile?.user_name || roomInfo.staff_role_label) && (
-                <p className="text-xs text-muted-foreground truncate">
-                  {roomInfo.staff_profile?.user_name && roomInfo.staff_role_label
-                    ? `${roomInfo.staff_profile.user_name} ${roomInfo.staff_role_label}님`
-                    : roomInfo.staff_profile?.user_name
-                      ? `${roomInfo.staff_profile.user_name}님`
-                      : `${roomInfo.staff_role_label}님`}
-                </p>
-              )}
-            </div>
+            <h1 className="truncate text-title-lg font-semibold text-app-gray-900">{academyName}</h1>
+            {(roomInfo.staff_profile?.user_name || roomInfo.staff_role_label) && (
+              <p className="mt-0.5 truncate text-body-sm font-medium text-app-gray-600">
+                {roomInfo.staff_profile?.user_name && roomInfo.staff_role_label
+                  ? `${roomInfo.staff_profile.user_name} ${roomInfo.staff_role_label}님`
+                  : roomInfo.staff_profile?.user_name
+                    ? `${roomInfo.staff_profile.user_name}님`
+                    : `${roomInfo.staff_role_label}님`}
+              </p>
+            )}
           </button>
-        </div>
-      </header>
+        </header>
 
-      {/* Messages Area */}
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-lg mx-auto px-4 py-4 space-y-3">
+        {/* 메시지 영역 */}
+        <main className="flex flex-1 flex-col px-4 py-4">
           {isPending && (
-            <div className="text-center py-4 px-4 rounded-xl bg-amber-50 border border-amber-200">
-              <p className="text-sm text-amber-800">강사가 수락할 때까지 기다려주세요.</p>
-              <p className="text-xs text-amber-700 mt-1">수락 후 메시지를 보낼 수 있습니다.</p>
+            <div className="mb-4 rounded-xl bg-app-yellow-bg px-4 py-3 text-center">
+              <p className="text-body-md font-medium text-app-gray-900">강사가 수락할 때까지 기다려주세요.</p>
+              <p className="mt-0.5 text-body-sm text-app-gray-600">수락 후 메시지를 보낼 수 있습니다.</p>
             </div>
           )}
           {messages.length === 0 && !isPending ? (
-            <div className="text-center py-8">
-              <p className="text-muted-foreground">메시지를 보내 상담을 시작하세요</p>
+            <div className="flex flex-1 items-center justify-center">
+              <p className="text-title-md text-app-gray-600">대화를 시작해보세요!</p>
             </div>
           ) : (
-            messages.map((message) => {
-              const isMe = message.sender_id === userId;
-              const isChatRequest = message.message_type === 'chat_request';
-              const isChatAccepted = message.message_type === 'chat_accepted';
-              if (isChatRequest) {
+            <div className="space-y-4">
+              {messages.map((message) => {
+                const isMe = message.sender_id === userId;
+                const isChatRequest = message.message_type === 'chat_request';
+                const isChatAccepted = message.message_type === 'chat_accepted';
+                if (isChatRequest || isChatAccepted) {
+                  return (
+                    <ChatSystemNotice key={message.id} variant="parent">
+                      {message.content}
+                    </ChatSystemNotice>
+                  );
+                }
+                if (isMe) {
+                  return (
+                    <ChatOutgoingMessage
+                      key={message.id}
+                      variant="parent"
+                      content={message.content}
+                      time={formatChatBubbleTime(message.created_at)}
+                    />
+                  );
+                }
                 return (
-                  <div key={message.id} className="flex justify-center w-full">
-                    <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-muted border border-border text-center">
-                      <p className="text-sm text-muted-foreground whitespace-pre-wrap">{message.content}</p>
-                    </div>
-                  </div>
+                  <ChatIncomingMessage
+                    key={message.id}
+                    variant="parent"
+                    avatar={academyAvatar}
+                    senderName={academyName}
+                    content={message.content}
+                    time={formatChatBubbleTime(message.created_at)}
+                  />
                 );
-              }
-              if (isChatAccepted) {
-                return (
-                  <div key={message.id} className="flex justify-center w-full">
-                    <div className="max-w-[85%] rounded-2xl px-4 py-3 bg-primary/10 border border-primary/20 text-center">
-                      <p className="text-sm text-primary whitespace-pre-wrap">{message.content}</p>
-                    </div>
-                  </div>
-                );
-              }
-              if (isMe) {
-                return (
-                  <div key={message.id} className="flex justify-end w-full">
-                    <div className="max-w-[75%] rounded-2xl px-4 py-2.5 bg-primary text-primary-foreground rounded-tr-sm">
-                      <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                      <p className="text-xs mt-1 text-primary-foreground/70">
-                        {formatTime(message.created_at)}
-                      </p>
-                    </div>
-                  </div>
-                );
-              }
-              return (
-                <div key={message.id} className="flex flex-col items-start w-full">
-                  <div className="flex items-center gap-2 mb-1">
-                    <div className="w-9 h-9 rounded-full bg-secondary flex items-center justify-center overflow-hidden shrink-0">
-                      {roomInfo.academy.profile_image ? (
-                        <img
-                          src={roomInfo.academy.profile_image}
-                          alt={roomInfo.academy.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <GraduationCap className="w-6 h-6 text-primary" />
-                      )}
-                    </div>
-                    <span className="text-xs font-semibold text-foreground">
-                      {roomInfo.academy.name}
-                    </span>
-                  </div>
-                  <div className="ml-11 max-w-[75%] rounded-2xl px-4 py-2.5 bg-card border border-border text-foreground rounded-tl-sm">
-                    <p className="text-sm whitespace-pre-wrap">{message.content}</p>
-                    <p className="text-xs mt-1 text-muted-foreground">
-                      {formatTime(message.created_at)}
-                    </p>
-                  </div>
-                </div>
-              );
-            })
+              })}
+            </div>
           )}
           <div ref={messagesEndRef} />
-        </div>
-      </main>
+        </main>
 
-      {/* Message Input - 강사 수락 대기 중에는 비활성화 */}
-      <div className="sticky bottom-0 bg-card border-t border-border p-4">
-        <div className="max-w-lg mx-auto flex gap-2">
-          <Input
-            ref={messageInputRef}
-            placeholder={isPending ? "강사가 수락할 때까지 대기 중..." : "메시지를 입력하세요..."}
-            value={newMessage}
-            onChange={(e) => setNewMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
-            className="flex-1 rounded-full"
-            disabled={sending || isPending}
-          />
-          <Button
-            size="icon"
-            onMouseDown={(e) => e.preventDefault()}
-            onClick={handleSendMessage}
-            disabled={!newMessage.trim() || sending || isPending}
-            className="rounded-full shrink-0"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-        </div>
+        {/* 입력 바 - 강사 수락 대기 중에는 비활성화 */}
+        <ChatInputBar
+          variant="parent"
+          inputRef={messageInputRef}
+          placeholder={isPending ? "강사가 수락할 때까지 대기 중..." : "메시지 입력"}
+          value={newMessage}
+          onChange={setNewMessage}
+          onKeyPress={handleKeyPress}
+          onSend={handleSendMessage}
+          inputDisabled={sending || isPending}
+          sendDisabled={!newMessage.trim() || sending || isPending}
+          sending={sending}
+        />
       </div>
     </div>
   );

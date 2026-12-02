@@ -9,6 +9,10 @@ const TERMS_ITEMS = [
   { id: "marketing" as const, label: "마케팅 정보 수신 동의", required: false },
 ];
 
+/** 앱 약관 체크박스: 18px, 2px 테두리, 체크 시 green2 테두리·체크 표시(배경 없음) */
+const TERMS_CHECKBOX_CLASS =
+  "h-[18px] w-[18px] rounded-sm border-2 border-app-gray-200 data-[state=checked]:border-app-green2 data-[state=checked]:bg-transparent data-[state=checked]:text-app-green2 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:stroke-[3]";
+
 export type TermsAgreementState = {
   all: boolean;
   service: boolean;
@@ -56,30 +60,35 @@ export default function TermsAgreementScreen({ onNext, className }: TermsAgreeme
   };
 
   return (
-    <div className={cn("w-full max-w-sm space-y-6", className)}>
-      <h2 className="text-xl font-semibold text-foreground text-center">이용약관 동의</h2>
+    <div className={cn("flex w-full flex-1 flex-col", className)}>
+      <h2 className="whitespace-pre-line text-headline-main font-semibold text-app-text">
+        {"원활한 서비스 이용을 위해\n약관 동의가 필요해요"}
+      </h2>
+      <p className="mt-2 text-body-sm text-app-gray-600">회원가입 전 약관을 확인해 주세요.</p>
 
-      {/* 전체 동의 */}
-      <div className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card">
+      {/* 약관 전체동의 (테두리 박스) */}
+      <div className="mt-12 flex items-center gap-2.5 rounded-lg border border-app-gray-200 px-5 py-4">
         <Checkbox
           id="terms-all"
+          className={TERMS_CHECKBOX_CLASS}
           checked={all}
           onCheckedChange={(c) => handleAllChange(c === true)}
         />
-        <label htmlFor="terms-all" className="text-sm font-medium cursor-pointer flex-1">
-          전체 동의
+        <label
+          htmlFor="terms-all"
+          className="flex-1 cursor-pointer text-title-lg font-semibold text-app-gray-800"
+        >
+          약관 전체동의
         </label>
       </div>
 
       {/* 개별 약관 */}
-      <div className="space-y-3">
+      <div className="mt-3 pb-8 pl-3">
         {TERMS_ITEMS.map((item) => (
-          <div
-            key={item.id}
-            className="flex items-center gap-3 p-3 rounded-lg border border-border bg-card"
-          >
+          <div key={item.id} className="flex min-h-12 items-center gap-2.5">
             <Checkbox
               id={`terms-${item.id}`}
+              className={TERMS_CHECKBOX_CLASS}
               checked={
                 item.id === "service"
                   ? service
@@ -96,20 +105,17 @@ export default function TermsAgreementScreen({ onNext, className }: TermsAgreeme
             />
             <label
               htmlFor={`terms-${item.id}`}
-              className="text-sm cursor-pointer flex-1 flex items-center gap-2"
+              className="flex-1 cursor-pointer text-title-md font-medium text-app-gray-700"
             >
-              <span>{item.label}</span>
-              <span className={item.required ? "text-destructive text-xs" : "text-muted-foreground text-xs"}>
-                {item.required ? "(필수)" : "(선택)"}
-              </span>
+              {item.required ? "(필수)" : "(선택)"} {item.label}
             </label>
           </div>
         ))}
       </div>
 
       <Button
-        className="w-full h-14 text-base"
-        size="xl"
+        className="mt-auto w-full"
+        size="lg"
         disabled={!requiredAllChecked}
         onClick={() =>
           onNext({

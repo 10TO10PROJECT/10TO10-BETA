@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { CalendarOff, ChevronRight, Star } from "lucide-react";
+import { ChevronRight, Star } from "lucide-react";
+import EmptyState from "@/components/app/EmptyState";
 import { Button } from "@/components/ui/button";
 
 const recommendedAcademies = [
@@ -12,51 +13,46 @@ const EmptySeminarState = () => {
   const navigate = useNavigate();
 
   return (
-    <div className="py-8">
-      <div className="text-center mb-8">
-        <div className="w-20 h-20 rounded-full bg-secondary/50 flex items-center justify-center mx-auto mb-4">
-          <CalendarOff className="w-10 h-10 text-muted-foreground" />
-        </div>
-        <h3 className="text-lg font-semibold text-foreground mb-2">
-          현재 준비 중인 설명회가 없습니다
-        </h3>
-        <p className="text-sm text-muted-foreground max-w-xs mx-auto">
-          관심 학원을 찜하고 새로운 설명회 소식을 기다려보세요!
-        </p>
-      </div>
+    <div className="pb-8">
+      <EmptyState
+        title="현재 준비 중인 설명회가 없습니다"
+        message="관심 학원을 찜하고 새로운 설명회 소식을 기다려보세요!"
+        className="py-10"
+      />
 
-      <div className="space-y-3">
-        <h4 className="text-sm font-semibold text-foreground px-1">추천 학원</h4>
+      <div>
+        <h4 className="px-5 pb-1 text-body-md text-app-gray-700">추천 학원</h4>
         {recommendedAcademies.map((academy, idx) => (
           <div
             key={idx}
-            className="bg-card border border-border rounded-xl p-4 flex items-center gap-4 shadow-card hover:shadow-soft transition-all duration-200 cursor-pointer"
+            className="flex cursor-pointer items-center px-5 py-3"
             onClick={() => navigate("/explore")}
           >
-            <div className="w-12 h-12 rounded-xl bg-secondary flex items-center justify-center">
-              <span className="text-lg font-bold text-primary">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-app-mint">
+              <span className="text-title-md font-semibold text-app-gray-700">
                 {academy.name.charAt(0)}
               </span>
             </div>
-            <div className="flex-1">
-              <h5 className="font-medium text-foreground">{academy.name}</h5>
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div className="ml-3 min-w-0 flex-1">
+              <h5 className="truncate text-title-md font-medium text-app-gray-900">{academy.name}</h5>
+              <div className="flex items-center gap-1.5 text-body-sm text-app-gray-600">
                 <span>{academy.subject}</span>
-                <span>•</span>
+                <span>·</span>
                 <span className="flex items-center gap-0.5">
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                  <Star className="h-3 w-3 fill-app-yellow text-app-yellow" />
                   {academy.rating}
                 </span>
               </div>
             </div>
-            <ChevronRight className="w-5 h-5 text-muted-foreground" />
+            <ChevronRight className="h-6 w-6 text-app-gray-500" strokeWidth={1.75} />
           </div>
         ))}
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4 px-5">
         <Button
           variant="outline"
+          size="lg"
           className="w-full"
           onClick={() => navigate("/explore")}
         >

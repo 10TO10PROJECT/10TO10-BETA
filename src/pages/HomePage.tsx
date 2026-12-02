@@ -205,10 +205,10 @@ const HomePage = () => {
 
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
+      <header className="sticky top-0 z-40">
+        <div className="max-w-lg mx-auto flex h-14 items-center justify-between bg-white px-5">
           <GlobalRegionSelector />
           <div className="flex items-center gap-2">
             <AdminHeader />
@@ -218,37 +218,36 @@ const HomePage = () => {
       </header>
 
       {/* Main Content */}
-      <main className="max-w-lg mx-auto py-6">
+      <main className="max-w-lg mx-auto">
         {/* Announcement Banner */}
-        <section className="mb-4 px-4">
+        <section className="px-5 pt-2 empty:hidden">
           <AnnouncementBanner />
         </section>
 
-
-        {/* Greeting & Agent Hero & Quick Action Menu */}
-        <section className="mb-6 bg-primary/10 mx-4 rounded-xl p-4">
-          <h2 className="text-lg font-semibold text-foreground mb-3">
+        {/* Greeting & Agent Hero */}
+        <section className="px-5 pt-4">
+          <h2 className="mb-3 text-headline font-semibold text-app-gray-900">
             {userName || "학부모"}님 안녕하세요!
           </h2>
           <AgentHeroCard role="parent" />
-          <QuickActionMenu />
         </section>
 
+        {/* Quick Action Menu */}
+        <QuickActionMenu />
+
         {/* Today's Schedule Section */}
-        <section className="mb-6 px-4">
-          <TodayScheduleSection />
-        </section>
+        <TodayScheduleSection />
 
         {/* Empty Region State - EmptyRegionState 임시 미사용, 항상 캐러셀/피드 표시 */}
         <>
-          <SeminarCarousel 
-            seminars={seminars} 
-            loading={loadingSeminars} 
-          />
           <AcademyNewsFeed
             posts={posts}
             loading={loadingPosts}
             onPostClick={handlePostClick}
+          />
+          <SeminarCarousel 
+            seminars={seminars} 
+            loading={loadingSeminars} 
           />
         </>
       </main>

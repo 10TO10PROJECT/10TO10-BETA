@@ -1,10 +1,14 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Input } from "@/components/ui/input";
-import { MapPin, Search, X } from "lucide-react";
+import { ChevronLeft, MapPin, Search } from "lucide-react";
 import type { DaumPostcodeData } from "@/types/daum-postcode";
 
 const KAKAO_POSTCODE_SCRIPT_URL =
   "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+
+// 주변 폼 입력과 같은 규격: 높이 44 · radius 8 · #ECEEF0 테두리 · 14px
+const FIELD_CLASS =
+  "h-11 w-full rounded-lg border-app-gray-100 bg-white px-3.5 text-[14px] text-app-text placeholder:text-app-gray-500";
 
 interface AddressSearchProps {
   value: string;
@@ -151,27 +155,28 @@ const AddressSearch = ({
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {showPostcode && (
         <div
-          className="fixed inset-0 z-[9999] flex flex-col bg-background/95"
+          className="fixed inset-0 z-[9999] flex flex-col bg-white"
           role="dialog"
           aria-label="주소 검색"
         >
-          <div className="flex items-center justify-between shrink-0 border-b px-4 py-2">
-            <span className="text-sm font-medium">주소 검색</span>
+          {/* 앱 AddressSearchPage 의 AppBar: 56px · 가운데 제목 · 왼쪽 뒤로가기 */}
+          <div className="relative mx-auto flex h-14 w-full max-w-lg shrink-0 items-center justify-center border-b border-app-gray-100">
             <button
               type="button"
               onClick={() => setShowPostcode(false)}
-              className="rounded p-1 hover:bg-muted"
+              className="absolute left-1 flex h-11 w-11 items-center justify-center text-app-gray-800"
               aria-label="검색창 닫기"
             >
-              <X className="w-5 h-5" />
+              <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
             </button>
+            <span className="text-title-md font-medium text-app-text">주소 검색</span>
           </div>
           <div
             ref={postcodeLayerRef}
-            className="flex-1 min-h-0 w-full"
+            className="mx-auto flex-1 min-h-0 w-full max-w-lg"
             style={{ display: "none" }}
           />
         </div>
@@ -183,18 +188,18 @@ const AddressSearch = ({
           value={baseAddress}
           readOnly
           placeholder={placeholder}
-          className="w-full pr-10 cursor-pointer"
+          className={`${FIELD_CLASS} cursor-pointer pr-10`}
           onFocus={openPostcode}
           onClick={openPostcode}
           aria-label="주소 검색 (클릭 시 검색창 열림)"
         />
         <Search
-          className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none"
+          className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-app-gray-400"
           aria-hidden
         />
       </div>
       {scriptError && (
-        <p className="text-xs text-destructive">{scriptError}</p>
+        <p className="text-[12px] leading-[18px] text-app-error">{scriptError}</p>
       )}
 
       <Input
@@ -202,12 +207,12 @@ const AddressSearch = ({
         value={detailAddress}
         onChange={handleDetailChange}
         placeholder="상세 주소 입력 (예: 3층 301호)"
-        className="w-full"
+        className={FIELD_CLASS}
       />
 
       {(baseAddress || detailAddress) && (
-        <p className="text-xs text-muted-foreground flex items-center gap-1">
-          <MapPin className="w-3 h-3 shrink-0" />
+        <p className="flex items-start gap-1 text-[12px] leading-[18px] text-app-gray-600">
+          <MapPin className="mt-[3px] h-3 w-3 shrink-0 text-app-gray-500" />
           {baseAddress
             ? detailAddress
               ? `${baseAddress}, ${detailAddress}`

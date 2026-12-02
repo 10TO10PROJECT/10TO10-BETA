@@ -78,11 +78,11 @@ function renderBold(text: string) {
 }
 
 const FieldLabel = ({ label, required }: { label: string; required: boolean }) => (
-  <Label className="block text-[13px] font-bold whitespace-pre-wrap">
+  <Label className="block text-body-md font-normal text-app-text whitespace-pre-wrap">
     {renderBold(label)}
     {required
-      ? <span className="text-destructive ml-1">*</span>
-      : <span className="ml-1 font-medium text-muted-foreground">(선택)</span>}
+      ? <span className="text-app-error ml-1">*</span>
+      : <span className="ml-1 text-app-gray-500">(선택)</span>}
   </Label>
 );
 
@@ -107,16 +107,16 @@ const ConsentRow = ({ text, link, checked, onCheckedChange }: ConsentRowProps) =
             checked={checked}
             onCheckedChange={(value) => onCheckedChange(value === true)}
           />
-          <span className="text-[13px] text-foreground">
+          <span className="text-body-md text-app-text">
             {renderBold(title)}
-            <span className="text-destructive ml-1">*</span>
+            <span className="text-app-error ml-1">*</span>
           </span>
         </label>
         {detail ? (
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="shrink-0 text-xs text-muted-foreground underline underline-offset-2"
+            className="shrink-0 text-body-sm text-app-gray-600 underline underline-offset-2"
           >
             {expanded ? '접기' : '보기'}
           </button>
@@ -125,14 +125,14 @@ const ConsentRow = ({ text, link, checked, onCheckedChange }: ConsentRowProps) =
             href={link}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 text-xs text-muted-foreground underline underline-offset-2"
+            className="shrink-0 text-body-sm text-app-gray-600 underline underline-offset-2"
           >
             보기
           </a>
         ) : null}
       </div>
       {detail && expanded && (
-        <div className="mt-2 rounded-lg bg-muted px-3 py-2 text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
+        <div className="mt-2 rounded-lg bg-app-gray-50 px-3 py-2 text-body-sm text-app-gray-600 whitespace-pre-wrap">
           {renderBold(detail)}
         </div>
       )}
@@ -196,9 +196,9 @@ const SurveyFormRenderer = ({ fields, onSubmit, submitting, renderOnly, formRef 
   if (fields.length === 0) return null;
 
   const content = (
-    <div className="space-y-4">
+    <div className="space-y-5">
       {fields.map((field) => (
-        <div key={field.id} className="space-y-1.5">
+        <div key={field.id} className="space-y-2">
           {/* Text field */}
           {field.type === 'text' && (
             <>
@@ -213,12 +213,12 @@ const SurveyFormRenderer = ({ fields, onSubmit, submitting, renderOnly, formRef 
                     onChange={formField.onChange}
                     rows={2}
                     maxLength={1000}
-                    className="min-h-0 rounded-xl resize-none"
+                    className="min-h-0 rounded px-3 py-3 placeholder:text-app-gray-400 resize-none"
                   />
                 )}
               />
               {errors[field.id] && (
-                <p className="text-xs text-destructive">{(errors[field.id] as any)?.message}</p>
+                <p className="text-body-sm text-app-error">{(errors[field.id] as any)?.message}</p>
               )}
             </>
           )}
@@ -247,10 +247,10 @@ const SurveyFormRenderer = ({ fields, onSubmit, submitting, renderOnly, formRef 
                             )
                           }
                           className={cn(
-                            "rounded-full border px-3 py-1.5 text-[13px] font-semibold transition-colors",
+                            "min-h-8 rounded-[20px] border px-3 py-1 text-body-md font-medium transition-colors",
                             checked
-                              ? "border-primary bg-primary/10 text-secondary-foreground"
-                              : "border-border text-muted-foreground hover:bg-muted"
+                              ? "border-app-green2 bg-app-mint text-app-primary-deep"
+                              : "border-app-gray-100 bg-white text-app-gray-700 hover:bg-app-gray-50"
                           )}
                         >
                           {option}
@@ -261,7 +261,7 @@ const SurveyFormRenderer = ({ fields, onSubmit, submitting, renderOnly, formRef 
                 )}
               />
               {errors[field.id] && (
-                <p className="text-xs text-destructive">{(errors[field.id] as any)?.message}</p>
+                <p className="text-body-sm text-app-error">{(errors[field.id] as any)?.message}</p>
               )}
             </>
           )}
@@ -282,17 +282,17 @@ const SurveyFormRenderer = ({ fields, onSubmit, submitting, renderOnly, formRef 
                 )}
               />
               {errors[field.id] && (
-                <p className="text-xs text-destructive">{(errors[field.id] as any)?.message}</p>
+                <p className="text-body-sm text-app-error">{(errors[field.id] as any)?.message}</p>
               )}
             </>
           )}
 
           {/* Static text field */}
           {field.type === 'static_text' && (
-            <div className="text-sm text-muted-foreground whitespace-pre-wrap py-1">
+            <div className="text-body-md text-app-gray-700 whitespace-pre-wrap py-1">
               {field.label.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
                 part.startsWith('**') && part.endsWith('**')
-                  ? <strong key={i} className="text-foreground">{part.slice(2, -2)}</strong>
+                  ? <strong key={i} className="text-app-gray-900">{part.slice(2, -2)}</strong>
                   : part
               )}
             </div>

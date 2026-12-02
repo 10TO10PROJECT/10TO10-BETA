@@ -2,9 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
-import { ArrowLeft, Megaphone } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronRight } from "lucide-react";
+import AppHeader from "@/components/app/AppHeader";
+import EmptyState from "@/components/app/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -64,70 +64,48 @@ const AnnouncementsPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => navigate(-1)}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="text-lg font-semibold">공지사항</h1>
-        </div>
-      </header>
+      <AppHeader title="공지사항" />
 
       {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6">
+      <main className="mx-auto min-h-[calc(100vh-3.5rem)] max-w-lg bg-white">
         {loading ? (
-          <div className="space-y-4">
+          <div>
             {[1, 2, 3].map((i) => (
-              <Card key={i}>
-                <CardHeader className="pb-2">
-                  <Skeleton className="h-5 w-3/4" />
-                </CardHeader>
-                <CardContent>
-                  <Skeleton className="h-4 w-1/4" />
-                </CardContent>
-              </Card>
+              <div key={i} className="mx-5 border-b border-app-gray-100 py-5">
+                <Skeleton className="h-5 w-3/4" />
+                <Skeleton className="mt-2 h-4 w-1/4" />
+              </div>
             ))}
           </div>
         ) : announcements.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-              <Megaphone className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="text-lg font-medium text-foreground mb-2">
-              공지사항이 없습니다
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              새로운 공지사항이 등록되면 알려드릴게요
-            </p>
-          </div>
+          <EmptyState
+            className="py-24"
+            title="공지사항이 없습니다"
+            message="새로운 공지사항이 등록되면 알려드릴게요"
+          />
         ) : (
-          <div className="space-y-3">
+          <ul>
             {announcements.map((announcement) => (
-              <Card
-                key={announcement.id}
-                className="cursor-pointer hover:bg-accent/50 transition-colors"
-                onClick={() => setSelectedAnnouncement(announcement)}
-              >
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base flex items-center gap-2">
-                    <Megaphone className="w-4 h-4 text-primary flex-shrink-0" />
-                    <span className="truncate">{announcement.title}</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <p className="text-xs text-muted-foreground">
-                    {formatDate(announcement.created_at)}
-                  </p>
-                </CardContent>
-              </Card>
+              <li key={announcement.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center gap-2 px-5 py-5 text-left active:bg-app-gray-50"
+                  onClick={() => setSelectedAnnouncement(announcement)}
+                >
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-title-md text-app-gray-900">{announcement.title}</p>
+                    <p className="mt-1.5 text-body-md text-app-gray-500">
+                      {formatDate(announcement.created_at)}
+                    </p>
+                  </div>
+                  <ChevronRight className="h-5 w-5 shrink-0 text-app-gray-600" />
+                </button>
+                <div className="mx-6 h-px bg-app-gray-100" />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </main>
 
@@ -136,18 +114,17 @@ const AnnouncementsPage = () => {
         open={!!selectedAnnouncement}
         onOpenChange={() => setSelectedAnnouncement(null)}
       >
-        <DialogContent className="max-w-md max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-h-[80vh] max-w-md overflow-y-auto">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-left">
-              <Megaphone className="w-5 h-5 text-primary flex-shrink-0" />
-              <span>{selectedAnnouncement?.title}</span>
+            <DialogTitle className="text-left text-title-lg font-semibold text-app-gray-900">
+              {selectedAnnouncement?.title}
             </DialogTitle>
           </DialogHeader>
-          <div className="mt-2 space-y-4">
-            <p className="text-xs text-muted-foreground">
+          <div className="space-y-4">
+            <p className="text-body-sm text-app-gray-500">
               {selectedAnnouncement && formatDate(selectedAnnouncement.created_at)}
             </p>
-            <p className="text-sm text-foreground whitespace-pre-wrap leading-relaxed">
+            <p className="whitespace-pre-wrap text-body-md text-app-gray-800">
               {selectedAnnouncement?.content}
             </p>
           </div>

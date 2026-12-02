@@ -1,14 +1,21 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import Logo from "@/components/Logo";
 import ImageUpload from "@/components/ImageUpload";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import { PostListTile, PostMetaRow } from "@/components/app/community/PostListTile";
+import {
+  ACADEMY_FIELD_CLASS,
+  ACADEMY_TEXTAREA_CLASS,
+  AcademyFormSection,
+  AcademySaveButton,
+  AcademyTintedIcon,
+} from "@/components/app/academy-seminar/AcademyUi";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Select,
   SelectContent,
@@ -23,7 +30,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Plus, Pencil, Trash2, Bell, Megaphone, PartyPopper } from "lucide-react";
+import { Plus, Bell, Megaphone, PartyPopper, Loader2 } from "lucide-react";
+import editIcon from "@/assets/app/academy/seminar_edit.png";
+import deleteIcon from "@/assets/app/academy/seminar_delete.png";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -191,38 +200,34 @@ const PostManagementPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Logo size="sm" showText={false} />
-          <span className="text-xs font-medium text-primary bg-secondary px-2 py-1 rounded-full">
-            소식 관리
-          </span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader
+        title="학원 소식 관리"
+        showBack={false}
+        showLogo
+        trailing={<AppTag tone="mint" className="mr-3">소식 관리</AppTag>}
+      />
 
-      <main className="max-w-lg mx-auto px-4 py-6">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-xl font-bold text-foreground">학원 소식 관리</h1>
+      <main className="max-w-lg mx-auto">
+        <div className="px-5 pb-2 pt-4">
           <Dialog open={isDialogOpen} onOpenChange={(open) => {
             setIsDialogOpen(open);
             if (!open) resetForm();
           }}>
             <DialogTrigger asChild>
-              <Button size="sm" className="gap-1">
+              <Button size="lg" className="w-full gap-2">
                 <Plus className="w-4 h-4" />
                 새 소식
               </Button>
             </DialogTrigger>
             <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
               <DialogHeader>
-                <DialogTitle>
+                <DialogTitle className="text-left text-[16px] font-bold leading-[22px] text-app-text">
                   {editingPost ? "소식 수정" : "새 소식 작성"}
                 </DialogTitle>
               </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label>카테고리</Label>
+              <div className="space-y-[18px]">
+                <AcademyFormSection title="카테고리">
                   <Select value={category} onValueChange={setCategory}>
                     <SelectTrigger>
                       <SelectValue />
@@ -238,119 +243,113 @@ const PostManagementPage = () => {
                       ))}
                     </SelectContent>
                   </Select>
-                </div>
+                </AcademyFormSection>
 
-                <div className="space-y-2">
-                  <Label>제목 *</Label>
+                <AcademyFormSection title="제목 *" htmlFor="post-title">
                   <Input
+                    id="post-title"
                     placeholder="소식 제목을 입력하세요"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
+                    className={ACADEMY_FIELD_CLASS}
                   />
-                </div>
+                </AcademyFormSection>
 
-                <div className="space-y-2">
-                  <Label>내용</Label>
+                <AcademyFormSection title="내용" htmlFor="post-content">
                   <Textarea
+                    id="post-content"
                     placeholder="소식 내용을 입력하세요"
                     value={content}
                     onChange={(e) => setContent(e.target.value)}
                     rows={5}
+                    className={ACADEMY_TEXTAREA_CLASS}
                   />
-                </div>
+                </AcademyFormSection>
 
-                <div className="space-y-2">
-                  <Label>이미지</Label>
+                <AcademyFormSection title="이미지">
                   <ImageUpload
                     value={imageUrl}
                     onChange={setImageUrl}
                     folder="posts"
                   />
-                </div>
+                </AcademyFormSection>
 
-                <Button
-                  className="w-full"
+                <AcademySaveButton
+                  className="h-[52px] text-[16px] font-bold"
                   onClick={handleSubmit}
                   disabled={submitting}
                 >
                   {submitting ? "저장 중..." : editingPost ? "수정 완료" : "등록하기"}
-                </Button>
+                </AcademySaveButton>
               </div>
             </DialogContent>
           </Dialog>
         </div>
 
         {loading ? (
-          <div className="flex justify-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+          <div className="flex justify-center py-24">
+            <Loader2 className="h-7 w-7 animate-spin text-app-green2" />
           </div>
         ) : posts.length === 0 ? (
-          <Card className="shadow-card">
-            <CardContent className="p-6 text-center">
-              <Megaphone className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-              <p className="text-muted-foreground">등록된 소식이 없습니다</p>
-              <p className="text-sm text-muted-foreground mt-1">
-                새 소식을 작성해보세요
-              </p>
-            </CardContent>
-          </Card>
+          <EmptyState
+            title="등록된 소식이 없습니다"
+            message="새 소식을 작성해보세요"
+            className="py-[120px]"
+          />
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-app-gray-100 border-b border-app-gray-100 pt-2">
             {posts.map((post) => {
               const catConfig = getCategoryConfig(post.category);
               const CatIcon = catConfig.icon;
-              
+
               return (
-                <Card key={post.id} className="shadow-card">
-                  <CardContent className="p-4">
-                    <div className="flex gap-3">
-                      {post.image_url && (
-                        <img
-                          src={post.image_url}
-                          alt={post.title}
-                          className="w-16 h-16 rounded-lg object-cover shrink-0"
-                        />
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Badge variant="secondary" className="text-xs">
-                            <CatIcon className="w-3 h-3 mr-1" />
-                            {catConfig.label}
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {format(new Date(post.created_at), "M월 d일", { locale: ko })}
-                          </span>
-                        </div>
-                        <h3 className="font-medium text-foreground line-clamp-1">
-                          {post.title}
-                        </h3>
-                        {post.content && (
-                          <p className="text-sm text-muted-foreground line-clamp-1 mt-1">
-                            {post.content}
-                          </p>
-                        )}
-                      </div>
-                      <div className="flex flex-col gap-1 shrink-0">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
+                <PostListTile
+                  key={post.id}
+                  header={
+                    <div className="flex items-center justify-between">
+                      <AppTag className="gap-1 px-2 py-[3px] text-caption-ss font-medium text-app-gray-700">
+                        <CatIcon className="h-3 w-3" />
+                        {catConfig.label}
+                      </AppTag>
+                      <div className="-my-1.5 -mr-2 flex items-center">
+                        <button
+                          type="button"
+                          aria-label="소식 수정"
+                          className="flex h-8 w-8 items-center justify-center text-app-gray-700"
                           onClick={() => openEditDialog(post)}
                         >
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8 text-destructive"
+                          <AcademyTintedIcon src={editIcon} size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="소식 삭제"
+                          className="flex h-8 w-8 items-center justify-center text-app-error"
                           onClick={() => handleDelete(post.id)}
                         >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                          <AcademyTintedIcon src={deleteIcon} size={18} />
+                        </button>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  }
+                  title={post.title}
+                  titleMaxLines={1}
+                  preview={post.content}
+                  previewMaxLines={post.image_url ? 2 : 4}
+                  meta={
+                    <PostMetaRow
+                      texts={[format(new Date(post.created_at), "M월 d일", { locale: ko })]}
+                    />
+                  }
+                  thumbnail={
+                    post.image_url ? (
+                      <img
+                        src={post.image_url}
+                        alt={post.title}
+                        className="h-[92px] w-[92px] rounded-lg bg-app-gray-100 object-cover"
+                      />
+                    ) : undefined
+                  }
+                />
               );
             })}
           </div>

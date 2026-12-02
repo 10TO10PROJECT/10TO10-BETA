@@ -1,9 +1,9 @@
-import { ArrowLeft, Plus, Clock, School, X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
 import BottomNavigation from "@/components/BottomNavigation";
-import { useClassEnrollments, parseScheduleMultiple, CLASS_COLORS } from "@/hooks/useClassEnrollments";
-import { Button } from "@/components/ui/button";
+import AppHeader from "@/components/app/AppHeader";
+import { useClassEnrollments, parseScheduleMultiple } from "@/hooks/useClassEnrollments";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -36,6 +36,18 @@ interface ManualSchedule {
   color_index: number;
   child_id: string | null;
 }
+
+// 앱 시간표 그리드 수치: 시간 열 22px, 요일 머리글 24px, 한 시간 48px
+const GRID_COLUMNS_CLASS = "grid grid-cols-[22px_repeat(7,minmax(0,1fr))]";
+const DIALOG_CONTENT_CLASS = "w-[calc(100vw-4rem)] max-w-sm gap-0 rounded-[20px] border-0 bg-white p-5";
+const DIALOG_TITLE_CLASS = "text-left text-title-lg font-semibold leading-[26px] tracking-[-0.4px] text-app-gray-900";
+const DIALOG_FOOTER_CLASS = "mt-6 flex-row gap-2 sm:space-x-0";
+const DIALOG_BUTTON_CLASS = "flex h-12 flex-1 items-center justify-center rounded-lg text-body-md font-medium";
+const FIELD_LABEL_CLASS = "block text-body-md font-normal text-app-text";
+const SELECT_TRIGGER_CLASS =
+  "h-11 rounded-lg border-app-gray-100 bg-white px-3 text-body-md text-app-gray-900 focus:border-app-green2 focus:ring-0 focus:ring-offset-0";
+const LIST_CARD_CLASS =
+  "flex cursor-pointer items-center gap-3 rounded-xl border border-app-gray-100 bg-white py-3 pl-4 pr-2 active:bg-app-gray-50";
 
 const TimetablePage = () => {
   const navigate = useNavigate();
@@ -94,10 +106,10 @@ const TimetablePage = () => {
 
   // Parse all enrolled class schedules into blocks
   const scheduleBlocks: ScheduleBlock[] = [];
-  
+
   enrollments.forEach((enrollment, colorIndex) => {
     const entries = parseScheduleMultiple(enrollment.class?.schedule || null);
-    
+
     entries.forEach((entry) => {
       scheduleBlocks.push({
         id: `${enrollment.class_id}-${entry.day}`,
@@ -119,7 +131,7 @@ const TimetablePage = () => {
   manualSchedules.forEach((schedule, idx) => {
     const [startHour, startMinute] = schedule.start_time.split(":").map(Number);
     const [endHour, endMinute] = schedule.end_time.split(":").map(Number);
-    
+
     scheduleBlocks.push({
       id: schedule.id,
       className: schedule.title,
@@ -244,152 +256,132 @@ const TimetablePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
+    <div className="min-h-screen bg-app-shell pb-28">
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={() => navigate(-1)} className="p-1">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <h1 className="text-lg font-semibold">시간표</h1>
-          </div>
-          
-        </div>
-      </header>
+      <AppHeader title="시간표" />
 
-      {/* Weekly Calendar */}
-      <main className="max-w-lg mx-auto py-4 px-2">
+      <main className="max-w-lg mx-auto">
+        {/* 제목 + 추가하기 */}
+        <div className="flex items-center justify-between px-5 pt-5">
+          <h2 className="py-2 text-title-lg font-semibold text-app-text">내 시간표</h2>
+          <button
+            type="button"
+            onClick={() => setShowAddDialog(true)}
+            className="flex items-center gap-0.5 py-2 text-body-md font-medium text-app-gray-800"
+          >
+            <Plus className="h-5 w-5" />
+            추가하기
+          </button>
+        </div>
+
+        {/* Weekly Calendar */}
         {loading || enrollmentsLoading ? (
           <div className="flex items-center justify-center py-20">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-app-green2" />
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <div className="min-w-[360px]">
+          <div className="overflow-x-auto px-5 py-3">
+            <div className="min-w-[320px] overflow-hidden rounded border border-app-gray-100 bg-white">
               {/* Days Header */}
-              <div className="grid grid-cols-[40px_repeat(7,1fr)] border-b border-border">
-                <div className="p-2" />
+              <div className={GRID_COLUMNS_CLASS}>
+                <div className="h-6" />
                 {days.map((day) => (
                   <div
                     key={day}
-                    className="p-2 text-center text-xs font-medium text-foreground"
+                    className="flex h-6 items-center justify-center border-l border-app-gray-100 text-body-sm text-app-gray-700"
                   >
                     {day}
                   </div>
                 ))}
               </div>
 
-              {/* Time Slots with Time-Tick Layout */}
+              {/* Time Slots */}
               <div className="relative">
                 {hours.map((hour) => {
                   const displayHour = hour > 12 ? hour - 12 : hour;
-                  
+
                   return (
-                    <div key={hour} className="relative">
+                    <div key={hour} className={`${GRID_COLUMNS_CLASS} h-12 border-t border-app-gray-100`}>
                       {/* Time Label */}
-                      <div className="absolute left-0 top-0.5 w-10 text-right pr-2 z-10">
-                        <span className="text-xs text-muted-foreground">{displayHour}</span>
+                      <div className="h-full pr-0.5 pt-0.5 text-right text-caption-ss font-medium text-app-gray-600">
+                        {displayHour}
                       </div>
-                      
-                      {/* Grid Row */}
-                      <div className="grid grid-cols-[40px_repeat(7,1fr)] border-t border-border">
-                        <div className="h-12" />
-                        {days.map((day) => {
-                          const startingBlocks = getStartingBlocksForCell(day, hour);
-                          
-                          return (
-                            <div
-                              key={`${day}-${hour}`}
-                              className="h-12 border-l border-border relative"
-                            >
-                              {startingBlocks.map((block) => (
-                                <div
-                                  key={block.id}
-                                  className={`absolute left-0.5 right-0.5 z-20 rounded-md overflow-hidden cursor-pointer transition-transform hover:scale-[1.02] ${CLASS_COLORS[block.colorIndex % CLASS_COLORS.length].bg}`}
-                                  style={{
-                                    top: `${getBlockTopOffset(block)}px`,
-                                    height: `${getBlockHeight(block) * 48 - 2}px`,
-                                  }}
-                                  onClick={() => handleBlockClick(block)}
-                                >
-                                  <div className={`p-1 h-full flex flex-col ${CLASS_COLORS[block.colorIndex % CLASS_COLORS.length].text}`}>
-                                    <p className="text-[10px] font-semibold leading-tight line-clamp-2">
-                                      {block.className}
-                                    </p>
-                                    {block.academyName && (
-                                      <p className="text-[8px] opacity-80 mt-auto truncate">
-                                        {block.academyName}
-                                      </p>
-                                    )}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          );
-                        })}
-                      </div>
+                      {days.map((day) => {
+                        const startingBlocks = getStartingBlocksForCell(day, hour);
+
+                        return (
+                          <div
+                            key={`${day}-${hour}`}
+                            className="h-full border-l border-app-gray-100 relative"
+                          >
+                            {startingBlocks.map((block) => (
+                              <div
+                                key={block.id}
+                                className="absolute inset-x-0 z-20 flex cursor-pointer flex-col overflow-hidden bg-app-mint p-1"
+                                style={{
+                                  top: `${getBlockTopOffset(block)}px`,
+                                  height: `${getBlockHeight(block) * 48}px`,
+                                }}
+                                onClick={() => handleBlockClick(block)}
+                              >
+                                <p className="min-h-0 flex-1 overflow-hidden break-all text-caption-ss font-semibold leading-[1.25] text-app-gray-800">
+                                  {block.className}
+                                </p>
+                                {block.academyName && (
+                                  <p className="line-clamp-2 break-all text-caption-ss leading-[1.2] text-app-gray-600">
+                                    {block.academyName}
+                                  </p>
+                                )}
+                              </div>
+                            ))}
+                          </div>
+                        );
+                      })}
                     </div>
                   );
                 })}
-                <div className="border-t border-border" />
               </div>
-            </div>
-
-            {/* Add Button right below timetable */}
-            <div className="flex justify-end mt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowAddDialog(true)}
-                className="gap-1"
-              >
-                <Plus className="w-4 h-4" />
-                수동 추가
-              </Button>
             </div>
           </div>
         )}
 
         {/* Enrolled Classes Cards */}
         {enrollments.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <p className="text-xs text-muted-foreground px-1">등록된 강좌</p>
-            <div className="grid gap-2">
+          <div className="mt-3 px-5">
+            <p className="text-body-md font-semibold text-app-text">등록된 강좌</p>
+            <div className="mt-2 grid gap-3">
               {enrollments.map((enrollment, idx) => {
                 const entries = parseScheduleMultiple(enrollment.class?.schedule || null);
-                const scheduleText = entries.map(e => 
+                const scheduleText = entries.map(e =>
                   `${e.day} ${e.startHour.toString().padStart(2, '0')}:${e.startMinute.toString().padStart(2, '0')}-${e.endHour.toString().padStart(2, '0')}:${e.endMinute.toString().padStart(2, '0')}`
                 ).join(', ');
-                
+
                 return (
                   <div
                     key={enrollment.id}
-                    className="p-3 bg-card rounded-lg border border-border flex items-start gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
+                    className={LIST_CARD_CLASS}
                     onClick={() => handleCardClick(idx)}
                   >
-                    <div
-                      className={`w-3 h-10 rounded-sm shrink-0 ${CLASS_COLORS[idx % CLASS_COLORS.length].bg}`}
-                    />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
+                      <p className="truncate text-caption-md text-app-gray-500">
+                        {scheduleText || '시간 미정'}
+                      </p>
+                      <p className="truncate text-title-md font-medium text-app-gray-900">
                         {enrollment.class?.name}
                       </p>
-                      <p className="text-xs text-muted-foreground truncate">
+                      <p className="truncate text-body-sm text-app-gray-600">
                         {enrollment.class?.academy?.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {scheduleText || '시간 미정'}
                       </p>
                     </div>
                     <button
-                      className="shrink-0 p-1 rounded-full hover:bg-destructive/10 transition-colors"
+                      aria-label="강좌 삭제"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center text-app-gray-400"
                       onClick={(e) => {
                         e.stopPropagation();
                         setDeleteEnrollment({ isOpen: true, enrollment });
                       }}
                     >
-                      <X className="w-4 h-4 text-muted-foreground hover:text-destructive" />
+                      <X className="h-[18px] w-[18px]" />
                     </button>
                   </div>
                 );
@@ -400,28 +392,25 @@ const TimetablePage = () => {
 
         {/* Manual Schedules Cards */}
         {manualSchedules.length > 0 && (
-          <div className="mt-4 space-y-2">
-            <p className="text-xs text-muted-foreground px-1">수동 추가 일정</p>
-            <div className="grid gap-2">
-              {manualSchedules.map((schedule, idx) => (
+          <div className="mt-6 px-5">
+            <p className="text-body-md font-semibold text-app-text">직접 추가한 일정</p>
+            <div className="mt-2 grid gap-3">
+              {manualSchedules.map((schedule) => (
                 <div
                   key={schedule.id}
-                  className="p-3 bg-card rounded-lg border border-border flex items-start gap-3 cursor-pointer hover:bg-muted/50 transition-colors"
+                  className={`${LIST_CARD_CLASS} pr-4`}
                   onClick={() => {
                     if (confirm("이 일정을 삭제하시겠습니까?")) {
                       handleDeleteSchedule(schedule.id);
                     }
                   }}
                 >
-                  <div
-                    className={`w-3 h-10 rounded-sm shrink-0 ${CLASS_COLORS[(enrollments.length + idx) % CLASS_COLORS.length].bg}`}
-                  />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-foreground truncate">
-                      {schedule.title}
-                    </p>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="truncate text-caption-md text-app-gray-500">
                       {schedule.day} {schedule.start_time}-{schedule.end_time}
+                    </p>
+                    <p className="truncate text-title-md font-medium text-app-gray-900">
+                      {schedule.title}
                     </p>
                   </div>
                 </div>
@@ -431,81 +420,78 @@ const TimetablePage = () => {
         )}
 
         {/* Info Text */}
-        <p className="text-xs text-muted-foreground mt-4">
-          {scheduleBlocks.length === 0 
+        <p className="mt-4 px-5 text-body-sm text-app-gray-500">
+          {scheduleBlocks.length === 0
             ? "MY CLASS에 강좌를 등록하거나 일정을 추가해주세요"
-            : "강좌 클릭 시 상세 정보 확인, 수동 일정 클릭 시 삭제 가능"}
+            : "강좌 클릭 시 상세 정보 확인, 직접 추가한 일정 클릭 시 삭제 가능"}
         </p>
       </main>
 
       {/* Class Detail Dialog */}
       <Dialog open={showClassDetailDialog} onOpenChange={setShowClassDetailDialog}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <School className="w-5 h-5 text-primary" />
+        <DialogContent className={DIALOG_CONTENT_CLASS}>
+          <DialogHeader className="space-y-1.5 pr-6">
+            <DialogTitle className={DIALOG_TITLE_CLASS}>
               {selectedBlock?.className}
             </DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="text-left text-body-md text-app-gray-700">
               {selectedBlock?.academyName}
             </DialogDescription>
           </DialogHeader>
-          
-          <div className="space-y-4 py-4">
+
+          <div className="mt-1 space-y-3">
             {/* Schedule Info - Show all days/times for this class */}
-            <div className="flex items-start gap-3 p-3 bg-muted/50 rounded-lg">
-              <Clock className="w-4 h-4 text-muted-foreground mt-0.5" />
-              <div className="text-sm space-y-1">
-                {selectedClassBlocks.length > 0 ? (
-                  selectedClassBlocks.map((block, idx) => (
-                    <div key={idx}>
-                      <p className="font-medium">{block.day}요일</p>
-                      <p className="text-muted-foreground">
-                        {`${block.startHour.toString().padStart(2, '0')}:${block.startMinute.toString().padStart(2, '0')} - ${block.endHour.toString().padStart(2, '0')}:${block.endMinute.toString().padStart(2, '0')}`}
-                      </p>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-muted-foreground">시간 정보 없음</p>
-                )}
-              </div>
+            <div className="space-y-0.5 text-body-md text-app-gray-500">
+              {selectedClassBlocks.length > 0 ? (
+                selectedClassBlocks.map((block, idx) => (
+                  <p key={idx}>
+                    {block.day}요일{" "}
+                    {`${block.startHour.toString().padStart(2, '0')}:${block.startMinute.toString().padStart(2, '0')} - ${block.endHour.toString().padStart(2, '0')}:${block.endMinute.toString().padStart(2, '0')}`}
+                  </p>
+                ))
+              ) : (
+                <p>시간 정보 없음</p>
+              )}
             </div>
 
             {/* Additional Info */}
-            <div className="space-y-2">
-              {selectedEnrollment?.class?.teacher?.name && (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">강사:</span>
-                  <span>{selectedEnrollment.class.teacher.name}</span>
-                </div>
-              )}
-              {selectedEnrollment?.class?.fee && (
-                <div className="flex items-center gap-2 text-sm">
-                  <span className="text-muted-foreground">수강료:</span>
-                  <span>{selectedEnrollment.class.fee.toLocaleString()}원</span>
-                </div>
-              )}
-            </div>
+            {(selectedEnrollment?.class?.teacher?.name || selectedEnrollment?.class?.fee) && (
+              <dl className="space-y-2 border-t border-app-gray-100 pt-3 text-body-md">
+                {selectedEnrollment?.class?.teacher?.name && (
+                  <div className="flex">
+                    <dt className="w-16 shrink-0 text-app-gray-500">강사</dt>
+                    <dd className="text-app-gray-900">{selectedEnrollment.class.teacher.name}</dd>
+                  </div>
+                )}
+                {selectedEnrollment?.class?.fee && (
+                  <div className="flex">
+                    <dt className="w-16 shrink-0 text-app-gray-500">수강료</dt>
+                    <dd className="text-app-gray-900">{selectedEnrollment.class.fee.toLocaleString()}원</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </div>
 
-          <DialogFooter className="flex gap-2">
-            <Button 
-              variant="outline" 
+          <DialogFooter className={DIALOG_FOOTER_CLASS}>
+            <button
+              type="button"
               onClick={() => setShowClassDetailDialog(false)}
-              className="flex-1"
+              className={`${DIALOG_BUTTON_CLASS} border border-app-gray-200 bg-white text-app-gray-800`}
             >
               닫기
-            </Button>
+            </button>
             {selectedBlock?.academyId && (
-              <Button 
+              <button
+                type="button"
                 onClick={() => {
                   setShowClassDetailDialog(false);
                   navigate(`${routePrefix}/academy/${selectedBlock.academyId}`);
                 }}
-                className="flex-1"
+                className={`${DIALOG_BUTTON_CLASS} bg-app-gray-50 text-app-gray-800`}
               >
                 학원 페이지로 이동
-              </Button>
+              </button>
             )}
           </DialogFooter>
         </DialogContent>
@@ -513,37 +499,55 @@ const TimetablePage = () => {
 
       {/* Add Schedule Dialog */}
       <Dialog open={showAddDialog} onOpenChange={setShowAddDialog}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
+        <DialogContent className={DIALOG_CONTENT_CLASS}>
           <DialogHeader>
-            <DialogTitle>일정 추가</DialogTitle>
+            <DialogTitle className={DIALOG_TITLE_CLASS}>시간표 추가</DialogTitle>
           </DialogHeader>
-          <div className="space-y-4 py-4">
+          <div className="mt-6 space-y-6">
             <div className="space-y-2">
-              <Label>일정 이름</Label>
+              <Label className={FIELD_LABEL_CLASS}>
+                수업 이름 <span className="text-app-error">*</span>
+              </Label>
               <Input
                 value={newTitle}
                 onChange={(e) => setNewTitle(e.target.value)}
-                placeholder="예: 피아노 학원"
+                placeholder="수업 이름을 입력해주세요."
+                className="h-11 focus-visible:border-app-green2"
               />
             </div>
-            <div className="space-y-2">
-              <Label>요일</Label>
-              <Select value={newDay} onValueChange={setNewDay}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {days.map((day) => (
-                    <SelectItem key={day} value={day}>{day}요일</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+            <div className="space-y-3">
+              <Label className={FIELD_LABEL_CLASS}>
+                요일 <span className="text-app-error">*</span>
+              </Label>
+              <div className="flex gap-1.5">
+                {days.map((day) => {
+                  const selected = newDay === day;
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      aria-pressed={selected}
+                      aria-label={`${day}요일`}
+                      onClick={() => setNewDay(day)}
+                      className={`flex h-10 min-w-0 flex-1 items-center justify-center rounded-lg text-body-md font-medium ${
+                        selected
+                          ? "border border-app-green2 bg-app-mint text-app-green2"
+                          : "bg-app-gray-100 text-app-gray-400"
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-2">
-                <Label>시작 시간</Label>
+                <Label className={FIELD_LABEL_CLASS}>
+                  시작 시간 <span className="text-app-error">*</span>
+                </Label>
                 <Select value={newStartTime} onValueChange={setNewStartTime}>
-                  <SelectTrigger>
+                  <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="max-h-60">
@@ -554,9 +558,11 @@ const TimetablePage = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <Label>종료 시간</Label>
+                <Label className={FIELD_LABEL_CLASS}>
+                  종료 시간 <span className="text-app-error">*</span>
+                </Label>
                 <Select value={newEndTime} onValueChange={setNewEndTime}>
-                  <SelectTrigger>
+                  <SelectTrigger className={SELECT_TRIGGER_CLASS}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent className="max-h-60">
@@ -568,31 +574,45 @@ const TimetablePage = () => {
               </div>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setShowAddDialog(false)}>
+          <DialogFooter className={DIALOG_FOOTER_CLASS}>
+            <button
+              type="button"
+              onClick={() => setShowAddDialog(false)}
+              className={`${DIALOG_BUTTON_CLASS} bg-app-gray-50 text-app-gray-800`}
+            >
               취소
-            </Button>
-            <Button onClick={handleAddSchedule}>추가</Button>
+            </button>
+            <button
+              type="button"
+              onClick={handleAddSchedule}
+              className={`${DIALOG_BUTTON_CLASS} bg-app-green2 font-semibold text-white`}
+            >
+              추가하기
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
       {/* Delete Enrollment Confirmation Dialog */}
       <Dialog open={deleteEnrollment.isOpen} onOpenChange={(open) => !open && setDeleteEnrollment({ isOpen: false, enrollment: null })}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-w-sm">
-          <DialogHeader>
-            <DialogTitle>강좌 삭제</DialogTitle>
-            <DialogDescription>
-              <span className="font-medium text-foreground">{deleteEnrollment.enrollment?.class?.name}</span> 강좌를 삭제하시겠습니까?{"\n"}MY CLASS에서도 함께 삭제됩니다.
+        <DialogContent className={DIALOG_CONTENT_CLASS}>
+          <DialogHeader className="space-y-1.5 pr-6">
+            <DialogTitle className={DIALOG_TITLE_CLASS}>강좌 삭제</DialogTitle>
+            <DialogDescription className="text-left text-body-md text-app-gray-800">
+              <span className="font-medium text-app-gray-900">{deleteEnrollment.enrollment?.class?.name}</span> 강좌를 삭제하시겠습니까?{"\n"}MY CLASS에서도 함께 삭제됩니다.
             </DialogDescription>
           </DialogHeader>
-          <DialogFooter className="flex gap-2">
-            <Button variant="outline" onClick={() => setDeleteEnrollment({ isOpen: false, enrollment: null })} className="flex-1">
+          <DialogFooter className={DIALOG_FOOTER_CLASS}>
+            <button
+              type="button"
+              onClick={() => setDeleteEnrollment({ isOpen: false, enrollment: null })}
+              className={`${DIALOG_BUTTON_CLASS} bg-app-gray-50 text-app-gray-800`}
+            >
               취소
-            </Button>
-            <Button
-              variant="destructive"
-              className="flex-1"
+            </button>
+            <button
+              type="button"
+              className={`${DIALOG_BUTTON_CLASS} bg-app-error-bg text-app-error`}
               onClick={async () => {
                 if (deleteEnrollment.enrollment) {
                   const success = await unenrollClass(deleteEnrollment.enrollment.class_id);
@@ -605,8 +625,8 @@ const TimetablePage = () => {
                 setDeleteEnrollment({ isOpen: false, enrollment: null });
               }}
             >
-              삭제
-            </Button>
+              삭제하기
+            </button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -1,22 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
-import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import AppHeader from "@/components/app/AppHeader";
+import AcademyTimeline, {
+  AcademySeminarCard,
+  formatKoreanTime,
+  groupByMonth,
+} from "@/components/app/academy-seminar/AcademyTimeline";
+import {
+  AcademyEmptyText,
+  AcademyFilterChip,
+  AcademyInfoLine,
+  AcademyLoading,
+  AcademyStatusBadge,
+  type AcademyBadgeTone,
+} from "@/components/app/academy-seminar/AcademyUi";
 import { supabase } from "@/integrations/supabase/client";
 import {
   classifySessionTab,
   fetchAcademySessions,
-  formatSessionDateTime,
   parseSessionLocation,
   resolveAdminAcademyId,
   type AcademySessionRow,
   type SessionTab,
 } from "@/lib/academySession";
 import { logError } from "@/lib/errorLogger";
+import clockIcon from "@/assets/app/common/clock.png";
+import locationIcon from "@/assets/app/common/location.png";
+
+const SESSION_TABS: { value: SessionTab; label: string; tone: AcademyBadgeTone }[] = [
+  { value: "active", label: "진행 중", tone: "ongoing" },
+  { value: "upcoming", label: "예정", tone: "upcoming" },
+  { value: "completed", label: "완료", tone: "closed" },
+];
 
 const AcademySessionListPage = () => {
   const navigate = useNavigate();
@@ -57,70 +76,70 @@ const AcademySessionListPage = () => {
     [sessions, tab],
   );
 
-  return (
-    <div className="min-h-screen bg-app-shell pb-24">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/home")}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-semibold text-foreground">설명회</h1>
+  const activeTab = SESSION_TABS.find((item) => item.value === tab) ?? SESSION_TABS[0];
+
+  const renderSessionCard = (session: AcademySessionRow) => {
+    const location = parseSessionLocation(session.location);
+    return (
+      <AcademySeminarCard onClick={() => navigate(`/admin/sessions/${session.id}`)}>
+        <AcademyStatusBadge tone={activeTab.tone}>{activeTab.label}</AcademyStatusBadge>
+        <p className="mt-2 text-[15px] font-bold leading-[1.35] text-app-text">{session.title}</p>
+        <p className="mt-1.5 text-[13px] font-medium leading-[18px] text-app-text">
+          발급 {session.issued_count ?? 0} · 사용 {session.used_count ?? 0}
+        </p>
+        <div className="mt-2.5 space-y-1.5">
+          <AcademyInfoLine icon={clockIcon}>{formatKoreanTime(new Date(session.date))}</AcademyInfoLine>
+          {location.name && <AcademyInfoLine icon={locationIcon}>{location.name}</AcademyInfoLine>}
         </div>
-      </header>
+      </AcademySeminarCard>
+    );
+  };
 
-      <main className="max-w-lg mx-auto px-4">
-        <Tabs value={tab} onValueChange={(value) => setTab(value as SessionTab)}>
-          <TabsList className="grid w-full grid-cols-3 mt-4">
-            <TabsTrigger value="active">진행 중</TabsTrigger>
-            <TabsTrigger value="upcoming">예정</TabsTrigger>
-            <TabsTrigger value="completed">완료</TabsTrigger>
-          </TabsList>
+  return (
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader
+        title="설명회"
+        onBack={() => navigate("/admin/home")}
+        trailing={
+          <button
+            type="button"
+            aria-label="새 설명회 생성"
+            onClick={() => navigate("/admin/sessions/create")}
+            className="flex h-9 w-9 items-center justify-center text-app-gray-900"
+          >
+            <Plus className="h-6 w-6" strokeWidth={1.75} />
+          </button>
+        }
+      />
 
-          <TabsContent value={tab}>
-            {loading ? (
-              <div className="flex justify-center py-16">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-              </div>
-            ) : filteredSessions.length === 0 ? (
-              <div className="py-16 text-center">
-                <p className="text-sm text-muted-foreground">첫 설명회를 만들어보세요</p>
-              </div>
-            ) : (
-              <div className="space-y-3 py-4">
-                {filteredSessions.map((session) => {
-                  const location = parseSessionLocation(session.location);
-                  return (
-                    <button
-                      key={session.id}
-                      type="button"
-                      onClick={() => navigate(`/admin/sessions/${session.id}`)}
-                      className="w-full text-left bg-card border border-border rounded-2xl p-4 shadow-card hover:shadow-soft transition-all"
-                    >
-                      <p className="text-xs text-muted-foreground">{formatSessionDateTime(session.date)}</p>
-                      <p className="font-semibold text-foreground mt-1">{session.title}</p>
-                      {location.name && (
-                        <p className="text-xs text-muted-foreground mt-1 truncate">{location.name}</p>
-                      )}
-                      <p className="text-xs text-primary font-medium mt-2">
-                        발급 {session.issued_count ?? 0} · 사용 {session.used_count ?? 0}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+      <main className="max-w-lg mx-auto px-5 pt-4 pb-6">
+        <div className="flex gap-2">
+          {SESSION_TABS.map((item) => (
+            <AcademyFilterChip
+              key={item.value}
+              selected={tab === item.value}
+              onClick={() => setTab(item.value)}
+            >
+              {item.label}
+            </AcademyFilterChip>
+          ))}
+        </div>
+
+        <div className="mt-5">
+          {loading ? (
+            <AcademyLoading />
+          ) : filteredSessions.length === 0 ? (
+            <AcademyEmptyText className="pt-10">첫 설명회를 만들어보세요</AcademyEmptyText>
+          ) : (
+            <AcademyTimeline
+              groups={groupByMonth(filteredSessions, (session) => new Date(session.date))}
+              getDate={(session) => new Date(session.date)}
+              getKey={(session) => session.id}
+              renderCard={renderSessionCard}
+            />
+          )}
+        </div>
       </main>
-
-      <button
-        type="button"
-        aria-label="새 설명회 생성"
-        onClick={() => navigate("/admin/sessions/create")}
-        className="fixed bottom-20 right-4 z-40 w-14 h-14 rounded-full gradient-primary text-primary-foreground shadow-soft flex items-center justify-center active:scale-95 transition-transform"
-      >
-        <Plus className="w-6 h-6" />
-      </button>
 
       <AdminBottomNavigation />
     </div>

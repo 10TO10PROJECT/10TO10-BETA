@@ -105,12 +105,12 @@ const AdminHeader = ({ showAdminButton = true }: AdminHeaderProps) => {
 
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       size="sm"
-      className="bg-primary/10 border-primary/20 text-primary hover:bg-primary/20"
+      className="h-8 gap-1 rounded-full px-3 text-caption-lg font-semibold"
       onClick={handleAdminClick}
     >
-      <Building2 className="w-4 h-4 mr-1" />
+      <Building2 className="h-4 w-4" />
       내 학원 관리
     </Button>
   );

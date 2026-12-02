@@ -3,10 +3,12 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import AppHeader from "@/components/app/AppHeader";
+import AppBottomBar from "@/components/app/AppBottomBar";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import booksImage from "@/assets/app/signup/books.png";
 import { 
-  ChevronLeft, 
   Share2, 
   Home, 
   Sparkles, 
@@ -184,146 +186,132 @@ const LearningStyleResult = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-24">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <h1 className="font-semibold text-foreground">테스트 결과</h1>
-          <Button variant="ghost" size="icon" onClick={handleShare}>
-            <Share2 className="w-5 h-5" />
-          </Button>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell">
+      <div className="mx-auto min-h-screen max-w-lg bg-white pb-28">
+        <AppHeader
+          title="테스트 결과"
+          trailing={
+            <button
+              type="button"
+              aria-label="공유"
+              onClick={handleShare}
+              className="flex h-11 w-11 items-center justify-center text-app-gray-800"
+            >
+              <Share2 className="h-5 w-5" strokeWidth={1.75} />
+            </button>
+          }
+        />
 
-      {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        {/* Result Card */}
-        <Card className="overflow-hidden">
-          <div className={`${style.color} p-6 text-white text-center`}>
-            <div className="text-5xl mb-3">{style.emoji}</div>
-            <h2 className="text-2xl font-bold mb-2">
-              {style.name} 학습자
+        <main>
+          {/* 큰 제목 + 설명 + 일러스트 (앱 가입 완료 화면 구성) */}
+          <section className="px-6 pt-6">
+            <h2 className="text-headline-main font-semibold text-app-text">
+              {style.name} 학습자 {style.emoji}
             </h2>
-            <p className="text-white/90 text-sm">
+            <p className="mt-2 text-body-sm text-app-gray-600">
               우리 아이와 찰떡궁합인 학원을 찾았어요!
             </p>
-          </div>
-          <div className="p-5 space-y-4">
-            <p className="text-foreground leading-relaxed">
-              {style.description}
-            </p>
-            <div className="space-y-2">
-              <h4 className="font-semibold text-foreground text-sm">특징</h4>
-              <ul className="space-y-2">
-                {style.characteristics.map((char, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                    <CheckCircle2 className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                    {char}
-                  </li>
-                ))}
-              </ul>
+            <div className="flex justify-center px-[38px] py-6">
+              <img src={booksImage} alt="" className="h-[180px] object-contain" />
             </div>
-            <div className="flex flex-wrap gap-2 pt-2">
+            <p className="text-body-md text-app-gray-800">{style.description}</p>
+
+            <h4 className="mt-6 text-title-md font-semibold text-app-gray-900">특징</h4>
+            <ul className="mt-3 space-y-2">
+              {style.characteristics.map((char, i) => (
+                <li key={i} className="flex items-start gap-2 text-body-md text-app-gray-800">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-app-green2" />
+                  {char}
+                </li>
+              ))}
+            </ul>
+            <div className="mt-4 flex flex-wrap gap-1">
               {style.academyTags.map((tag) => (
-                <Badge key={tag} variant="secondary" className="bg-primary/10 text-primary">
+                <AppTag key={tag} tone="mint" className="text-body-sm">
                   #{tag}
-                </Badge>
+                </AppTag>
               ))}
             </div>
-          </div>
-        </Card>
+          </section>
 
-        {/* Matching Academies */}
-        <section>
-          <div className="flex items-center gap-2 mb-4">
-            <StyleIcon className="w-5 h-5 text-primary" />
-            <h3 className="font-bold text-foreground">
-              내 성향과 일치하는 우리 동네 학원
-            </h3>
-          </div>
+          <div className="mt-6 h-2 bg-app-gray-50" />
 
-          {loading ? (
-            <div className="space-y-3">
-              {[1, 2, 3].map((i) => (
-                <Card key={i} className="p-4 animate-pulse">
-                  <div className="flex gap-3">
-                    <div className="w-14 h-14 rounded-lg bg-muted" />
-                    <div className="flex-1 space-y-2">
-                      <div className="h-4 w-24 bg-muted rounded" />
-                      <div className="h-3 w-32 bg-muted rounded" />
+          {/* 추천 학원 */}
+          <section className="pt-6">
+            <div className="flex items-center gap-1.5 px-5 pb-1">
+              <StyleIcon className="h-5 w-5 text-app-green2" strokeWidth={1.75} />
+              <h3 className="text-title-lg font-semibold text-app-gray-900">
+                내 성향과 일치하는 우리 동네 학원
+              </h3>
+            </div>
+
+            {loading ? (
+              <div>
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="flex animate-pulse items-start px-5 py-3">
+                    <div className="h-[82px] w-[82px] shrink-0 rounded-xl bg-app-gray-100" />
+                    <div className="ml-2 flex-1 space-y-2.5 pt-1">
+                      <div className="h-4 w-24 rounded bg-app-gray-100" />
+                      <div className="h-3 w-32 rounded bg-app-gray-100" />
                     </div>
                   </div>
-                </Card>
-              ))}
-            </div>
-          ) : academies.length === 0 ? (
-            <Card className="p-6 text-center">
-              <p className="text-muted-foreground">
-                아직 등록된 학원이 없어요
-              </p>
-            </Card>
-          ) : (
-            <div className="space-y-3">
-              {academies.map((academy) => (
-                <Card
-                  key={academy.id}
-                  className="p-4 cursor-pointer hover:shadow-md transition-shadow"
-                  onClick={() => navigate(`${prefix}/academy/${academy.id}`)}
-                >
-                  <div className="flex gap-3">
-                    <div className="w-14 h-14 rounded-lg bg-muted flex items-center justify-center overflow-hidden">
+                ))}
+              </div>
+            ) : academies.length === 0 ? (
+              <EmptyState message="아직 등록된 학원이 없어요" className="py-12" />
+            ) : (
+              <div>
+                {academies.map((academy) => (
+                  <div
+                    key={academy.id}
+                    className="flex cursor-pointer items-start px-5 py-3"
+                    onClick={() => navigate(`${prefix}/academy/${academy.id}`)}
+                  >
+                    <div className="flex h-[82px] w-[82px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-app-gray-100">
                       {academy.profile_image ? (
                         <img
                           src={academy.profile_image}
                           alt={academy.name}
-                          className="w-full h-full object-cover"
+                          className="h-full w-full object-cover"
                         />
                       ) : (
-                        <BookOpen className="w-6 h-6 text-muted-foreground" />
+                        <BookOpen className="h-8 w-8 text-app-gray-400" strokeWidth={1.5} />
                       )}
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-semibold text-foreground truncate">
+                    <div className="ml-2 min-w-0 flex-1">
+                      <div className="flex items-center">
+                        <h4 className="truncate text-title-md font-medium text-app-text">
                           {academy.name}
                         </h4>
-                        <Badge className="bg-primary text-primary-foreground text-xs flex-shrink-0">
-                          {calculateMatchScore(academy.tags)}% 일치
-                        </Badge>
+                        <span className="ml-1.5 shrink-0 text-body-sm text-app-gray-600">
+                          {academy.subject}
+                        </span>
                       </div>
-                      <p className="text-sm text-muted-foreground">
-                        {academy.subject}
-                      </p>
+                      <div className="mt-2.5 flex flex-wrap gap-1">
+                        <span className="rounded bg-app-mint px-2 py-0.5 text-body-sm font-medium text-app-primary-dark">
+                          {calculateMatchScore(academy.tags)}% 일치
+                        </span>
+                      </div>
                       {academy.address && (
-                        <p className="text-xs text-muted-foreground truncate">
+                        <p className="mt-2.5 truncate text-body-sm text-app-gray-800">
                           {academy.address}
                         </p>
                       )}
                     </div>
                   </div>
-                </Card>
-              ))}
-            </div>
-          )}
-        </section>
-      </main>
-
-      {/* Bottom CTA */}
-      <div className="fixed bottom-0 left-0 right-0 bg-card border-t border-border p-4 z-50">
-        <div className="max-w-lg mx-auto">
-          <Button 
-            className="w-full gradient-primary text-primary-foreground" 
-            size="lg"
-            onClick={() => navigate(`${prefix}/home`)}
-          >
-            <Home className="w-4 h-4 mr-2" />
-            홈으로 돌아가기
-          </Button>
-        </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </main>
       </div>
+
+      <AppBottomBar>
+        <Button className="w-full" size="lg" onClick={() => navigate(`${prefix}/home`)}>
+          <Home className="mr-2 h-4 w-4" />
+          홈으로 돌아가기
+        </Button>
+      </AppBottomBar>
     </div>
   );
 };

@@ -1,17 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { 
-  User, 
-  Settings, 
-  HelpCircle, 
-  LogOut, 
-  ChevronRight,
-  Loader2,
-  Shield
-} from "lucide-react";
+import { User, Loader2 } from "lucide-react";
+import AppTag from "@/components/app/AppTag";
+import { MenuSection, type MenuListItem } from "@/components/app/MenuList";
+import MyProfileHeader from "@/components/app/my/MyProfileHeader";
+import InsetDivider from "@/components/app/my/InsetDivider";
+import settingIcon from "@/assets/app/academy/my_setting.png";
+import serviceIcon from "@/assets/app/academy/my_service.png";
+import logoutIcon from "@/assets/app/academy/my_logout.png";
 import { toast } from "sonner";
 import SuperAdminBottomNavigation from "@/components/SuperAdminBottomNavigation";
 import NicknameSettingsDialog from "@/components/NicknameSettingsDialog";
@@ -68,107 +65,49 @@ const SuperAdminMyPage = () => {
     }
   };
 
-  const menuItems = [
+  const accountItems: MenuListItem[] = [
     {
-      icon: User,
+      icon: <User className="h-[22px] w-[22px]" strokeWidth={1.75} />,
       label: "내 정보",
-      path: "/super/my/profile",
-      description: "프로필 관리"
+      onClick: () => navigate("/super/my/profile"),
     },
-    {
-      icon: Settings,
-      label: "설정",
-      path: "/super/settings",
-      description: "앱 설정"
-    },
-    {
-      icon: HelpCircle,
-      label: "고객센터",
-      path: "/super/customer-service",
-      description: "문의 관리"
-    }
+  ];
+
+  const settingItems: MenuListItem[] = [
+    { icon: settingIcon, label: "설정", onClick: () => navigate("/super/settings") },
+    { icon: serviceIcon, label: "고객센터", onClick: () => navigate("/super/customer-service") },
+    { icon: logoutIcon, label: "로그아웃", isLogout: true, onClick: handleLogout },
   ];
 
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center">
-          <h1 className="font-semibold text-foreground">마이페이지</h1>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <main className="mx-auto min-h-screen max-w-lg bg-white">
+        <div className="flex h-14 items-center justify-center">
+          <h1 className="text-title-md font-semibold text-app-gray-900">마이페이지</h1>
         </div>
-      </header>
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
-        {/* Profile Card */}
-        <Card className="shadow-card bg-gradient-to-br from-primary/10 to-primary/5 border-primary/20">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-4">
-              <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
-                <Shield className="w-8 h-8 text-primary" />
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-foreground">
-                    {profile?.user_name || '슈퍼관리자'}
-                  </h2>
-                  <span className="px-2 py-0.5 text-xs font-medium bg-primary/20 text-primary rounded-full">
-                    슈퍼관리자
-                  </span>
-                </div>
-                <p className="text-sm text-muted-foreground">{profile?.email}</p>
-                <Button
-                  variant="link"
-                  className="h-auto p-0 text-xs text-primary"
-                  onClick={() => setShowNicknameDialog(true)}
-                >
-                  닉네임 변경
-                </Button>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+        {/* Profile Section */}
+        <MyProfileHeader
+          tone="mint"
+          name={profile?.user_name || '슈퍼관리자'}
+          detail={profile?.email || ""}
+          onEditName={() => setShowNicknameDialog(true)}
+          trailing={<AppTag tone="mint">슈퍼관리자</AppTag>}
+        />
 
         {/* Menu Items */}
-        <div className="space-y-2">
-          {menuItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card 
-                key={item.path}
-                className="shadow-card cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={() => navigate(item.path)}
-              >
-                <CardContent className="p-4 flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-muted-foreground" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="font-medium text-foreground">{item.label}</h3>
-                    <p className="text-sm text-muted-foreground">{item.description}</p>
-                  </div>
-                  <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-
-        {/* Logout Button */}
-        <Button
-          variant="outline"
-          className="w-full text-destructive border-destructive/30 hover:bg-destructive/10"
-          onClick={handleLogout}
-        >
-          <LogOut className="w-4 h-4 mr-2" />
-          로그아웃
-        </Button>
+        <MenuSection title="내 계정" items={accountItems} />
+        <InsetDivider />
+        <MenuSection title="설정" items={settingItems} />
+        <InsetDivider />
       </main>
 
       {profile && (

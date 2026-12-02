@@ -1,39 +1,43 @@
 import { useNavigate } from "react-router-dom";
-import { Calendar, Bell, Clock, PartyPopper } from "lucide-react";
+import reservationIcon from "@/assets/app/home/reservation.png";
+import noticeIcon from "@/assets/app/home/notice.png";
+import timetableIcon from "@/assets/app/home/timetable.png";
+import eventIcon from "@/assets/app/home/event.png";
 
 interface QuickActionMenuProps {
   isStudent?: boolean;
 }
 
+/** 앱 홈의 단축 메뉴: 61px 회색 타일(radius 12) + 10px 라벨. */
 const QuickActionMenu = ({ isStudent = false }: QuickActionMenuProps) => {
   const navigate = useNavigate();
 
   const prefix = isStudent ? "/s" : "/p";
-  
+
   const actions = [
-    { name: "내 예약", icon: Calendar, path: `${prefix}/my/reservations` },
-    { name: "공지사항", icon: Bell, path: `${prefix}/announcements` },
-    { name: "시간표", icon: Clock, path: `${prefix}/timetable` },
-    { name: "이벤트", icon: PartyPopper, path: `${prefix}/events` },
+    { name: "내 예약", icon: reservationIcon, path: `${prefix}/my/reservations` },
+    { name: "공지사항", icon: noticeIcon, path: `${prefix}/announcements` },
+    { name: "시간표", icon: timetableIcon, path: `${prefix}/timetable` },
+    { name: "이벤트", icon: eventIcon, path: `${prefix}/events` },
   ];
 
   return (
-    <div className="grid grid-cols-4 gap-2">
-      {actions.map((action) => {
-        const Icon = action.icon;
-        return (
-          <button
-            key={action.name}
-            onClick={() => navigate(action.path)}
-            className="flex flex-col items-center gap-2 p-3"
-          >
-            <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center transition-transform hover:scale-105 active:scale-95">
-              <Icon className="w-6 h-6 text-primary" />
-            </div>
-            <span className="text-xs font-medium text-foreground">{action.name}</span>
-          </button>
-        );
-      })}
+    <div className="flex justify-between px-5 py-4">
+      {actions.map((action) => (
+        <button
+          key={action.name}
+          type="button"
+          onClick={() => navigate(action.path)}
+          className="flex flex-col items-center"
+        >
+          <div className="h-[61px] w-[61px] rounded-xl bg-app-gray-50 p-2.5">
+            <img src={action.icon} alt="" className="h-full w-full object-contain" />
+          </div>
+          <span className="mt-1 max-w-[61px] truncate text-center text-caption-ss font-medium text-app-gray-800">
+            {action.name}
+          </span>
+        </button>
+      ))}
     </div>
   );
 };

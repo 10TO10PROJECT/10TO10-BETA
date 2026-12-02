@@ -2,18 +2,15 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
-import Logo from "@/components/Logo";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import { 
-  ArrowLeft, 
-  Settings, 
+import {
+  Settings,
   Megaphone, 
   Plus,
   Trash2,
@@ -634,6 +631,14 @@ supabase/
 
 이 프롬프트를 사용하여 AI가 앱의 구조, 데이터 모델, 비즈니스 로직을 완전히 이해하고 일관된 방식으로 추가 개발을 진행할 수 있습니다.`;
 
+// SettingsPage 와 같은 섹션 라벨 · 카드 행 형태
+const SECTION_LABEL_CLASS = "flex items-center gap-1.5 px-1 text-body-md text-app-gray-600";
+const SETTINGS_CARD_CLASS = "overflow-hidden rounded-xl border border-app-gray-100 bg-white";
+const ROW_DIVIDER_CLASS = "mx-4 h-px bg-app-gray-100";
+const FIELD_LABEL_CLASS = "block text-title-md text-app-gray-900";
+const ICON_BUTTON_CLASS = "h-9 w-9 rounded-lg text-app-gray-700 hover:bg-app-gray-50";
+const DIALOG_TITLE_CLASS = "flex items-center gap-2 text-title-lg font-semibold text-app-gray-900";
+
 const SuperAdminSettingsPage = () => {
   const navigate = useNavigate();
   const { isSuperAdmin, loading: authLoading } = useSuperAdmin();
@@ -855,223 +860,220 @@ const SuperAdminSettingsPage = () => {
   if (authLoading || loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        <Loader2 className="w-8 h-8 animate-spin text-app-green2" />
       </div>
     );
   }
 
   if (!isSuperAdmin) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center p-4">
-        <Shield className="w-16 h-16 text-muted-foreground mb-4" />
-        <h1 className="text-xl font-semibold text-foreground mb-2">접근 권한이 없습니다</h1>
-        <Button onClick={() => navigate('/admin/home')}>돌아가기</Button>
+      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center px-10">
+        <Shield className="mb-4 h-14 w-14 text-app-gray-300" strokeWidth={1.5} />
+        <h1 className="mb-6 text-title-lg font-semibold text-app-gray-900">접근 권한이 없습니다</h1>
+        <Button size="lg" className="px-6" onClick={() => navigate('/admin/home')}>돌아가기</Button>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/super')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-          <span className="font-semibold text-foreground">시스템 설정</span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader title="시스템 설정" showLogo onBack={() => navigate('/admin/super')} />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
+      <main className="mx-auto max-w-lg px-4 pt-5">
         {/* Announcements Section */}
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Megaphone className="w-5 h-5 text-primary" />
-              플랫폼 공지사항
-            </CardTitle>
-            <Dialog open={dialogOpen} onOpenChange={(open) => {
-              setDialogOpen(open);
-              if (!open) resetForm();
-            }}>
-              <DialogTrigger asChild>
-                <Button size="sm">
-                  <Plus className="w-4 h-4 mr-1" />
-                  추가
+        <div className="flex items-center justify-between pb-2">
+          <h2 className={SECTION_LABEL_CLASS}>
+            <Megaphone className="h-4 w-4 text-app-green2" />
+            플랫폼 공지사항
+          </h2>
+          <Dialog open={dialogOpen} onOpenChange={(open) => {
+            setDialogOpen(open);
+            if (!open) resetForm();
+          }}>
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                className="inline-flex h-7 shrink-0 items-center justify-center rounded-lg border border-app-gray-800 bg-white px-3 text-body-sm font-semibold text-app-gray-800"
+              >
+                <Plus className="mr-0.5 h-3.5 w-3.5" />
+                추가
+              </button>
+            </DialogTrigger>
+            <DialogContent className="w-[calc(100%-2.5rem)] max-w-lg">
+              <DialogHeader>
+                <DialogTitle className="text-left text-title-lg font-semibold text-app-gray-900">
+                  {editingAnnouncement ? "공지사항 수정" : "새 공지사항"}
+                </DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleSubmit} className="space-y-5">
+                <div>
+                  <label htmlFor="title" className={FIELD_LABEL_CLASS}>제목</label>
+                  <Input
+                    id="title"
+                    value={formData.title}
+                    onChange={(e) => setFormData({ ...formData, title: e.target.value })}
+                    placeholder="공지사항 제목"
+                    maxLength={100}
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="content" className={FIELD_LABEL_CLASS}>내용</label>
+                  <Textarea
+                    id="content"
+                    value={formData.content}
+                    onChange={(e) => setFormData({ ...formData, content: e.target.value })}
+                    placeholder="공지사항 내용을 입력하세요"
+                    rows={4}
+                    maxLength={1000}
+                    className="mt-2"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="priority" className={FIELD_LABEL_CLASS}>우선순위</label>
+                  <Input
+                    id="priority"
+                    type="number"
+                    value={formData.priority}
+                    onChange={(e) => setFormData({ ...formData, priority: parseInt(e.target.value) || 0 })}
+                    placeholder="높을수록 상단에 표시"
+                    className="mt-2"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <label htmlFor="is_active" className="text-title-md text-app-gray-900">활성화</label>
+                  <Switch
+                    id="is_active"
+                    checked={formData.is_active}
+                    onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
+                  />
+                </div>
+                <Button type="submit" size="lg" className="w-full font-semibold">
+                  <Save className="w-4 h-4 mr-2" />
+                  {editingAnnouncement ? "수정하기" : "등록하기"}
                 </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>
-                    {editingAnnouncement ? "공지사항 수정" : "새 공지사항"}
-                  </DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="title">제목</Label>
-                    <Input
-                      id="title"
-                      value={formData.title}
-                      onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      placeholder="공지사항 제목"
-                      maxLength={100}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="content">내용</Label>
-                    <Textarea
-                      id="content"
-                      value={formData.content}
-                      onChange={(e) => setFormData({ ...formData, content: e.target.value })}
-                      placeholder="공지사항 내용을 입력하세요"
-                      rows={4}
-                      maxLength={1000}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="priority">우선순위</Label>
-                    <Input
-                      id="priority"
-                      type="number"
-                      value={formData.priority}
-                      onChange={(e) => setFormData({ ...formData, priority: parseInt(e.target.value) || 0 })}
-                      placeholder="높을수록 상단에 표시"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="is_active">활성화</Label>
-                    <Switch
-                      id="is_active"
-                      checked={formData.is_active}
-                      onCheckedChange={(checked) => setFormData({ ...formData, is_active: checked })}
-                    />
-                  </div>
-                  <Button type="submit" className="w-full">
-                    <Save className="w-4 h-4 mr-2" />
-                    {editingAnnouncement ? "수정하기" : "등록하기"}
-                  </Button>
-                </form>
-              </DialogContent>
-            </Dialog>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {announcements.length === 0 ? (
-              <p className="text-center text-muted-foreground py-8">
-                등록된 공지사항이 없습니다
-              </p>
-            ) : (
-              announcements.map((announcement) => (
-                <div
-                  key={announcement.id}
-                  className="p-4 border border-border rounded-lg space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        <h4 className="font-medium text-foreground">{announcement.title}</h4>
-                        <Badge variant={announcement.is_active ? "default" : "secondary"}>
-                          {announcement.is_active ? "활성" : "비활성"}
-                        </Badge>
-                        {announcement.priority > 0 && (
-                          <Badge variant="outline">우선: {announcement.priority}</Badge>
-                        )}
-                      </div>
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {announcement.content}
-                      </p>
-                      <p className="text-xs text-muted-foreground mt-1">
-                        {new Date(announcement.created_at).toLocaleDateString('ko-KR')}
-                      </p>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className={SETTINGS_CARD_CLASS}>
+          {announcements.length === 0 ? (
+            <p className="py-10 text-center text-body-md text-app-text-sub">
+              등록된 공지사항이 없습니다
+            </p>
+          ) : (
+            announcements.map((announcement, index) => (
+              <div key={announcement.id}>
+                {index > 0 && <div className={ROW_DIVIDER_CLASS} />}
+                <div className="flex items-start justify-between gap-2 p-4">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h4 className="text-title-md font-medium text-app-gray-900">{announcement.title}</h4>
+                      <AppTag tone={announcement.is_active ? "open" : "gray"}>
+                        {announcement.is_active ? "활성" : "비활성"}
+                      </AppTag>
+                      {announcement.priority > 0 && (
+                        <AppTag tone="upcoming">우선: {announcement.priority}</AppTag>
+                      )}
                     </div>
-                    <div className="flex gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => toggleActive(announcement.id, announcement.is_active)}
-                      >
-                        <Switch checked={announcement.is_active} />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEdit(announcement)}
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(announcement.id)}
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
-                    </div>
+                    <p className="mt-1 line-clamp-2 text-body-md text-app-gray-700">
+                      {announcement.content}
+                    </p>
+                    <p className="mt-1 text-body-sm text-app-gray-500">
+                      {new Date(announcement.created_at).toLocaleDateString('ko-KR')}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 items-center">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-9 w-11 rounded-lg hover:bg-transparent"
+                      onClick={() => toggleActive(announcement.id, announcement.is_active)}
+                    >
+                      <Switch checked={announcement.is_active} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={ICON_BUTTON_CLASS}
+                      onClick={() => handleEdit(announcement)}
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={ICON_BUTTON_CLASS}
+                      onClick={() => handleDelete(announcement.id)}
+                    >
+                      <Trash2 className="w-4 h-4 text-app-error" />
+                    </Button>
                   </div>
                 </div>
-              ))
-            )}
-          </CardContent>
-        </Card>
+              </div>
+            ))
+          )}
+        </div>
 
         {/* Platform Settings */}
-        <Card className="shadow-card">
-          <CardHeader>
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Settings className="w-5 h-5 text-primary" />
-              기본 설정
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {/* Email Verification Toggle */}
-            <div className="flex items-center justify-between p-4 border border-border rounded-lg">
-              <div className="flex-1">
-                <h4 className="font-medium text-foreground">이메일 인증</h4>
-                <p className="text-sm text-muted-foreground">
-                  회원가입 시 이메일 인증을 필수로 요구합니다
-                </p>
-              </div>
-              <Switch
-                checked={platformSettings.email_verification_enabled}
-                onCheckedChange={handleEmailVerificationToggle}
-                disabled={settingsLoading}
-              />
+        <h2 className={`mt-6 pb-2 ${SECTION_LABEL_CLASS}`}>
+          <Settings className="h-4 w-4 text-app-green2" />
+          기본 설정
+        </h2>
+        <div className={SETTINGS_CARD_CLASS}>
+          {/* Email Verification Toggle */}
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <div className="min-w-0 flex-1">
+              <h4 className="text-title-md font-medium text-app-gray-900">이메일 인증</h4>
+              <p className="mt-0.5 text-body-sm text-app-gray-600">
+                회원가입 시 이메일 인증을 필수로 요구합니다
+              </p>
             </div>
-            
-            <p className="text-xs text-muted-foreground">
-              ※ 이메일 인증을 비활성화하면 가입 즉시 계정이 활성화됩니다
-            </p>
-          </CardContent>
-        </Card>
+            <Switch
+              checked={platformSettings.email_verification_enabled}
+              onCheckedChange={handleEmailVerificationToggle}
+              disabled={settingsLoading}
+            />
+          </div>
+        </div>
+        <p className="mt-2 px-1 text-body-sm text-app-gray-500">
+          ※ 이메일 인증을 비활성화하면 가입 즉시 계정이 활성화됩니다
+        </p>
       </main>
 
       {/* AI Prompt Button - Fixed Bottom Right */}
       <Dialog open={promptDialogOpen} onOpenChange={setPromptDialogOpen}>
-        <DialogTrigger asChild>
-          <Button
-            size="icon"
-            className="fixed bottom-24 right-4 h-12 w-12 rounded-full shadow-lg z-50"
-          >
-            <Sparkles className="w-5 h-5" />
-          </Button>
-        </DialogTrigger>
-        <DialogContent className="max-w-2xl max-h-[80vh]">
+        <div className="pointer-events-none fixed inset-x-0 bottom-24 z-50">
+          <div className="mx-auto flex max-w-lg justify-end px-5">
+            <DialogTrigger asChild>
+              <button
+                type="button"
+                aria-label="AI 구현용 프롬프트"
+                className="pointer-events-auto flex h-14 w-14 items-center justify-center rounded-full bg-app-mint text-app-gray-900 shadow-[0_2px_6px_rgba(0,0,0,0.16)]"
+              >
+                <Sparkles className="h-6 w-6" />
+              </button>
+            </DialogTrigger>
+          </div>
+        </div>
+        <DialogContent className="max-h-[80vh] w-[calc(100%-2.5rem)] max-w-2xl">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-primary" />
+            <DialogTitle className={DIALOG_TITLE_CLASS}>
+              <Sparkles className="w-5 h-5 text-app-green2" />
               AI 구현용 프롬프트
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-body-md text-app-text-sub">
               아래 프롬프트를 AI에게 제공하면 이 앱의 구조와 기능을 이해하고 추가 개발을 할 수 있습니다.
             </p>
-            <ScrollArea className="h-[50vh] border border-border rounded-lg p-4">
-              <pre className="text-xs whitespace-pre-wrap font-mono text-foreground">
+            <ScrollArea className="h-[50vh] rounded-lg border border-app-gray-100 p-4">
+              <pre className="whitespace-pre-wrap font-mono text-body-sm text-app-gray-800">
                 {AI_PROMPT}
               </pre>
             </ScrollArea>
-            <Button onClick={handleCopyPrompt} className="w-full">
+            <Button onClick={handleCopyPrompt} size="lg" className="w-full font-semibold">
               {copied ? (
                 <>
                   <Check className="w-4 h-4 mr-2" />

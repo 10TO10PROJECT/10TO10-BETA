@@ -1,10 +1,6 @@
 import { useNavigate } from "react-router-dom";
-import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ChevronRight, Megaphone, Bell, PartyPopper } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
-import { ko } from "date-fns/locale";
+import AppTag from "@/components/app/AppTag";
+import { format } from "date-fns";
 
 interface Post {
   id: string;
@@ -25,95 +21,95 @@ interface AcademyNewsFeedProps {
   onPostClick: (post: Post) => void;
 }
 
-const categoryConfig: Record<string, { label: string; icon: React.ElementType; color: string }> = {
-  notice: { label: "공지", icon: Bell, color: "bg-primary text-primary-foreground" },
-  news: { label: "소식", icon: Megaphone, color: "bg-secondary text-secondary-foreground" },
-  event: { label: "이벤트", icon: PartyPopper, color: "bg-accent text-accent-foreground" },
+type CategoryTone = "gray" | "mint" | "purple";
+
+const categoryConfig: Record<string, { label: string; tone: CategoryTone }> = {
+  notice: { label: "공지", tone: "mint" },
+  news: { label: "소식", tone: "gray" },
+  event: { label: "이벤트", tone: "purple" },
 };
+
+const SECTION_HEADER_CLASS = "flex items-center justify-between px-5 pb-1 pt-7";
+const SECTION_TITLE_CLASS = "py-2 text-title-lg font-semibold text-app-gray-900";
+const CARD_CLASS = "flex h-[123px] w-[220px] shrink-0 flex-col rounded-xl border border-app-gray-100 bg-white p-3 text-left";
 
 const AcademyNewsFeed = ({ posts, loading, onPostClick }: AcademyNewsFeedProps) => {
   const navigate = useNavigate();
 
   if (loading) {
     return (
-      <section className="mb-6 px-4">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-lg font-bold text-foreground">우리 동네 학원 새소식</h2>
+      <section>
+        <div className={SECTION_HEADER_CLASS}>
+          <h2 className={SECTION_TITLE_CLASS}>학원 소식</h2>
         </div>
-        <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
+        <div className="flex gap-3 overflow-x-auto px-5 scrollbar-hide">
           {[1, 2, 3].map((i) => (
-            <Card key={i} className="min-w-[200px] p-3 shrink-0">
-              <div className="flex items-center gap-2 mb-2">
-                <Skeleton className="w-8 h-8 rounded-full" />
-                <Skeleton className="h-4 w-16" />
-              </div>
-              <Skeleton className="h-4 w-full mb-2" />
-              <Skeleton className="h-3 w-12" />
-            </Card>
+            <div key={i} className={`${CARD_CLASS} animate-pulse`}>
+              <div className="h-4 w-24 rounded bg-app-gray-100" />
+              <div className="mt-2 h-5 w-full rounded bg-app-gray-100" />
+              <div className="mt-2 h-4 w-12 rounded bg-app-gray-100" />
+            </div>
           ))}
         </div>
       </section>
     );
   }
 
-  if (posts.length === 0) {
-    return null;
-  }
-
   return (
-    <section className="mb-6 px-4">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-foreground">우리 동네 학원 새소식</h2>
+    <section>
+      <div className={SECTION_HEADER_CLASS}>
+        <h2 className={SECTION_TITLE_CLASS}>학원 소식</h2>
       </div>
-      
-      <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2">
+
+      {posts.length === 0 && (
+        <div className="flex h-[123px] items-center justify-center">
+          <p className="text-body-md text-app-gray-400">학원 소식이 없어요</p>
+        </div>
+      )}
+
+      <div className="flex gap-3 overflow-x-auto px-5 scrollbar-hide">
         {posts.map((post) => {
           const config = categoryConfig[post.category] || categoryConfig.news;
-          const CategoryIcon = config.icon;
           
           return (
-            <Card 
+            <button
               key={post.id}
+              type="button"
               onClick={() => onPostClick(post)}
-              className="min-w-[200px] max-w-[200px] p-3 shrink-0 cursor-pointer hover:shadow-soft transition-all"
+              className={CARD_CLASS}
             >
-              <div className="flex items-center gap-2 mb-2">
-                <div className="w-8 h-8 rounded-full bg-secondary overflow-hidden shrink-0">
+              <div className="flex w-full items-center">
+                <div className="flex h-4 w-4 shrink-0 items-center justify-center overflow-hidden rounded-full bg-app-mint">
                   {post.academy.profile_image ? (
                     <img 
                       src={post.academy.profile_image} 
                       alt={post.academy.name}
-                      className="w-full h-full object-cover"
+                      className="h-full w-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-primary text-xs font-bold">
+                    <span className="text-[6px] font-semibold leading-none text-app-gray-900">
                       {post.academy.name.charAt(0)}
-                    </div>
+                    </span>
                   )}
                 </div>
-                <span className="text-xs font-medium text-muted-foreground truncate">
+                <span className="ml-1 min-w-0 flex-1 truncate text-body-sm font-medium text-app-gray-700">
                   {post.academy.name}
                 </span>
               </div>
-              
-              <div className="flex items-center gap-1 mb-1">
-                <Badge className={`text-[10px] px-1.5 py-0 ${config.color}`}>
-                  <CategoryIcon className="w-2.5 h-2.5 mr-0.5" />
-                  {config.label}
-                </Badge>
-              </div>
-              
-              <h3 className="text-sm font-medium text-foreground line-clamp-2 mb-2">
+
+              <h3 className="mt-2 w-full truncate text-title-md font-medium text-app-text">
                 {post.title}
               </h3>
-              
-              <p className="text-[10px] text-muted-foreground">
-                {formatDistanceToNow(new Date(post.created_at), { 
-                  addSuffix: true, 
-                  locale: ko 
-                })}
+
+              {/* 앱의 본문 한 줄 자리에 WEB 전용 분류 태그를 둔다 */}
+              <div className="mt-1 flex-1">
+                <AppTag tone={config.tone}>{config.label}</AppTag>
+              </div>
+
+              <p className="mt-1 text-caption-ss font-medium text-app-gray-500">
+                {format(new Date(post.created_at), "yyyy. MM. dd. HH:mm")}
               </p>
-            </Card>
+            </button>
           );
         })}
       </div>

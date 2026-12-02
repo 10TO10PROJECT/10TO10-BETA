@@ -4,24 +4,15 @@ import BottomNavigation from "@/components/BottomNavigation";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
 import StudentBottomNavigation from "@/components/StudentBottomNavigation";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { 
-  ArrowLeft, 
-  HelpCircle, 
-  MessageCircle, 
-  Mail,
-  Phone,
-  Send
-} from "lucide-react";
+import AppHeader from "@/components/app/AppHeader";
 import { toast } from "sonner";
 
 const faqData = [
@@ -52,6 +43,8 @@ const faqData = [
   }
 ];
 
+const SECTION_TITLE_CLASS = "text-title-lg font-semibold text-app-gray-900";
+
 const CustomerServicePage = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -80,114 +73,74 @@ const CustomerServicePage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
-            <ArrowLeft className="w-5 h-5" />
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader title="고객센터" />
+
+      <main className="mx-auto max-w-lg bg-white">
+        <div className="px-5 py-6">
+          {/* FAQ Section */}
+          <h2 className={SECTION_TITLE_CLASS}>자주 묻는 질문</h2>
+          <Accordion type="single" collapsible className="mt-4 w-full">
+            {faqData.map((faq) => (
+              <AccordionItem key={faq.id} value={faq.id} className="border-app-gray-100 last:border-b-0">
+                <AccordionTrigger className="gap-2 px-1 py-4 text-left text-[16px] font-normal leading-[21px] text-app-gray-900 hover:no-underline [&>svg]:h-6 [&>svg]:w-6 [&>svg]:text-app-gray-600">
+                  Q. {faq.question}
+                </AccordionTrigger>
+                <AccordionContent className="px-1 pb-4 pt-1 text-[14px] leading-5 text-app-gray-800">
+                  {faq.answer}
+                </AccordionContent>
+              </AccordionItem>
+            ))}
+          </Accordion>
+
+          {/* Inquiry Form */}
+          <h2 className={`mt-9 ${SECTION_TITLE_CLASS}`}>1:1 문의하기</h2>
+          <div className="mt-4">
+            <label htmlFor="subject" className="text-title-md text-app-gray-900">제목</label>
+            <Input
+              id="subject"
+              placeholder="문의 내용의 제목을 입력해주세요"
+              value={inquirySubject}
+              onChange={(e) => setInquirySubject(e.target.value)}
+              className="mt-2 rounded"
+            />
+          </div>
+          <div className="mt-5">
+            <label htmlFor="content" className="text-title-md text-app-gray-900">내용</label>
+            <Textarea
+              id="content"
+              placeholder="문의하고 싶은 내용을 작성해주세요"
+              rows={8}
+              value={inquiryContent}
+              onChange={(e) => setInquiryContent(e.target.value)}
+              className="mt-2 rounded"
+            />
+          </div>
+          <Button
+            className="mt-4 w-full gap-2 font-semibold"
+            size="lg"
+            onClick={handleSubmitInquiry}
+            disabled={sending}
+          >
+            {sending ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                전송 중...
+              </>
+            ) : (
+              "문의하기"
+            )}
           </Button>
-          <h1 className="font-semibold text-foreground">고객센터</h1>
         </div>
-      </header>
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-6">
         {/* Contact Info */}
-        <Card className="shadow-card bg-primary/5 border-primary/20">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                <MessageCircle className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="font-medium text-foreground">10to10 고객센터</h3>
-                <p className="text-xs text-muted-foreground">평일 09:00 - 18:00</p>
-              </div>
-            </div>
-            <div className="space-y-2 text-sm">
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Mail className="w-4 h-4" />
-                <span>edumap365@gmail.com</span>
-              </div>
-              <div className="flex items-center gap-2 text-muted-foreground">
-                <Phone className="w-4 h-4" />
-                <span>010-8980-0282</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* FAQ Section */}
-        <Card className="shadow-card">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <HelpCircle className="w-4 h-4 text-primary" />
-              자주 묻는 질문
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Accordion type="single" collapsible className="w-full">
-              {faqData.map((faq) => (
-                <AccordionItem key={faq.id} value={faq.id}>
-                  <AccordionTrigger className="text-sm text-left">
-                    {faq.question}
-                  </AccordionTrigger>
-                  <AccordionContent className="text-sm text-muted-foreground">
-                    {faq.answer}
-                  </AccordionContent>
-                </AccordionItem>
-              ))}
-            </Accordion>
-          </CardContent>
-        </Card>
-
-        {/* Inquiry Form */}
-        <Card className="shadow-card">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm flex items-center gap-2">
-              <Send className="w-4 h-4 text-primary" />
-              1:1 문의하기
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="subject" className="text-sm">제목</Label>
-              <Input
-                id="subject"
-                placeholder="문의 제목을 입력해주세요"
-                value={inquirySubject}
-                onChange={(e) => setInquirySubject(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="content" className="text-sm">내용</Label>
-              <Textarea
-                id="content"
-                placeholder="문의 내용을 상세히 작성해주세요"
-                rows={5}
-                value={inquiryContent}
-                onChange={(e) => setInquiryContent(e.target.value)}
-              />
-            </div>
-            <Button 
-              className="w-full gap-2"
-              onClick={handleSubmitInquiry}
-              disabled={sending}
-            >
-              {sending ? (
-                <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
-                  전송 중...
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4" />
-                  문의 보내기
-                </>
-              )}
-            </Button>
-          </CardContent>
-        </Card>
+        <div className="bg-app-gray-50 px-5 pb-6 pt-5">
+          <h3 className="text-body-md font-medium text-app-gray-800">10to10 고객센터</h3>
+          <p className="mt-2 text-caption-ss font-medium text-app-gray-500">평일 09:00 - 18:00</p>
+          <p className="mt-2 text-caption-ss font-medium text-app-gray-500">
+            이메일: edumap365@gmail.com / 전화: 010-8980-0282
+          </p>
+        </div>
       </main>
 
       {isAdminRoute ? (

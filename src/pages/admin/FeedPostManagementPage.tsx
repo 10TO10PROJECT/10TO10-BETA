@@ -3,10 +3,13 @@ import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
 import CreatePostDialog from "@/components/CreatePostDialog";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import MaskIcon from "@/components/app/community/MaskIcon";
+import { PostListTile, PostMetaRow } from "@/components/app/community/PostListTile";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,17 +20,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { 
-  Plus, 
-  Bell, 
-  Calendar, 
-  PartyPopper, 
-  Trash2, 
-  Heart,
-  Newspaper,
-  ArrowLeft,
-  Pencil
-} from "lucide-react";
+import { Loader2, Plus } from "lucide-react";
+import menuIcon from "@/assets/app/common/menu.png";
 import { useToast } from "@/hooks/use-toast";
 import { formatDistanceToNow } from "date-fns";
 import { ko } from "date-fns/locale";
@@ -43,11 +37,13 @@ interface FeedPost {
   seminar_id: string | null;
 }
 
-const typeConfig: Record<string, { label: string; icon: any; color: string }> = {
-  notice: { label: '공지', icon: Bell, color: 'bg-blue-100 text-blue-700' },
-  seminar: { label: '설명회', icon: Calendar, color: 'bg-green-100 text-green-700' },
-  event: { label: '이벤트', icon: PartyPopper, color: 'bg-purple-100 text-purple-700' },
+const typeLabels: Record<string, string> = {
+  notice: '공지',
+  seminar: '설명회',
+  event: '이벤트',
 };
+
+const MENU_ITEM_CLASS = "flex h-14 w-full items-center px-5 text-left text-title-md";
 
 const FeedPostManagementPage = () => {
   const navigate = useNavigate();
@@ -59,6 +55,7 @@ const FeedPostManagementPage = () => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingPost, setEditingPost] = useState<FeedPost | null>(null);
   const [deletePostId, setDeletePostId] = useState<string | null>(null);
+  const [menuPost, setMenuPost] = useState<FeedPost | null>(null);
 
   useEffect(() => {
     const fetchAcademyAndPosts = async () => {
@@ -172,124 +169,109 @@ const FeedPostManagementPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate("/admin/home")}>
-            <ArrowLeft className="w-5 h-5" />
+    <div className="min-h-screen bg-app-shell pb-28">
+      <AppHeader title="내 소식 관리" onBack={() => navigate("/admin/home")} />
+
+      <main className="mx-auto max-w-lg">
+        <div className="px-5 pb-2 pt-4">
+          <Button onClick={handleNewPost} size="lg" className="w-full gap-2">
+            <Plus className="h-4 w-4" />
+            새 소식 작성
           </Button>
-          <h1 className="font-semibold text-foreground">내 소식 관리</h1>
         </div>
-      </header>
 
-      <main className="max-w-lg mx-auto px-4 py-6">
-        {/* Add Button */}
-        <Button
-          onClick={handleNewPost}
-          className="w-full mb-6 gap-2"
-        >
-          <Plus className="w-4 h-4" />
-          새 소식 작성
-        </Button>
-
-        {/* Posts List */}
         {loading ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} className="border-border">
-                <CardContent className="p-4">
-                  <Skeleton className="h-5 w-16 mb-2" />
-                  <Skeleton className="h-6 w-3/4 mb-2" />
-                  <Skeleton className="h-4 w-full" />
-                </CardContent>
-              </Card>
-            ))}
+          <div className="flex justify-center py-24">
+            <Loader2 className="h-7 w-7 animate-spin text-app-green2" />
           </div>
         ) : posts.length === 0 ? (
-          <div className="text-center py-16">
-            <div className="w-16 h-16 bg-secondary rounded-full flex items-center justify-center mx-auto mb-4">
-              <Newspaper className="w-8 h-8 text-muted-foreground" />
-            </div>
-            <h3 className="font-semibold text-foreground mb-2">등록된 소식이 없습니다</h3>
-            <p className="text-sm text-muted-foreground mb-6">
-              첫 번째 소식을 작성해보세요
-            </p>
-          </div>
+          <EmptyState message="아직 작성한 소식이 없어요" className="py-[120px] [&>p]:text-title-md" />
         ) : (
-          <div className="space-y-4">
+          <div className="divide-y divide-app-gray-100 border-b border-app-gray-100 pt-2">
             {posts.map((post) => {
-              const config = typeConfig[post.type] || typeConfig.notice;
-              const Icon = config.icon;
+              const typeLabel = typeLabels[post.type] || typeLabels.notice;
               const displayImage = getImageUrl(post.image_url);
 
               return (
-                <Card key={post.id} className="border-border overflow-hidden">
-                  {displayImage && (
-                    <div className="h-32 overflow-hidden">
+                <PostListTile
+                  key={post.id}
+                  header={
+                    <div className="flex items-center justify-between">
+                      <AppTag className="px-2 py-[3px] text-caption-ss font-medium text-app-gray-700">
+                        {typeLabel}
+                      </AppTag>
+                      <button
+                        type="button"
+                        aria-label="소식 메뉴 열기"
+                        onClick={() => setMenuPost(post)}
+                        className="-my-1.5 -mr-2 flex h-8 w-8 items-center justify-center"
+                      >
+                        <MaskIcon src={menuIcon} size={16} className="bg-app-gray-500" />
+                      </button>
+                    </div>
+                  }
+                  title={post.title}
+                  preview={post.body}
+                  previewMaxLines={displayImage ? 2 : 4}
+                  meta={
+                    <PostMetaRow
+                      texts={[
+                        formatDistanceToNow(new Date(post.created_at), {
+                          addSuffix: true,
+                          locale: ko,
+                        }),
+                      ]}
+                      likeCount={post.like_count}
+                      showCommentCount={false}
+                    />
+                  }
+                  thumbnail={
+                    displayImage ? (
                       <img
                         src={displayImage}
                         alt={post.title}
-                        className="w-full h-full object-cover"
+                        className="h-[92px] w-[92px] rounded-lg bg-app-gray-100 object-cover"
                       />
-                    </div>
-                  )}
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                      <Badge variant="secondary" className={config.color}>
-                        <Icon className="w-3 h-3 mr-1" />
-                        {config.label}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">
-                        {formatDistanceToNow(new Date(post.created_at), {
-                          addSuffix: true,
-                          locale: ko,
-                        })}
-                      </span>
-                    </div>
-
-                    <h3 className="font-semibold text-foreground mb-1 line-clamp-1">
-                      {post.title}
-                    </h3>
-                    
-                    {post.body && (
-                      <p className="text-sm text-muted-foreground line-clamp-2 mb-3">
-                        {post.body}
-                      </p>
-                    )}
-
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 text-muted-foreground">
-                        <Heart className="w-4 h-4" />
-                        <span className="text-sm">{post.like_count}</span>
-                      </div>
-                      
-                      <div className="flex items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => handleEditPost(post)}
-                          className="text-primary hover:text-primary hover:bg-primary/10"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setDeletePostId(post.id)}
-                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    ) : undefined
+                  }
+                />
               );
             })}
           </div>
         )}
       </main>
+
+      {/* 소식 메뉴 (수정 / 삭제) */}
+      <Drawer open={!!menuPost} onOpenChange={(open) => { if (!open) setMenuPost(null); }}>
+        <DrawerContent
+          overlayClassName="bg-black/50"
+          className="mx-auto max-w-lg rounded-t-2xl border-0 bg-white pb-[env(safe-area-inset-bottom)] [&>div:first-child]:hidden"
+        >
+          <DrawerTitle className="sr-only">소식 메뉴</DrawerTitle>
+          <div className="py-2">
+            <button
+              type="button"
+              className={`${MENU_ITEM_CLASS} text-app-gray-800`}
+              onClick={() => {
+                if (menuPost) handleEditPost(menuPost);
+                setMenuPost(null);
+              }}
+            >
+              수정
+            </button>
+            <button
+              type="button"
+              className={`${MENU_ITEM_CLASS} text-app-error`}
+              onClick={() => {
+                if (menuPost) setDeletePostId(menuPost.id);
+                setMenuPost(null);
+              }}
+            >
+              삭제
+            </button>
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       {/* Create/Edit Dialog */}
       {academyId && (
@@ -316,7 +298,7 @@ const FeedPostManagementPage = () => {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>취소</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDeletePost} className="bg-destructive text-destructive-foreground">
+            <AlertDialogAction onClick={handleDeletePost} className="bg-app-error-bg text-app-error">
               삭제
             </AlertDialogAction>
           </AlertDialogFooter>

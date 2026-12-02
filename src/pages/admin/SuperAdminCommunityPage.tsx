@@ -2,12 +2,20 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useSuperAdmin } from "@/hooks/useSuperAdmin";
-import Logo from "@/components/Logo";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import AppHeader from "@/components/app/AppHeader";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import { PostListTile, PostMetaRow } from "@/components/app/community/PostListTile";
+import {
+  B_SUPER_DANGER_ICON_BUTTON_CLASS,
+  B_SUPER_DIALOG_CONTENT_CLASS,
+  B_SUPER_ICON_BUTTON_CLASS,
+  BSuperAccessDenied,
+  BSuperLoading,
+} from "@/components/app/super/BSuperParts";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -23,11 +31,8 @@ import {
 } from "@/components/ui/select";
 import MultiImageUpload from "@/components/MultiImageUpload";
 import { 
-  ArrowLeft, 
-  Shield, 
   Loader2,
   Plus,
-  Bell,
   Calendar,
   PartyPopper,
   GraduationCap,
@@ -39,6 +44,9 @@ import { toast } from "sonner";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 import { cn } from "@/lib/utils";
+
+const FIELD_LABEL_CLASS = "text-caption-lg font-medium text-app-text-sub";
+const FIELD_HELPER_CLASS = "text-body-sm text-app-gray-500";
 
 interface FeedPost {
   id: string;
@@ -282,98 +290,81 @@ const SuperAdminCommunityPage = () => {
     academyOptions.find((academy) => academy.id === selectedAcademyId) || null;
 
   if (loading) {
-    return (
-      <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <BSuperLoading />;
   }
 
   if (!isSuperAdmin) {
-    return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center p-4">
-        <Shield className="w-16 h-16 text-muted-foreground mb-4" />
-        <h1 className="text-xl font-semibold text-foreground mb-2">접근 권한이 없습니다</h1>
-        <Button onClick={() => navigate('/admin/home')}>돌아가기</Button>
-      </div>
-    );
+    return <BSuperAccessDenied actionLabel="돌아가기" onAction={() => navigate('/admin/home')} />;
   }
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/super')}>
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Logo size="sm" showText={false} />
-          <span className="font-semibold text-foreground">커뮤니티 게시물 관리</span>
-        </div>
-      </header>
+    <div className="min-h-screen bg-app-shell pb-10">
+      <AppHeader title="커뮤니티 게시물 관리" onBack={() => navigate('/admin/super')} showLogo />
 
-      <main className="max-w-lg mx-auto px-4 py-6 space-y-4">
+      <main className="mx-auto max-w-lg">
         {/* Add Button */}
-        <Button onClick={() => handleOpenDialog()} className="w-full gap-2">
-          <Plus className="w-4 h-4" />
-          새 게시물 등록
-        </Button>
+        <div className="px-5 pb-2 pt-4">
+          <Button onClick={() => handleOpenDialog()} size="lg" className="w-full gap-2">
+            <Plus className="h-4 w-4" />
+            새 게시물 등록
+          </Button>
+        </div>
 
         {/* Posts List */}
         {postsLoading ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+          <div className="flex justify-center py-24">
+            <Loader2 className="h-7 w-7 animate-spin text-app-green2" />
           </div>
         ) : posts.length === 0 ? (
-          <Card className="shadow-card">
-            <CardContent className="p-6 text-center text-muted-foreground">
-              등록된 게시물이 없습니다
-            </CardContent>
-          </Card>
+          <EmptyState message="등록된 게시물이 없습니다" className="py-[120px] [&>p]:text-title-md" />
         ) : (
-          <div className="space-y-3">
+          <div className="divide-y divide-app-gray-100 border-b border-app-gray-100 pt-2">
             {posts.map((post) => {
               const config = getTypeConfig(post.type);
               const Icon = config.icon;
               return (
-                <Card key={post.id} className="shadow-card">
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <Icon className="w-4 h-4 text-primary shrink-0" />
-                          <span className="text-xs text-muted-foreground">{config.label}</span>
-                        </div>
-                        <h3 className="font-medium text-foreground truncate">{post.title}</h3>
-                        <p className="text-xs text-muted-foreground mt-1 truncate">
-                          {post.academy?.name || "학원 정보 없음"}
-                        </p>
-                        <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
-                          <span>게시자 {post.author?.user_name || '운영자'}</span>
-                          <span>·</span>
-                          <span>{format(new Date(post.created_at), 'M/d HH:mm', { locale: ko })}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0">
+                <PostListTile
+                  key={post.id}
+                  header={
+                    <div className="flex items-center justify-between">
+                      <AppTag className="gap-1 py-[3px] text-caption-ss">
+                        <Icon className="h-3 w-3 shrink-0 text-app-primary-dark" />
+                        {config.label}
+                      </AppTag>
+                      <div className="-my-2 -mr-2 flex shrink-0 items-center">
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label="게시물 수정"
+                          className={B_SUPER_ICON_BUTTON_CLASS}
                           onClick={() => handleOpenDialog(post)}
                         >
-                          <Edit className="w-4 h-4" />
+                          <Edit className="h-4 w-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="icon"
+                          aria-label="게시물 삭제"
+                          className={B_SUPER_DANGER_ICON_BUTTON_CLASS}
                           onClick={() => handleDelete(post.id)}
-                          className="text-destructive hover:text-destructive"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
-                  </CardContent>
-                </Card>
+                  }
+                  title={post.title}
+                  titleMaxLines={1}
+                  meta={
+                    <PostMetaRow
+                      texts={[
+                        post.academy?.name || "학원 정보 없음",
+                        `게시자 ${post.author?.user_name || '운영자'}`,
+                        format(new Date(post.created_at), 'M/d HH:mm', { locale: ko }),
+                      ]}
+                    />
+                  }
+                />
               );
             })}
           </div>
@@ -382,14 +373,16 @@ const SuperAdminCommunityPage = () => {
 
       {/* Create/Edit Dialog */}
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto border-0">
-          <DialogHeader>
-            <DialogTitle>{editingPost ? '게시물 수정' : '새 게시물 등록'}</DialogTitle>
+        <DialogContent className={cn(B_SUPER_DIALOG_CONTENT_CLASS, "max-w-md gap-0")}>
+          <DialogHeader className="flex h-9 justify-center space-y-0 text-center sm:text-center">
+            <DialogTitle className="text-title-md font-semibold text-app-gray-900">
+              {editingPost ? '게시물 수정' : '새 게시물 등록'}
+            </DialogTitle>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="space-y-5 pt-4">
             <div className="space-y-2">
-              <Label>유형 *</Label>
+              <p className={FIELD_LABEL_CLASS}>유형 *</p>
               <Select value={type} onValueChange={setType}>
                 <SelectTrigger>
                   <SelectValue />
@@ -400,7 +393,7 @@ const SuperAdminCommunityPage = () => {
                     return (
                       <SelectItem key={pt.value} value={pt.value}>
                         <div className="flex items-center gap-2">
-                          <Icon className="w-4 h-4" />
+                          <Icon className="h-4 w-4 text-app-gray-600" />
                           <span>{pt.label}</span>
                         </div>
                       </SelectItem>
@@ -411,11 +404,12 @@ const SuperAdminCommunityPage = () => {
             </div>
 
             <div className="space-y-2">
-              <Label>게시할 학원 선택 *</Label>
+              <p className={FIELD_LABEL_CLASS}>게시할 학원 선택 *</p>
               <Input
                 placeholder="학원명 검색"
                 value={academySearch}
                 onChange={(e) => setAcademySearch(e.target.value)}
+                className="h-11"
               />
               <Select value={selectedAcademyId} onValueChange={setSelectedAcademyId}>
                 <SelectTrigger>
@@ -430,51 +424,62 @@ const SuperAdminCommunityPage = () => {
                 </SelectContent>
               </Select>
               {selectedAcademy && (
-                <div className="flex items-center gap-3 rounded-md border border-border p-2">
-                  <div className="h-9 w-9 rounded-full overflow-hidden bg-secondary shrink-0">
+                <div className="flex items-center gap-3 rounded-lg border border-app-gray-100 p-2.5">
+                  <div className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-app-gray-100">
                     {selectedAcademy.profile_image ? (
                       <img
                         src={selectedAcademy.profile_image}
                         alt={selectedAcademy.name}
-                        className="w-full h-full object-cover"
+                        className="h-full w-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-primary font-semibold">
+                      <div className="flex h-full w-full items-center justify-center text-body-md font-semibold text-app-gray-600">
                         {selectedAcademy.name.charAt(0)}
                       </div>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium truncate">{selectedAcademy.name}</p>
-                    <p className={cn("text-xs", "text-muted-foreground")}>선택된 게시 학원</p>
+                    <p className="truncate text-body-md font-medium text-app-text">{selectedAcademy.name}</p>
+                    <p className={FIELD_HELPER_CLASS}>선택된 게시 학원</p>
                   </div>
                 </div>
               )}
             </div>
 
             <div className="space-y-2">
-              <Label>제목 *</Label>
+              <div className="flex items-end justify-between">
+                <p className={FIELD_LABEL_CLASS}>제목 *</p>
+                <p className={FIELD_HELPER_CLASS}>{title.length}/100</p>
+              </div>
               <Input
                 placeholder="게시물 제목"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 maxLength={100}
+                className="h-11"
               />
             </div>
 
             <div className="space-y-2">
-              <Label>내용 *</Label>
+              <div className="flex items-end justify-between">
+                <p className={FIELD_LABEL_CLASS}>내용 *</p>
+                <p className={FIELD_HELPER_CLASS}>{body.length}/2000</p>
+              </div>
               <Textarea
                 placeholder="게시물 내용"
                 value={body}
                 onChange={(e) => setBody(e.target.value)}
                 rows={4}
                 maxLength={2000}
+                className="h-40 resize-none py-3 leading-[21px]"
               />
             </div>
 
             <div className="space-y-2">
-              <Label>이미지 (선택, 최대 5장)</Label>
+              <p className={FIELD_LABEL_CLASS}>
+                이미지
+                <span className="text-body-sm font-normal text-app-gray-500">{"  |  "}선택, 최대 5장</span>
+              </p>
               <MultiImageUpload
                 values={imageUrls}
                 onChange={setImageUrls}
@@ -484,11 +489,12 @@ const SuperAdminCommunityPage = () => {
             </div>
 
             <Button
-              className="w-full"
+              size="lg"
+              className="h-14 w-full rounded-lg bg-app-main text-title-lg font-semibold hover:bg-app-main/90 disabled:bg-app-gray-100 disabled:text-app-gray-500 disabled:opacity-100"
               onClick={handleSubmit}
               disabled={submitting || !title.trim() || !body.trim() || !selectedAcademyId}
             >
-              {submitting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               {submitting ? '저장 중...' : editingPost ? '수정' : '등록'}
             </Button>
           </div>

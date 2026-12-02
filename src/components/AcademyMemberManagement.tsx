@@ -1,11 +1,9 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAcademyMembership, AcademyMember } from "@/hooks/useAcademyMembership";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -16,8 +14,16 @@ import {
 } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Copy, RefreshCw, Crown, Shield, Trash2, Settings, Clock, Check, X, GraduationCap, UserCog } from "lucide-react";
+import { Copy, RefreshCw, Crown, Shield, Settings, GraduationCap, UserCog } from "lucide-react";
 import { logError } from "@/lib/errorLogger";
+import {
+  AcademyEmptyText,
+  AcademyLoading,
+  AcademySectionDivider,
+  AcademyStatusBadge,
+  AcademyTintedIcon,
+} from "@/components/app/academy-seminar/AcademyUi";
+import deleteIcon from "@/assets/app/academy/seminar_delete.png";
 
 interface AcademyMemberManagementProps {
   academyId: string;
@@ -60,6 +66,17 @@ function createFullPermissions(): AcademyMember["permissions"] {
 }
 
 const GRADES_WITH_FULL_PERMISSIONS = new Set(["admin", "vice_owner", "staff"]);
+
+// 섹션 제목(앱 학원 화면 공통: 16px SemiBold)
+const SECTION_TITLE_CLASS = "text-title-md font-semibold text-app-text";
+
+// 앱 참여 코드 화면 _ActionChip: 높이 30 · radius 8 · gray50 배경 · gray200 테두리
+const CODE_CHIP_CLASS =
+  "inline-flex h-[30px] items-center gap-1.5 rounded-lg border border-app-gray-200 bg-app-gray-50 px-2.5 text-body-md text-app-gray-800 disabled:opacity-50";
+
+// 앱 수강 신청 카드 _CardButton: 높이 40 · radius 4 · gray300 테두리 · 13.5px SemiBold
+const CARD_BUTTON_CLASS =
+  "flex h-10 flex-1 items-center justify-center rounded border border-app-gray-300 text-[13.5px] font-semibold text-app-gray-800";
 
 function getMemberDisplayName(profile: MemberWithProfile["profile"]): string {
   if (!profile) return "이름 없음";
@@ -350,222 +367,214 @@ const AcademyMemberManagement = ({ academyId }: AcademyMemberManagementProps) =>
     return null;
   }
 
+  const pendingMembers = members.filter(m => m.status === 'pending');
+  const approvedMembers = members.filter(m => m.status === 'approved');
+
   return (
-    <Card className="shadow-card border-border">
-      <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
-          <Users className="w-4 h-4 text-primary" />
+    <div>
+      {/* 제목 · 안내 */}
+      <div className="px-5 pb-4 pt-5">
+        <h2 className="text-title-lg font-semibold text-app-text">
           {isAcademyOwner ? '멤버 관리' : '멤버 목록'}
-        </CardTitle>
-        <CardDescription>
+        </h2>
+        <p className="mt-0.5 text-body-md text-app-gray-600">
           {isAcademyOwner ? '학원 멤버를 초대하고 권한을 설정하세요' : '학원에 등록된 멤버 목록입니다'}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Join Code Section - Only show to owner */}
-        {isAcademyOwner && (
-          <div className="p-4 bg-muted/50 rounded-lg space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">참여 코드</span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleGenerateCode}
-                disabled={generating}
-              >
-                <RefreshCw className={`w-4 h-4 mr-2 ${generating ? 'animate-spin' : ''}`} />
-                {joinCode ? '코드 재생성' : '코드 생성'}
-              </Button>
-            </div>
+        </p>
+      </div>
+
+      {/* Join Code Section - Only show to owner */}
+      {isAcademyOwner && (
+        <>
+          <AcademySectionDivider />
+          <div className="px-5 py-5">
+            <p className={SECTION_TITLE_CLASS}>참여 코드</p>
             {joinCode ? (
-              <div className="flex items-center gap-2">
-                <div className="flex-1 font-mono text-2xl tracking-widest text-center py-3 bg-background rounded-lg border">
-                  {joinCode}
-                </div>
-                <Button variant="outline" size="icon" onClick={copyCode}>
-                  <Copy className="w-4 h-4" />
-                </Button>
+              <div className="mt-3 flex h-[94px] items-center justify-evenly rounded-lg border border-app-green2 bg-white px-4">
+                {joinCode.split('').map((char, index) => (
+                  <span key={index} className="text-[36px] font-bold leading-none text-app-gray-900">
+                    {char}
+                  </span>
+                ))}
               </div>
             ) : (
-              <p className="text-sm text-muted-foreground text-center py-3">
+              <p className="mt-3 rounded-lg border border-app-gray-100 px-4 py-6 text-center text-body-md text-app-gray-500">
                 참여 코드를 생성하면 다른 관리자가 이 학원에 참여할 수 있습니다
               </p>
             )}
+            <div className="mt-5 flex items-center gap-2">
+              {joinCode && (
+                <button type="button" className={CODE_CHIP_CLASS} onClick={copyCode}>
+                  <Copy className="h-4 w-4" />
+                  복사
+                </button>
+              )}
+              <button
+                type="button"
+                className={CODE_CHIP_CLASS}
+                onClick={handleGenerateCode}
+                disabled={generating}
+              >
+                <RefreshCw className={`h-4 w-4 ${generating ? 'animate-spin' : ''}`} />
+                {joinCode ? '코드 재생성' : '코드 생성'}
+              </button>
+            </div>
           </div>
-        )}
+        </>
+      )}
 
-        {/* Pending Members List - Only show to owner */}
-        {isAcademyOwner && members.filter(m => m.status === 'pending').length > 0 && (
-          <div className="space-y-3">
-            <h4 className="text-sm font-medium flex items-center gap-2">
-              <Clock className="w-4 h-4 text-amber-500" />
-              승인 대기 중
-            </h4>
-            <div className="space-y-2">
-              {members.filter(m => m.status === 'pending').map((member) => (
-                <div
-                  key={member.id}
-                  className="flex items-center justify-between p-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-amber-100 dark:bg-amber-900 flex items-center justify-center">
-                      <Clock className="w-5 h-5 text-amber-600" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium">
-                        {getMemberDisplayName(member.profile)}
-                      </p>
-                      {member.profile?.email && (
-                        <p className="text-xs text-muted-foreground">
-                          {member.profile.email}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-300">
-                      대기중
-                    </Badge>
-                    <Button
-                      variant="ghost"
-                      size="icon"
+      {/* Pending Members List - Only show to owner */}
+      {isAcademyOwner && pendingMembers.length > 0 && (
+        <>
+          <AcademySectionDivider />
+          <div className="px-5 py-5">
+            <p className={SECTION_TITLE_CLASS}>승인 대기 중</p>
+            <div className="mt-3 space-y-3">
+              {pendingMembers.map((member) => (
+                <div key={member.id} className="rounded-xl border border-app-gray-100 bg-white p-4">
+                  <AcademyStatusBadge size="md" tone="waiting">대기중</AcademyStatusBadge>
+                  <p className="mt-2.5 break-all text-[15px] font-bold leading-[21px] text-app-text">
+                    {getMemberDisplayName(member.profile)}
+                  </p>
+                  {member.profile?.email && (
+                    <p className="mt-1 break-all text-[13px] leading-[18px] text-app-gray-600">
+                      {member.profile.email}
+                    </p>
+                  )}
+                  <div className="mt-3.5 flex gap-2">
+                    <button
+                      type="button"
+                      className={`${CARD_BUTTON_CLASS} bg-app-mint`}
                       onClick={() => approveMember(member.id)}
-                      className="text-green-600 hover:text-green-700 hover:bg-green-50"
                     >
-                      <Check className="w-4 h-4" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
+                      승인
+                    </button>
+                    <button
+                      type="button"
+                      className={`${CARD_BUTTON_CLASS} bg-app-coral-bg`}
                       onClick={() => rejectMember(member.id)}
-                      className="text-destructive hover:bg-destructive/10"
                     >
-                      <X className="w-4 h-4" />
-                    </Button>
+                      거절
+                    </button>
                   </div>
                 </div>
               ))}
             </div>
           </div>
-        )}
+        </>
+      )}
 
-        {/* Approved Members List */}
-        <div className="space-y-3">
-          <h4 className="text-sm font-medium">현재 학원 멤버</h4>
-          {loading ? (
-            <div className="text-sm text-muted-foreground text-center py-4">
-              로딩 중...
-            </div>
-          ) : members.filter(m => m.status === 'approved').length === 0 ? (
-            <div className="text-sm text-muted-foreground text-center py-4">
-              등록된 관리자가 없습니다
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {members.filter(m => m.status === 'approved').map((member) => {
-                const GradeIcon = getGradeIcon(member.role, member.grade);
-                const isOwnerMember = member.role === 'owner';
-                const approvedAdminGradeCount = members.filter(
-                  (m) => m.status === "approved" && m.role !== "owner" && (m.grade || "staff") === "admin"
-                ).length;
-                const isLastAdminGradeMember =
-                  !isOwnerMember &&
-                  (member.grade || "staff") === "admin" &&
-                  approvedAdminGradeCount <= 1;
-                return (
-                  <div
-                    key={member.id}
-                    className="flex items-center justify-between p-3 bg-muted/30 rounded-lg"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                        <GradeIcon className="w-5 h-5 text-primary" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-medium">
-                          {getMemberDisplayName(member.profile)}
-                        </p>
-                        {member.profile?.email && (
-                          <p className="text-xs text-muted-foreground">
-                            {member.profile.email}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {/* Grade selector - available to those with manage_members permission, but not for owner */}
-                      {hasManageMembersPermission && !isOwnerMember ? (
-                        <Select
-                          value={member.grade || 'staff'}
-                          onValueChange={(value) => {
-                            if (isLastAdminGradeMember && value !== "admin") {
-                              toast.error("현재 학원의 마지막 원장 직급은 다른 직급으로 변경할 수 없습니다");
-                              return;
-                            }
-                            void handleGradeChange(member.id, value);
-                          }}
-                        >
-                          <SelectTrigger className="w-24 h-8 text-xs">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {GRADE_OPTIONS.map((option) => (
-                              <SelectItem key={option.value} value={option.value}>
-                                <span className="flex items-center gap-2">
-                                  <option.icon className="w-3 h-3" />
-                                  {option.label}
-                                </span>
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : (
-                        <Badge variant={isOwnerMember ? 'default' : 'secondary'}>
-                          {getGradeLabel(member.role, member.grade)}
-                        </Badge>
-                      )}
-                      {/* Only show management buttons to owner */}
-                      {isAcademyOwner && member.role !== 'owner' && (
-                        <>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => openPermissionDialog(member)}
-                          >
-                            <Settings className="w-4 h-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => removeMember(member.id)}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
-                        </>
-                      )}
-                    </div>
+      {/* Approved Members List */}
+      <AcademySectionDivider />
+      <div className="py-5">
+        <p className={`${SECTION_TITLE_CLASS} px-5`}>현재 학원 멤버</p>
+        {loading ? (
+          <AcademyLoading className="py-[60px]" />
+        ) : approvedMembers.length === 0 ? (
+          <AcademyEmptyText className="py-[60px] font-normal">등록된 관리자가 없습니다</AcademyEmptyText>
+        ) : (
+          <div className="mt-1">
+            {approvedMembers.map((member) => {
+              const GradeIcon = getGradeIcon(member.role, member.grade);
+              const isOwnerMember = member.role === 'owner';
+              const approvedAdminGradeCount = members.filter(
+                (m) => m.status === "approved" && m.role !== "owner" && (m.grade || "staff") === "admin"
+              ).length;
+              const isLastAdminGradeMember =
+                !isOwnerMember &&
+                (member.grade || "staff") === "admin" &&
+                approvedAdminGradeCount <= 1;
+              return (
+                <div key={member.id} className="flex items-center px-5 py-3.5">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-app-gray-50 text-app-gray-800">
+                    <GradeIcon className="h-5 w-5" strokeWidth={1.75} />
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
-      </CardContent>
+                  <div className="ml-3 min-w-0 flex-1">
+                    <p className="truncate text-[16px] font-semibold leading-[22px] text-app-text">
+                      {getMemberDisplayName(member.profile)}
+                    </p>
+                    {member.profile?.email && (
+                      <p className="truncate text-[12px] leading-[18px] text-app-gray-500">
+                        {member.profile.email}
+                      </p>
+                    )}
+                  </div>
+                  <div className="ml-2.5 flex shrink-0 items-center gap-1">
+                    {/* Grade selector - available to those with manage_members permission, but not for owner */}
+                    {hasManageMembersPermission && !isOwnerMember ? (
+                      <Select
+                        value={member.grade || 'staff'}
+                        onValueChange={(value) => {
+                          if (isLastAdminGradeMember && value !== "admin") {
+                            toast.error("현재 학원의 마지막 원장 직급은 다른 직급으로 변경할 수 없습니다");
+                            return;
+                          }
+                          void handleGradeChange(member.id, value);
+                        }}
+                      >
+                        <SelectTrigger className="h-[34px] w-[92px] rounded border-app-gray-100 px-2.5 text-[12px] font-medium text-app-gray-800">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {GRADE_OPTIONS.map((option) => (
+                            <SelectItem key={option.value} value={option.value}>
+                              <span className="flex items-center gap-2">
+                                <option.icon className="w-3 h-3" />
+                                {option.label}
+                              </span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <AcademyStatusBadge size="md" tone={isOwnerMember ? 'upcoming' : 'closed'}>
+                        {getGradeLabel(member.role, member.grade)}
+                      </AcademyStatusBadge>
+                    )}
+                    {/* Only show management buttons to owner */}
+                    {isAcademyOwner && member.role !== 'owner' && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="권한 설정"
+                          className="flex h-[34px] w-[30px] items-center justify-center text-app-gray-700"
+                          onClick={() => openPermissionDialog(member)}
+                        >
+                          <Settings className="h-[18px] w-[18px]" strokeWidth={1.75} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="멤버 제거"
+                          className="flex h-[34px] w-[30px] items-center justify-center text-app-gray-700"
+                          onClick={() => removeMember(member.id)}
+                        >
+                          <AcademyTintedIcon src={deleteIcon} size={18} />
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Permission Edit Dialog */}
       <Dialog open={!!editingMember} onOpenChange={() => setEditingMember(null)}>
-        <DialogContent>
+        <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>권한 설정</DialogTitle>
-            <DialogDescription>
+            <DialogTitle className="text-left text-[16px] font-bold leading-[22px] text-app-text">
+              권한 설정
+            </DialogTitle>
+            <DialogDescription className="text-left text-body-md text-app-gray-600">
               {editingMember ? (getMemberDisplayName(editingMember.profile) === "이름 없음" ? "관리자" : getMemberDisplayName(editingMember.profile)) : "관리자"}의 권한을 설정합니다
             </DialogDescription>
           </DialogHeader>
-          
-          <div className="space-y-4 py-4">
+
+          <div className="divide-y divide-app-gray-100">
             {editedPermissions && Object.entries(permissionLabels).map(([key, label]) => (
-              <div key={key} className="flex items-center justify-between">
-                <Label htmlFor={key} className="text-sm">{label}</Label>
+              <div key={key} className="flex h-12 items-center justify-between">
+                <Label htmlFor={key} className="text-body-md font-medium text-app-text">{label}</Label>
                 <Switch
                   id={key}
                   checked={editedPermissions[key as keyof AcademyMember['permissions']]}
@@ -577,17 +586,22 @@ const AcademyMemberManagement = ({ academyId }: AcademyMemberManagementProps) =>
             ))}
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingMember(null)}>
+          <DialogFooter className="flex-row gap-2 space-x-0 sm:space-x-0">
+            <Button
+              variant="ghost"
+              size="lg"
+              className="flex-1 bg-app-gray-50 text-app-gray-800 hover:bg-app-gray-100"
+              onClick={() => setEditingMember(null)}
+            >
               취소
             </Button>
-            <Button onClick={savePermissions} disabled={saving}>
+            <Button size="lg" className="flex-1" onClick={savePermissions} disabled={saving}>
               {saving ? '저장 중...' : '저장'}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </div>
   );
 };
 

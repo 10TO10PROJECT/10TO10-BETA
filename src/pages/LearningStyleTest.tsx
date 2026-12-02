@@ -1,9 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import AppTag from "@/components/app/AppTag";
 import { ChevronLeft, Sparkles } from "lucide-react";
 
 interface Question {
@@ -98,25 +96,23 @@ const LearningStyleTest = () => {
 
   if (isAnalyzing) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center px-4">
-        <div className="text-center space-y-6">
-          <div className="relative">
-            <div className="w-24 h-24 mx-auto rounded-full gradient-primary flex items-center justify-center animate-pulse">
-              <Sparkles className="w-12 h-12 text-primary-foreground" />
+      <div className="flex min-h-screen min-h-dvh flex-col bg-app-shell">
+        <div className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center justify-center bg-white px-6">
+          <div className="relative h-24 w-24">
+            <div className="absolute inset-0 rounded-full border-4 border-app-primary-70 animate-ping" />
+            <div className="relative flex h-24 w-24 items-center justify-center rounded-full bg-app-mint animate-pulse">
+              <Sparkles className="h-11 w-11 text-app-green2" strokeWidth={1.75} />
             </div>
-            <div className="absolute inset-0 w-24 h-24 mx-auto rounded-full border-4 border-primary/30 animate-ping" />
           </div>
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold text-foreground">성향 분석 중...</h2>
-            <p className="text-muted-foreground">
-              답변을 바탕으로 최적의 학원 유형을 찾고 있어요
-            </p>
-          </div>
-          <div className="flex justify-center gap-1">
+          <h2 className="mt-8 text-headline font-semibold text-app-text">성향 분석 중...</h2>
+          <p className="mt-2 text-center text-body-md text-app-gray-600">
+            답변을 바탕으로 최적의 학원 유형을 찾고 있어요
+          </p>
+          <div className="mt-6 flex justify-center gap-1">
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="w-2 h-2 rounded-full bg-primary animate-bounce"
+                className="h-2 w-2 rounded-full bg-app-main animate-bounce"
                 style={{ animationDelay: `${i * 0.2}s` }}
               />
             ))}
@@ -127,72 +123,72 @@ const LearningStyleTest = () => {
   }
 
   const question = questions[currentQuestion];
+  const options: { answer: Answer; label: string }[] = [
+    { answer: "A", label: question.optionA },
+    { answer: "B", label: question.optionB },
+  ];
 
   return (
-    <div className="min-h-screen bg-app-shell">
-      {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={handleBack}>
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex-1">
-            <Progress value={progress} className="h-2" />
-          </div>
-          <span className="text-sm text-muted-foreground font-medium">
+    <div className="flex min-h-screen min-h-dvh flex-col bg-app-shell">
+      <div className="mx-auto flex w-full max-w-lg flex-1 flex-col bg-white">
+        {/* 뒤로가기만 있는 상단 바 (앱 SignupBackAppBar) */}
+        <header className="flex h-14 shrink-0 items-center justify-between px-1">
+          <button
+            type="button"
+            aria-label="뒤로가기"
+            onClick={handleBack}
+            className="flex h-11 w-11 items-center justify-center text-app-gray-800"
+          >
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
+          </button>
+          <span className="pr-5 text-body-sm font-medium tabular-nums text-app-gray-600">
             {currentQuestion + 1}/{questions.length}
           </span>
-        </div>
-      </header>
+        </header>
 
-      {/* Main Content */}
-      <main className="max-w-lg mx-auto px-4 py-8">
-        <div className="space-y-8">
-          {/* Question Number */}
-          <div className="text-center">
-            <span className="inline-flex items-center justify-center w-10 h-10 rounded-full gradient-primary text-primary-foreground font-bold">
-              Q{question.id}
-            </span>
+        <main className="flex flex-1 flex-col px-6 pb-[35px] pt-1.5">
+          {/* 진행률 바 */}
+          <div
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(progress)}
+            className="h-2 overflow-hidden rounded bg-app-gray-50"
+          >
+            <div
+              className="h-full rounded bg-app-main transition-all duration-200"
+              style={{ width: `${progress}%` }}
+            />
           </div>
 
-          {/* Question */}
-          <h1 className="text-xl font-bold text-foreground text-center leading-relaxed">
-            {question.question}
-          </h1>
-
-          {/* Answer Options */}
-          <div className="space-y-4 pt-4">
-            <Card
-              className="p-6 cursor-pointer border-2 border-border hover:border-primary hover:shadow-lg transition-all duration-200 active:scale-[0.98]"
-              onClick={() => handleAnswer("A")}
-            >
-              <div className="flex items-center gap-4">
-                <span className="flex-shrink-0 w-10 h-10 rounded-full bg-primary/10 text-primary font-bold flex items-center justify-center">
-                  A
-                </span>
-                <p className="text-foreground font-medium">{question.optionA}</p>
-              </div>
-            </Card>
-
-            <Card
-              className="p-6 cursor-pointer border-2 border-border hover:border-primary hover:shadow-lg transition-all duration-200 active:scale-[0.98]"
-              onClick={() => handleAnswer("B")}
-            >
-              <div className="flex items-center gap-4">
-                <span className="flex-shrink-0 w-10 h-10 rounded-full bg-secondary text-secondary-foreground font-bold flex items-center justify-center">
-                  B
-                </span>
-                <p className="text-foreground font-medium">{question.optionB}</p>
-              </div>
-            </Card>
+          <div className="mt-8">
+            <AppTag>Q{question.id}</AppTag>
+            <h1 className="mt-2 text-headline-main font-semibold text-app-text">
+              {question.question}
+            </h1>
+            <p className="mt-2 text-body-sm text-app-gray-600">
+              직감적으로 더 가까운 답을 선택해주세요
+            </p>
           </div>
 
-          {/* Hint */}
-          <p className="text-center text-sm text-muted-foreground">
-            직감적으로 더 가까운 답을 선택해주세요
-          </p>
-        </div>
-      </main>
+          {/* 선택지: 누르면 바로 다음 문항으로 넘어간다 */}
+          <div className="mt-10 grid gap-3">
+            {options.map((option) => (
+              <button
+                type="button"
+                key={option.answer}
+                onClick={() => handleAnswer(option.answer)}
+                className="flex min-h-11 items-center gap-3 rounded-lg border border-app-gray-100 bg-white px-4 py-3 text-left transition-colors duration-150 hover:border-app-green2 hover:bg-app-green2/[0.12] active:border-app-green2 active:bg-app-green2/[0.12]"
+              >
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-app-mint text-body-sm font-semibold text-app-primary-dark">
+                  {option.answer}
+                </span>
+                <span className="text-body-md text-app-gray-800">{option.label}</span>
+              </button>
+            ))}
+          </div>
+        </main>
+      </div>
     </div>
   );
 };

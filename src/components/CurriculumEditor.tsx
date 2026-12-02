@@ -1,10 +1,11 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { Plus, Trash2, GripVertical, BookOpen, Save } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  ACADEMY_FIELD_CLASS,
+  AcademyDashedButton,
+} from "@/components/app/academy-profile/AcademyFormParts";
 
 interface CurriculumStep {
   title: string;
@@ -42,117 +43,93 @@ const CurriculumEditor = ({ curriculum, onChange, onSave, saving }: CurriculumEd
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <Label className="text-sm font-medium flex items-center gap-1">
-          <BookOpen className="w-4 h-4" />
-          커리큘럼 편집
-        </Label>
-        <Button
+    <div>
+      <div className="mb-2.5 flex items-center justify-between">
+        <p className="text-[13px] font-semibold leading-[18px] text-app-text">커리큘럼 편집</p>
+        <button
           type="button"
-          variant="outline"
-          size="sm"
           onClick={addStep}
-          className="gap-1"
+          className="inline-flex h-5 items-center rounded border border-app-gray-200 bg-white px-2 text-[11px] font-medium leading-none text-app-text-sub"
         >
-          <Plus className="w-4 h-4" />
-          단계 추가
-        </Button>
+          + 단계 추가
+        </button>
       </div>
 
       {curriculum.length === 0 ? (
-        <Card className="border-dashed">
-          <CardContent className="p-6 text-center">
-            <BookOpen className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
-            <p className="text-sm text-muted-foreground mb-3">
-              커리큘럼을 추가해보세요
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={addStep}
-              className="gap-1"
-            >
-              <Plus className="w-4 h-4" />
-              첫 단계 추가
-            </Button>
-          </CardContent>
-        </Card>
+        <AcademyDashedButton label="첫 단계 추가" onClick={addStep} />
       ) : (
         <div className="space-y-3">
           {curriculum.map((step, index) => (
-            <Card key={index} className="overflow-hidden">
-              <CardContent className="p-3">
-                <div className="flex items-start gap-2">
-                  <div className="flex flex-col items-center gap-1 pt-2">
-                    <div className="w-6 h-6 rounded-full bg-primary flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-primary-foreground">{index + 1}</span>
-                    </div>
-                    <div className="flex flex-col gap-0.5">
-                      <button
-                        type="button"
-                        onClick={() => moveStep(index, index - 1)}
-                        disabled={index === 0}
-                        className={cn(
-                          "p-0.5 rounded hover:bg-secondary transition-colors",
-                          index === 0 && "opacity-30 cursor-not-allowed"
-                        )}
-                      >
-                        <GripVertical className="w-3 h-3 text-muted-foreground rotate-180" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => moveStep(index, index + 1)}
-                        disabled={index === curriculum.length - 1}
-                        className={cn(
-                          "p-0.5 rounded hover:bg-secondary transition-colors",
-                          index === curriculum.length - 1 && "opacity-30 cursor-not-allowed"
-                        )}
-                      >
-                        <GripVertical className="w-3 h-3 text-muted-foreground" />
-                      </button>
-                    </div>
+            <div key={index} className="rounded-[10px] border border-app-gray-100 p-2.5">
+              <div className="flex items-start gap-2">
+                <div className="flex flex-col items-center gap-1 pt-2.5">
+                  <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-app-main">
+                    <span className="text-caption-md font-bold text-white">{index + 1}</span>
                   </div>
-                  
-                  <div className="flex-1 space-y-2">
-                    <Input
-                      value={step.title}
-                      onChange={(e) => updateStep(index, "title", e.target.value)}
-                      placeholder="단계 제목 (예: 기초 개념 학습)"
-                      className="text-sm"
-                    />
-                    <Input
-                      value={step.description}
-                      onChange={(e) => updateStep(index, "description", e.target.value)}
-                      placeholder="상세 설명 (선택)"
-                      className="text-sm"
-                    />
+                  <div className="flex flex-col">
+                    <button
+                      type="button"
+                      aria-label="위로 이동"
+                      onClick={() => moveStep(index, index - 1)}
+                      disabled={index === 0}
+                      className={cn(
+                        "rounded p-0.5 text-app-gray-500 transition-colors hover:bg-app-gray-50",
+                        index === 0 && "cursor-not-allowed opacity-30"
+                      )}
+                    >
+                      <ChevronUp className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      aria-label="아래로 이동"
+                      onClick={() => moveStep(index, index + 1)}
+                      disabled={index === curriculum.length - 1}
+                      className={cn(
+                        "rounded p-0.5 text-app-gray-500 transition-colors hover:bg-app-gray-50",
+                        index === curriculum.length - 1 && "cursor-not-allowed opacity-30"
+                      )}
+                    >
+                      <ChevronDown className="h-4 w-4" />
+                    </button>
                   </div>
-                  
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-destructive hover:bg-destructive/10"
-                    onClick={() => removeStep(index)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
                 </div>
-              </CardContent>
-            </Card>
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <Input
+                    value={step.title}
+                    onChange={(e) => updateStep(index, "title", e.target.value)}
+                    placeholder="단계 제목 (예: 기초 개념 학습)"
+                    className={ACADEMY_FIELD_CLASS}
+                  />
+                  <Input
+                    value={step.description}
+                    onChange={(e) => updateStep(index, "description", e.target.value)}
+                    placeholder="상세 설명 (선택)"
+                    className={ACADEMY_FIELD_CLASS}
+                  />
+                </div>
+
+                <button
+                  type="button"
+                  aria-label="단계 삭제"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center text-app-gray-500"
+                  onClick={() => removeStep(index)}
+                >
+                  <Trash2 className="h-[18px] w-[18px]" />
+                </button>
+              </div>
+            </div>
           ))}
         </div>
       )}
 
       {onSave && (
-        <Button 
-          onClick={onSave} 
+        <Button
+          onClick={onSave}
           disabled={saving}
-          className="w-full gap-2"
+          size="lg"
+          className="mt-4 w-full"
         >
-          <Save className="w-4 h-4" />
           {saving ? "저장 중..." : "커리큘럼 저장"}
         </Button>
       )}

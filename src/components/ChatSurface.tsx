@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, MoreHorizontal, RefreshCw, Sparkles } from "lucide-react";
+import { ChevronLeft, MoreHorizontal, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { useRoutePrefix } from "@/hooks/useRoutePrefix";
 import { MAX_RETRY_COUNT, useAgentChatSession } from "@/hooks/useAgentChatSession";
@@ -80,28 +80,40 @@ export function ChatSurface({
   const isSessionLimit = phase === "session_limit";
 
   return (
-    <div className="min-h-screen bg-muted flex flex-col max-w-lg mx-auto">
-      <header className="sticky top-0 z-40 bg-card border-b border-border shrink-0">
-        <div className="h-[52px] px-3.5 flex items-center gap-2.5">
-          <Button variant="ghost" size="icon" className="h-[30px] w-[30px] shrink-0" onClick={handleBack}>
-            <ArrowLeft className="w-5 h-5 text-muted-foreground" />
-          </Button>
-          <h1 className="flex-1 text-[15px] font-bold text-foreground">{title}</h1>
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-[30px] w-[30px] text-muted-foreground"
+    <div className="min-h-screen bg-app-shell">
+      <div className="mx-auto flex min-h-screen max-w-lg flex-col bg-app-gray-100">
+        {/* 헤더 (앱 채팅방과 같은 형태) */}
+        <header className="sticky top-0 z-40 flex shrink-0 items-center border-b border-app-gray-200 bg-app-gray-100 pb-2.5 pl-2 pr-2 pt-2">
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="뒤로"
+            className="flex h-11 w-11 shrink-0 items-center justify-center text-app-gray-700"
+          >
+            <ChevronLeft className="h-7 w-7" strokeWidth={1.75} />
+          </button>
+          <h1 className="ml-0.5 min-w-0 flex-1 truncate text-title-lg font-semibold text-app-gray-900">
+            {title}
+          </h1>
+          <div className="flex shrink-0 items-center">
+            <button
+              type="button"
+              className="flex h-11 w-11 items-center justify-center text-app-gray-700"
               onClick={resetSession}
               title="새 대화 시작"
+              aria-label="새 대화 시작"
             >
-              <RefreshCw className="w-4 h-4" />
-            </Button>
+              <RefreshCw className="h-5 w-5" strokeWidth={1.75} />
+            </button>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-[30px] w-[30px] text-muted-foreground">
-                  <MoreHorizontal className="w-4 h-4" />
-                </Button>
+                <button
+                  type="button"
+                  aria-label="더보기"
+                  className="flex h-11 w-11 items-center justify-center text-app-gray-700"
+                >
+                  <MoreHorizontal className="h-5 w-5" strokeWidth={1.75} />
+                </button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
                 {showPreferenceMenu && (
@@ -116,63 +128,63 @@ export function ChatSurface({
               </DropdownMenuContent>
             </DropdownMenu>
           </div>
-        </div>
-      </header>
+        </header>
 
-      <ProfileTagStrip profileTags={profileTags} />
+        <ProfileTagStrip profileTags={profileTags} />
 
-      {showSessionWarn && (
-        <SessionWarnBanner countdown={sessionCountdown} turnsRemaining={turnsRemaining} />
-      )}
+        {showSessionWarn && (
+          <SessionWarnBanner countdown={sessionCountdown} turnsRemaining={turnsRemaining} />
+        )}
 
-      <main className="flex-1 overflow-y-auto px-3.5 py-3.5 bg-muted/90">
-        <div className="space-y-3">
-          {isLoading && (
-            profileTags.length === 0 ? (
-              <AgentTypingIndicator />
-            ) : (
-              <>
+        <main className="flex-1 overflow-y-auto px-4 py-4">
+          <div className="space-y-4">
+            {isLoading && (
+              profileTags.length === 0 ? (
                 <AgentTypingIndicator />
-                <AcademyCardsSkeleton />
-              </>
-            )
-          )}
+              ) : (
+                <>
+                  <AgentTypingIndicator />
+                  <AcademyCardsSkeleton />
+                </>
+              )
+            )}
 
-          <AgentChatMessageList
-            messages={messages}
-            consumedQuickReplyIds={consumedQuickReplyIds}
-            expandedCardIds={expandedCardIds}
-            onQuickReplySelect={sendQuickReply}
-            onToggleCard={toggleCardExpand}
-            onCardConsult={handleCardConsult}
-            onCardViewDetail={handleCardViewDetail}
-            onRetry={retryLastTurn}
-            onReset={resetSession}
-            retryDisabled={isTyping}
-            retryCountdown={rateLimitCountdown}
-            maxRetriesReached={retryCount >= MAX_RETRY_COUNT}
-          />
+            <AgentChatMessageList
+              messages={messages}
+              consumedQuickReplyIds={consumedQuickReplyIds}
+              expandedCardIds={expandedCardIds}
+              onQuickReplySelect={sendQuickReply}
+              onToggleCard={toggleCardExpand}
+              onCardConsult={handleCardConsult}
+              onCardViewDetail={handleCardViewDetail}
+              onRetry={retryLastTurn}
+              onReset={resetSession}
+              retryDisabled={isTyping}
+              retryCountdown={rateLimitCountdown}
+              maxRetriesReached={retryCount >= MAX_RETRY_COUNT}
+            />
 
-          {isTyping && <AgentTypingIndicator />}
-          <div ref={messagesEndRef} />
-        </div>
-      </main>
+            {isTyping && <AgentTypingIndicator />}
+            <div ref={messagesEndRef} />
+          </div>
+        </main>
 
-      {isSessionLimit && (
-        <div className="shrink-0 px-3.5 py-2 bg-card border-t border-border">
-          <Button className="w-full gap-2" onClick={resetSession}>
-            <Sparkles className="w-4 h-4" />
-            새 대화 시작
-          </Button>
-        </div>
-      )}
+        {isSessionLimit && (
+          <div className="shrink-0 border-t border-app-gray-100 bg-white px-5 py-3">
+            <Button size="lg" className="w-full gap-2" onClick={resetSession}>
+              <Sparkles className="h-4 w-4" />
+              새 대화 시작
+            </Button>
+          </div>
+        )}
 
-      <AgentChatInput
-        placeholder={inputPlaceholder}
-        disabled={inputDisabled}
-        onSend={sendTurn}
-        autoFocus={autoFocus}
-      />
+        <AgentChatInput
+          placeholder={inputPlaceholder}
+          disabled={inputDisabled}
+          onSend={sendTurn}
+          autoFocus={autoFocus}
+        />
+      </div>
     </div>
   );
 }

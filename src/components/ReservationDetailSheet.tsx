@@ -1,14 +1,14 @@
+import type { ReactNode } from "react";
 import {
   Sheet,
   SheetContent,
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Calendar, Clock, MapPin, GraduationCap, User, MessageSquare, Map, Copy, Building2 } from "lucide-react";
+import { Map, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { formatStudentGrade } from "@/lib/formatStudentGrade";
+import { ReservationStatusChip } from "@/components/app/reservation/ReservationCard";
 
 interface ReservationDetailSheetProps {
   open: boolean;
@@ -40,6 +40,42 @@ interface ReservationDetailSheetProps {
   canCancel?: boolean;
 }
 
+/** 앱 LabelValueRow: 64px 폭 라벨(#6F7173) + 값(#1A1A1A) */
+const InfoRow = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex items-start text-body-md">
+    <dt className="w-16 shrink-0 text-app-gray-600">{label}</dt>
+    <dd className="min-w-0 flex-1 whitespace-pre-wrap break-words text-app-gray-900">{children}</dd>
+  </div>
+);
+
+const SectionCard = ({ title, children }: { title: string; children: ReactNode }) => (
+  <section className="px-5 pb-3 pt-[30px]">
+    <h3 className="text-title-lg font-semibold text-app-gray-900">{title}</h3>
+    <dl className="mt-3.5 space-y-3">{children}</dl>
+  </section>
+);
+
+const ADDRESS_ACTION_CLASS =
+  "flex h-[42px] flex-1 items-center justify-center gap-1.5 rounded bg-app-gray-50 text-body-sm font-medium text-app-gray-600";
+
+interface AddressActionsProps {
+  onCopy: () => void;
+  onOpenMap: () => void;
+}
+
+const AddressActions = ({ onCopy, onOpenMap }: AddressActionsProps) => (
+  <div className="mt-3 flex gap-[9px]">
+    <button type="button" className={ADDRESS_ACTION_CLASS} onClick={onCopy}>
+      <Copy className="h-3.5 w-3.5" />
+      주소 복사
+    </button>
+    <button type="button" className={ADDRESS_ACTION_CLASS} onClick={onOpenMap}>
+      <Map className="h-3.5 w-3.5" />
+      지도로 보기
+    </button>
+  </div>
+);
+
 const ReservationDetailSheet = ({
   open,
   onOpenChange,
@@ -53,19 +89,19 @@ const ReservationDetailSheet = ({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case "pending":
-        return <Badge variant="secondary" className="bg-amber-100 text-amber-700">대기중</Badge>;
+        return <ReservationStatusChip tone="waiting">대기중</ReservationStatusChip>;
       case "confirmed":
-        return <Badge variant="secondary" className="bg-blue-100 text-blue-700">확정</Badge>;
+        return <ReservationStatusChip tone="confirmed">확정</ReservationStatusChip>;
       case "completed":
-        return <Badge variant="secondary" className="bg-green-100 text-green-700">완료</Badge>;
+        return <ReservationStatusChip tone="done">완료</ReservationStatusChip>;
       case "cancelled":
-        return <Badge variant="destructive">취소됨</Badge>;
+        return <ReservationStatusChip tone="cancelled">취소됨</ReservationStatusChip>;
       case "recruiting":
-        return <Badge variant="default">모집중</Badge>;
+        return <ReservationStatusChip tone="confirmed">모집중</ReservationStatusChip>;
       case "closed":
-        return <Badge variant="secondary">마감</Badge>;
+        return <ReservationStatusChip tone="done">마감</ReservationStatusChip>;
       default:
-        return <Badge variant="outline">{status}</Badge>;
+        return <ReservationStatusChip tone="done">{status}</ReservationStatusChip>;
     }
   };
 
@@ -106,229 +142,117 @@ const ReservationDetailSheet = ({
   };
 
   const locationParts = parseLocation(data.seminarLocation);
+  const isReservation = type === "reservation";
+  const hasSeminarLocation = !isReservation && !!(locationParts.name || locationParts.address);
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="bottom"
-        className="rounded-t-2xl max-h-[80vh] flex flex-col p-0 overflow-hidden sm:max-w-md sm:mx-auto"
+        className="rounded-t-[20px] max-h-[80vh] flex flex-col gap-0 p-0 overflow-hidden bg-white sm:max-w-md sm:mx-auto"
       >
-        <SheetHeader className="flex-shrink-0 px-6 pt-6 pb-2">
-          <div className="flex items-center gap-2">
-            <SheetTitle className="text-lg">
-              {type === "reservation" ? "방문 상담 상세" : "설명회 신청 상세"}
-            </SheetTitle>
-            {type === "reservation" && data.status && getStatusBadge(data.status)}
-            {type === "seminar" && data.seminarStatus && getStatusBadge(data.seminarStatus)}
-          </div>
+        <SheetHeader className="flex-shrink-0 space-y-0 border-b border-app-gray-100 px-5 py-4">
+          <SheetTitle className="text-center text-title-md font-medium text-app-gray-900">
+            {isReservation ? "방문 상담 예약 내역" : "설명회 예약 내역"}
+          </SheetTitle>
         </SheetHeader>
 
-        <div className="flex-1 min-h-0 overflow-y-auto px-6 pb-6 space-y-4">
-          {/* Academy/Seminar Info */}
-          <div className="bg-muted/50 rounded-xl p-4">
-            <h3 className="font-semibold text-foreground mb-1">
-              {type === "reservation" ? data.academyName : data.seminarTitle}
-            </h3>
-            {type === "seminar" && data.seminarAcademyName && (
-              <p className="text-sm text-muted-foreground">{data.seminarAcademyName}</p>
+        <div className="flex-1 min-h-0 overflow-y-auto pb-6">
+          <div className="px-5 pb-3 pt-6">
+            {/* 상태 + 제목 */}
+            <div className="flex items-center gap-2">
+              {isReservation && data.status && getStatusBadge(data.status)}
+              {!isReservation && data.seminarStatus && getStatusBadge(data.seminarStatus)}
+              <h3 className="min-w-0 flex-1 line-clamp-2 text-title-lg font-semibold text-app-gray-900">
+                {isReservation ? data.academyName : data.seminarTitle}
+              </h3>
+            </div>
+            <div className="mt-2.5 h-px bg-app-gray-100" />
+
+            {/* 일정 · 장소 */}
+            <dl className="mt-3 space-y-2">
+              {isReservation && data.reservationDate && (
+                <>
+                  <InfoRow label="일정">
+                    {formatDate(data.reservationDate)}
+                    {data.reservationTime && ` ${data.reservationTime}`}
+                  </InfoRow>
+                  {data.academyAddress && <InfoRow label="장소">{data.academyAddress}</InfoRow>}
+                </>
+              )}
+
+              {!isReservation && data.seminarDate && (
+                <InfoRow label="일정">
+                  {formatDate(data.seminarDate)} {formatTime(data.seminarDate)}
+                </InfoRow>
+              )}
+
+              {hasSeminarLocation && (
+                <InfoRow label="장소">
+                  {locationParts.name && <span className="block">{locationParts.name}</span>}
+                  {locationParts.address && (
+                    <span className={locationParts.name ? "block text-body-sm text-app-gray-600" : "block"}>
+                      {locationParts.address}
+                    </span>
+                  )}
+                </InfoRow>
+              )}
+            </dl>
+
+            {isReservation && data.reservationDate && data.academyAddress && (
+              <AddressActions
+                onCopy={() => copyToClipboard(data.academyAddress || "")}
+                onOpenMap={() => {
+                  const encodedAddress = encodeURIComponent(data.academyAddress || "");
+                  window.open(`https://map.naver.com/v5/search/${encodedAddress}`, "_blank");
+                }}
+              />
+            )}
+
+            {hasSeminarLocation && (
+              <AddressActions
+                onCopy={() => copyToClipboard(locationParts.address || locationParts.name || "")}
+                onOpenMap={() => {
+                  const encodedLocation = encodeURIComponent(locationParts.address || locationParts.name || "");
+                  window.open(`https://map.naver.com/v5/search/${encodedLocation}`, "_blank");
+                }}
+              />
+            )}
+
+            {/* Cancel Button */}
+            {canCancel && onCancel && (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="mt-5 flex h-[46px] w-full items-center justify-center rounded-lg bg-app-gray-50 text-body-md font-medium text-app-gray-800"
+              >
+                {isReservation ? "예약 취소" : "신청 취소"}
+              </button>
             )}
           </div>
 
-          {/* Date & Time */}
-          <div className="space-y-3">
-            {type === "reservation" && data.reservationDate && (
-              <>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                    <Calendar className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">예약 날짜</p>
-                    <p className="font-medium">{formatDate(data.reservationDate)}</p>
-                  </div>
-                </div>
-                {data.reservationTime && (
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                      <Clock className="w-5 h-5 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-muted-foreground">예약 시간</p>
-                      <p className="font-medium">{data.reservationTime}</p>
-                    </div>
-                  </div>
-                )}
-                {data.academyAddress && (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                        <MapPin className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="text-xs text-muted-foreground">학원 주소</p>
-                        <p className="font-medium">{data.academyAddress}</p>
-                      </div>
-                    </div>
-                    <div className="flex gap-2 ml-[52px]">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 gap-1.5"
-                        onClick={() => copyToClipboard(data.academyAddress || "")}
-                      >
-                        <Copy className="w-3.5 h-3.5" />
-                        주소 복사
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="flex-1 gap-1.5"
-                        onClick={() => {
-                          const encodedAddress = encodeURIComponent(data.academyAddress || "");
-                          window.open(`https://map.naver.com/v5/search/${encodedAddress}`, "_blank");
-                        }}
-                      >
-                        <Map className="w-3.5 h-3.5" />
-                        지도로 보기
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
+          <div className="mt-3 h-3 bg-app-gray-100" />
 
-            {type === "seminar" && data.seminarDate && (
-              <>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                    <Calendar className="w-5 h-5 text-accent" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">설명회 날짜</p>
-                    <p className="font-medium">{formatDate(data.seminarDate)}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                    <Clock className="w-5 h-5 text-accent" />
-                  </div>
-                  <div>
-                    <p className="text-xs text-muted-foreground">설명회 시간</p>
-                    <p className="font-medium">{formatTime(data.seminarDate)}</p>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {type === "seminar" && (locationParts.name || locationParts.address) && (
-              <div className="space-y-2">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                    <MapPin className="w-5 h-5 text-accent" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-xs text-muted-foreground">장소</p>
-                    {locationParts.name && <p className="font-medium">{locationParts.name}</p>}
-                    {locationParts.address && (
-                      <p className="text-sm text-muted-foreground">{locationParts.address}</p>
-                    )}
-                  </div>
-                </div>
-                <div className="flex gap-2 ml-[52px]">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 gap-1.5"
-                    onClick={() => copyToClipboard(locationParts.address || locationParts.name || "")}
-                  >
-                    <Copy className="w-3.5 h-3.5" />
-                    주소 복사
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="flex-1 gap-1.5"
-                    onClick={() => {
-                      const encodedLocation = encodeURIComponent(locationParts.address || locationParts.name || "");
-                      window.open(`https://map.naver.com/v5/search/${encodedLocation}`, "_blank");
-                    }}
-                  >
-                    <Map className="w-3.5 h-3.5" />
-                    지도로 보기
-                  </Button>
-                </div>
-              </div>
-            )}
-          </div>
+          {/* 설명회 주최 정보 */}
+          {!isReservation && data.seminarAcademyName && (
+            <SectionCard title="설명회 정보">
+              <InfoRow label="주최">{data.seminarAcademyName}</InfoRow>
+            </SectionCard>
+          )}
 
           {/* Student Info */}
-          <div className="space-y-3 pt-2 border-t">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
-                <User className="w-5 h-5 text-foreground" />
-              </div>
-              <div>
-                <p className="text-xs text-muted-foreground">학생 이름</p>
-                <p className="font-medium">{data.studentName}</p>
-              </div>
-            </div>
-
+          <SectionCard title="학생 정보">
+            <InfoRow label="학생명">{data.studentName}</InfoRow>
             {data.studentGrade && (
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
-                  <GraduationCap className="w-5 h-5 text-foreground" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">학년</p>
-                  <p className="font-medium">{formatStudentGrade(data.studentGrade)}</p>
-                </div>
-              </div>
+              <InfoRow label="학년">{formatStudentGrade(data.studentGrade)}</InfoRow>
             )}
-
-            {type === "seminar" && data.attendeeCount && (
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center">
-                  <User className="w-5 h-5 text-foreground" />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">참석 인원</p>
-                  <p className="font-medium">{data.attendeeCount}명</p>
-                </div>
-              </div>
+            {!isReservation && data.attendeeCount && (
+              <InfoRow label="참석 인원">{data.attendeeCount}명</InfoRow>
             )}
-          </div>
-
-          {/* Message */}
-          {data.message && (
-            <div className="pt-2 border-t">
-              <div className="flex items-start gap-3">
-                <div className="w-10 h-10 rounded-lg bg-secondary flex items-center justify-center flex-shrink-0">
-                  <MessageSquare className="w-5 h-5 text-foreground" />
-                </div>
-                <div className="flex-1">
-                  <p className="text-xs text-muted-foreground mb-1">
-                    {type === "reservation" ? "상담 요청사항" : "질문/요청사항"}
-                  </p>
-                  <p className="text-sm text-foreground bg-muted/50 rounded-lg p-3">
-                    {data.message}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Cancel Button */}
-          {canCancel && onCancel && (
-            <div className="pt-4">
-              <Button 
-                variant="destructive" 
-                className="w-full"
-                onClick={onCancel}
-              >
-                {type === "reservation" ? "예약 취소" : "신청 취소"}
-              </Button>
-            </div>
-          )}
+            {data.message && (
+              <InfoRow label={isReservation ? "요청사항" : "문의사항"}>{data.message}</InfoRow>
+            )}
+          </SectionCard>
         </div>
       </SheetContent>
     </Sheet>

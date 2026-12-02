@@ -1,10 +1,12 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Loader2, Calendar, Newspaper, ChevronRight } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import Logo from "@/components/Logo";
+import AppTag from "@/components/app/AppTag";
+import EmptyState from "@/components/app/EmptyState";
+import UnderlineTabs from "@/components/app/UnderlineTabs";
+import { PostListTile, PostMetaRow } from "@/components/app/community/PostListTile";
 import { format, differenceInDays } from "date-fns";
 import { ko } from "date-fns/locale";
 import SuperAdminBottomNavigation from "@/components/SuperAdminBottomNavigation";
@@ -49,6 +51,17 @@ interface Seminar {
     user_name: string | null;
   } | null;
 }
+
+const COMMUNITY_TABS = [
+  { value: "feed", label: "피드" },
+  { value: "seminars", label: "설명회" },
+];
+
+const LoadingView = () => (
+  <div className="flex justify-center py-24">
+    <Loader2 className="h-7 w-7 animate-spin text-app-green2" />
+  </div>
+);
 
 const SuperAdminCommunityViewPage = () => {
   const navigate = useNavigate();
@@ -189,135 +202,104 @@ const SuperAdminCommunityViewPage = () => {
   };
 
   return (
-    <div className="min-h-screen bg-app-shell pb-20">
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center">
-          <h1 className="font-semibold text-foreground">커뮤니티</h1>
+    <div className="min-h-screen bg-app-shell pb-28">
+      {/* 제목 줄 + 피드/설명회 탭 */}
+      <div className="sticky top-0 z-40">
+        <div className="mx-auto max-w-lg bg-white">
+          <header className="flex items-center justify-between px-5 py-2.5">
+            <h1 className="text-headline font-semibold text-app-text">커뮤니티</h1>
+            <Logo size="sm" showText={false} />
+          </header>
+          <UnderlineTabs tabs={COMMUNITY_TABS} value={activeTab} onChange={setActiveTab} />
         </div>
-      </header>
+      </div>
 
-      <main className="max-w-lg mx-auto">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="w-full justify-start rounded-none border-b bg-transparent h-12 p-0">
-            <TabsTrigger 
-              value="feed" 
-              className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
-            >
-              <Newspaper className="w-4 h-4 mr-2" />
-              피드
-            </TabsTrigger>
-            <TabsTrigger 
-              value="seminars" 
-              className="flex-1 rounded-none border-b-2 border-transparent data-[state=active]:border-primary data-[state=active]:bg-transparent"
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              설명회
-            </TabsTrigger>
-          </TabsList>
+      <main className="mx-auto min-h-[60vh] max-w-lg bg-white">
+        {activeTab === "feed" && (
+          loading ? (
+            <LoadingView />
+          ) : posts.length === 0 ? (
+            <EmptyState message="게시물이 없습니다" className="py-[120px] [&>p]:text-title-md" />
+          ) : (
+            <div className="divide-y divide-app-gray-100 border-b border-app-gray-100 pt-2">
+              {posts.map((post) => (
+                <PostListTile
+                  key={post.id}
+                  header={!post.academy_id ? <AppTag tone="mint">운영자</AppTag> : undefined}
+                  title={post.title}
+                  preview={post.body}
+                  meta={
+                    <PostMetaRow
+                      texts={[getDisplayName(post), format(new Date(post.created_at), 'yyyy.MM.dd')]}
+                      likeCount={post.like_count}
+                      showCommentCount={false}
+                    />
+                  }
+                  onClick={() => navigate(`/super/post/${post.id}`)}
+                />
+              ))}
+            </div>
+          )
+        )}
 
-          <TabsContent value="feed" className="mt-0">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              </div>
-            ) : posts.length === 0 ? (
-              <div className="text-center py-12 px-4">
-                <Newspaper className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">게시물이 없습니다</p>
-              </div>
-            ) : (
-              <div className="divide-y divide-border">
-                {posts.map((post) => (
+        {activeTab === "seminars" && (
+          loading ? (
+            <LoadingView />
+          ) : seminars.length === 0 ? (
+            <EmptyState message="예정된 설명회가 없습니다" className="py-[120px] [&>p]:text-title-md" />
+          ) : (
+            <div className="grid grid-cols-2 gap-x-3 gap-y-5 px-5 py-4">
+              {seminars.map((seminar) => {
+                const dDay = getDDay(seminar.date);
+                const isUrgent = dDay === "D-Day" || (dDay.startsWith("D-") && parseInt(dDay.slice(2)) <= 3);
+
+                return (
                   <div
-                    key={post.id}
-                    className="p-4 cursor-pointer hover:bg-muted/50"
-                    onClick={() => navigate(`/super/post/${post.id}`)}
+                    key={seminar.id}
+                    className="min-w-0 cursor-pointer"
+                    onClick={() => navigate(`/super/seminar/${seminar.id}`)}
                   >
-                    <div className="flex items-center gap-2 mb-2">
-                      <span className="font-medium text-sm">{getDisplayName(post)}</span>
-                      {!post.academy_id && (
-                        <Badge variant="secondary" className="text-xs">운영자</Badge>
+                    <div className="relative aspect-square overflow-hidden rounded-xl bg-app-gray-100">
+                      {seminar.image_url ? (
+                        <img
+                          src={seminar.image_url}
+                          alt={seminar.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full w-full items-center justify-center bg-app-mint">
+                          <span className="text-3xl">📚</span>
+                        </div>
                       )}
+                      <span
+                        className={`absolute left-2 top-2 rounded px-2 py-0.5 text-caption-md font-semibold ${
+                          isUrgent
+                            ? "bg-app-error text-white"
+                            : "bg-app-green2 text-white"
+                        }`}
+                      >
+                        {dDay}
+                      </span>
                     </div>
-                    <h3 className="font-semibold text-foreground mb-1">{post.title}</h3>
-                    {post.body && (
-                      <p className="text-sm text-muted-foreground line-clamp-2">{post.body}</p>
-                    )}
-                    <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                      <span>{format(new Date(post.created_at), 'yyyy.MM.dd')}</span>
-                      <span>•</span>
-                      <span>좋아요 {post.like_count}</span>
+                    <div className="pt-2.5">
+                      <p className="truncate text-body-sm text-app-gray-600">
+                        {seminar.academy_id && seminar.academy
+                          ? seminar.academy.name
+                          : (seminar.author?.user_name || "운영자")}
+                      </p>
+                      <h4 className="mt-1 line-clamp-2 text-body-md font-medium text-app-gray-900">
+                        {seminar.title}
+                      </h4>
+                      <p className="mt-1 text-body-sm text-app-gray-700">
+                        {format(new Date(seminar.date), "M/d(EEE) a h시", { locale: ko })}
+                      </p>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </TabsContent>
-
-          <TabsContent value="seminars" className="mt-0 p-4">
-            {loading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-8 h-8 animate-spin text-primary" />
-              </div>
-            ) : seminars.length === 0 ? (
-              <div className="text-center py-12">
-                <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-3" />
-                <p className="text-muted-foreground">예정된 설명회가 없습니다</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-3">
-                {seminars.map((seminar) => {
-                  const dDay = getDDay(seminar.date);
-                  const isUrgent = dDay === "D-Day" || (dDay.startsWith("D-") && parseInt(dDay.slice(2)) <= 3);
-                  
-                  return (
-                    <Card
-                      key={seminar.id}
-                      className="overflow-hidden cursor-pointer hover:shadow-lg transition-shadow"
-                      onClick={() => navigate(`/super/seminar/${seminar.id}`)}
-                    >
-                      <div className="relative aspect-square bg-muted">
-                        {seminar.image_url ? (
-                          <img
-                            src={seminar.image_url}
-                            alt={seminar.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
-                            <span className="text-3xl">📚</span>
-                          </div>
-                        )}
-                        <Badge
-                          className={`absolute top-2 left-2 text-xs ${
-                            isUrgent
-                              ? "bg-destructive text-destructive-foreground"
-                              : "bg-primary text-primary-foreground"
-                          }`}
-                        >
-                          {dDay}
-                        </Badge>
-                      </div>
-                      <div className="p-3">
-                        <p className="text-xs text-muted-foreground mb-1 truncate">
-                          {seminar.academy_id && seminar.academy 
-                            ? seminar.academy.name 
-                            : (seminar.author?.user_name || "운영자")}
-                        </p>
-                        <h4 className="font-medium text-foreground text-sm line-clamp-2 leading-tight mb-2">
-                          {seminar.title}
-                        </h4>
-                        <p className="text-xs text-muted-foreground">
-                          {format(new Date(seminar.date), "M/d(EEE) a h시", { locale: ko })}
-                        </p>
-                      </div>
-                    </Card>
-                  );
-                })}
-              </div>
-            )}
-          </TabsContent>
-        </Tabs>
+                );
+              })}
+            </div>
+          )
+        )}
       </main>
 
       <SuperAdminBottomNavigation />

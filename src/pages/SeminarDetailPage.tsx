@@ -2,14 +2,13 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import type { SurveyField, SurveyAnswer } from "@/types/surveyField";
 import { supabase } from "@/integrations/supabase/client";
-import Logo from "@/components/Logo";
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
-import { Progress } from "@/components/ui/progress";
 import ImageCarouselWithIndicators from "@/components/ImageCarouselWithIndicators";
+import AppHeader from "@/components/app/AppHeader";
+import AppBottomBar from "@/components/app/AppBottomBar";
 import {
   Drawer,
   DrawerContent,
@@ -18,25 +17,10 @@ import {
   DrawerTitle,
 } from "@/components/ui/drawer";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  ArrowLeft,
-  Calendar,
-  Clock,
-  MapPin,
-  Users,
-  Building2,
-  GraduationCap,
-  CheckCircle2,
   Share2,
   Heart,
   AlertCircle,
-  Check,
+  Image as ImageIcon,
   Minus,
   Plus,
 } from "lucide-react";
@@ -109,32 +93,62 @@ interface CountStepperProps {
   onChange: (value: number) => void;
 }
 
+/** 앱 신청 화면의 인원 카운터: − | 테두리 상자(N명) | + */
 const CountStepper = ({ label, value, min, max, onChange }: CountStepperProps) => (
-  <div className="flex items-center justify-between rounded-xl border border-border px-3 py-2">
-    <span className="text-sm font-bold text-foreground">{label}</span>
-    <div className="flex items-center gap-2.5">
-      <button
-        type="button"
-        aria-label={`${label} 인원 줄이기`}
-        disabled={value <= min}
-        onClick={() => onChange(value - 1)}
-        className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground transition-opacity disabled:opacity-40"
-      >
-        <Minus className="h-3.5 w-3.5" />
-      </button>
-      <span className="w-4 text-center text-sm font-bold tabular-nums text-foreground">{value}</span>
-      <button
-        type="button"
-        aria-label={`${label} 인원 늘리기`}
-        disabled={value >= max}
-        onClick={() => onChange(value + 1)}
-        className="flex h-7 w-7 items-center justify-center rounded-full bg-muted text-muted-foreground transition-opacity disabled:opacity-40"
-      >
-        <Plus className="h-3.5 w-3.5" />
-      </button>
+  <div className="flex items-center">
+    <span className="w-12 shrink-0 text-body-md text-app-text">{label}</span>
+    <button
+      type="button"
+      aria-label={`${label} 인원 줄이기`}
+      disabled={value <= min}
+      onClick={() => onChange(value - 1)}
+      className="flex h-[52px] w-11 shrink-0 items-center justify-center text-app-gray-400 disabled:text-app-gray-300"
+    >
+      <Minus className="h-6 w-6" />
+    </button>
+    <div className="flex h-11 flex-1 items-center justify-center gap-1 rounded border border-app-gray-100 bg-white text-body-md text-app-text">
+      <span className="tabular-nums">{value}</span>
+      <span>명</span>
     </div>
+    <button
+      type="button"
+      aria-label={`${label} 인원 늘리기`}
+      disabled={value >= max}
+      onClick={() => onChange(value + 1)}
+      className="flex h-[52px] w-11 shrink-0 items-center justify-center text-app-green2 disabled:text-app-gray-300"
+    >
+      <Plus className="h-6 w-6" />
+    </button>
   </div>
 );
+
+/** 앱 SeminarTag: radius 4, 좌우 8·상하 2, 12px Medium */
+const SeminarTag = ({ className, children }: { className: string; children: ReactNode }) => (
+  <span className={`inline-flex items-center rounded px-2 py-0.5 text-body-sm font-medium ${className}`}>
+    {children}
+  </span>
+);
+
+/** 앱 LabelValueRow: 40px 폭 라벨(#9B9B9B) + 값(#4A4A4A) */
+const DetailRow = ({ label, children }: { label: string; children: ReactNode }) => (
+  <div className="flex items-start text-body-md">
+    <dt className="w-10 shrink-0 text-app-gray-500">{label}</dt>
+    <dd className="min-w-0 flex-1 text-app-gray-800">{children}</dd>
+  </div>
+);
+
+const APPLY_INPUT_CLASS = "h-11 rounded px-2 placeholder:text-app-gray-400";
+const APPLY_LABEL_CLASS = "block text-body-md font-normal text-app-text";
+const PRIMARY_CTA_CLASS =
+  "w-full rounded-lg bg-app-main text-title-md font-medium text-white hover:bg-app-main/90";
+
+function renderBoldText(text: string, strongClassName?: string) {
+  return text.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
+    part.startsWith("**") && part.endsWith("**")
+      ? <strong key={i} className={strongClassName}>{part.slice(2, -2)}</strong>
+      : part
+  );
+}
 
 /** 직접 링크로 들어온 경우(앱 내 이전 페이지 없음) true */
 function isDirectEntry(): boolean {
@@ -402,7 +416,7 @@ const SeminarDetailPage = () => {
   if (loading) {
     return (
       <div className="min-h-screen bg-app-shell flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-app-main" />
       </div>
     );
   }
@@ -418,9 +432,9 @@ const SeminarDetailPage = () => {
 
   if (!seminar) {
     return (
-      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center gap-4 p-4">
-        <AlertCircle className="w-16 h-16 text-muted-foreground" />
-        <p className="text-muted-foreground text-center">설명회를 찾을 수 없습니다</p>
+      <div className="min-h-screen bg-app-shell flex flex-col items-center justify-center gap-4 px-6">
+        <AlertCircle className="w-12 h-12 text-app-gray-400" />
+        <p className="text-title-md text-app-gray-600 text-center">설명회를 찾을 수 없습니다</p>
         <Button onClick={handleBackToMain}>뒤로 가기</Button>
       </div>
     );
@@ -441,6 +455,12 @@ const SeminarDetailPage = () => {
   const completionMessage: string | null = (seminar as any).completion_message || null;
   const canSubmit = !submitting && !!parentName.trim() && !!parentPhone.trim();
 
+  const organizerName = seminar.academy
+    ? seminar.academy.name
+    : seminar.author
+      ? seminar.author.user_name || "운영자"
+      : "";
+
   // Generate tags
   const tags: string[] = [];
   if (seminar.target_grade) tags.push(`#${seminar.target_grade}`);
@@ -449,24 +469,32 @@ const SeminarDetailPage = () => {
   return (
     <div className={`min-h-screen bg-app-shell ${content?.cta?.note ? "pb-36" : "pb-28"}`}>
       {/* Header */}
-      <header className="sticky top-0 bg-card/80 backdrop-blur-lg border-b border-border z-40">
-        <div className="max-w-lg mx-auto px-4 h-14 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={handleBackToMain}>
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <Logo size="sm" showText={false} />
-          </div>
-          <div className="flex items-center gap-1">
-            <Button variant="ghost" size="icon" onClick={handleLike}>
-              <Heart className={`w-5 h-5 ${isLiked ? "fill-destructive text-destructive" : ""}`} />
-            </Button>
-            <Button variant="ghost" size="icon" onClick={handleShare}>
-              <Share2 className="w-5 h-5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AppHeader
+        showLogo
+        title={seminar.title}
+        onBack={handleBackToMain}
+        className="[&_h1]:max-w-[calc(100%-11rem)] [&_h1]:font-medium"
+        trailing={
+          <>
+            <button
+              type="button"
+              aria-label="찜하기"
+              onClick={handleLike}
+              className="flex h-10 w-10 items-center justify-center text-app-gray-800"
+            >
+              <Heart className={`h-[22px] w-[22px] ${isLiked ? "fill-app-favorite text-app-favorite" : ""}`} strokeWidth={1.75} />
+            </button>
+            <button
+              type="button"
+              aria-label="공유하기"
+              onClick={handleShare}
+              className="flex h-10 w-10 items-center justify-center text-app-gray-800"
+            >
+              <Share2 className="h-[22px] w-[22px]" strokeWidth={1.75} />
+            </button>
+          </>
+        }
+      />
 
       {/* Hero Image(s) */}
       {(() => {
@@ -496,7 +524,7 @@ const SeminarDetailPage = () => {
         } else {
           // Single or no image
           return (
-            <div className="max-w-lg mx-auto bg-gradient-to-br from-primary/20 via-accent/10 to-secondary/30 flex items-center justify-center">
+            <div className="max-w-lg mx-auto bg-app-gray-200 flex items-center justify-center">
               {imageUrls.length === 1 ? (
                 <img
                   src={imageUrls[0]}
@@ -504,11 +532,8 @@ const SeminarDetailPage = () => {
                   className="block w-full h-auto"
                 />
               ) : (
-                <div className="text-center p-6">
-                  <div className="w-24 h-24 rounded-full bg-primary/20 flex items-center justify-center mx-auto mb-3">
-                    <GraduationCap className="w-12 h-12 text-primary" />
-                  </div>
-                  <p className="text-sm text-muted-foreground font-medium">설명회 포스터</p>
+                <div className="flex aspect-[5/3] w-full items-center justify-center" aria-label="설명회 포스터 없음">
+                  <ImageIcon className="h-12 w-12 text-app-gray-400" strokeWidth={1.5} />
                 </div>
               )}
             </div>
@@ -517,224 +542,172 @@ const SeminarDetailPage = () => {
       })()}
 
       {/* Content */}
-      <main className="max-w-lg mx-auto px-4 py-6">
-        {/* Academy/Author Info */}
-        {(seminar.academy || seminar.author) && (
-          <div className="flex items-center gap-3 mb-4">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden ${seminar.academy ? 'bg-secondary' : 'bg-primary/20'}`}>
+      <main className="max-w-lg mx-auto">
+        <div className="px-5 py-5">
+          {/* D-Day · 모집 상태 · 주최 · 대상/과목 태그 */}
+          <div className="flex flex-wrap gap-1">
+            {dDay && (
+              <SeminarTag className={`text-white ${dDay === "D-Day" || isUrgent ? "bg-app-error-strong" : "bg-app-blue"}`}>
+                {dDay}
+              </SeminarTag>
+            )}
+            <SeminarTag className="bg-app-blue-bg text-app-gray-800">
+              {seminar.status === "recruiting" ? (isUrgent ? "마감임박" : "모집중") : "마감"}
+            </SeminarTag>
+            {organizerName && (
+              <SeminarTag className="bg-app-gray-50 text-app-gray-800">{organizerName}</SeminarTag>
+            )}
+            {tags.map((tag, idx) => (
+              <SeminarTag key={idx} className="bg-app-gray-50 text-app-gray-800">{tag}</SeminarTag>
+            ))}
+          </div>
+
+          {/* Title */}
+          <h1 className="mt-2 text-title-lg font-medium text-app-text">{seminar.title}</h1>
+
+          {/* Academy/Author Info */}
+          {(seminar.academy || seminar.author) && (
+            <div className="mt-1.5 flex items-center gap-1">
               {seminar.academy?.profile_image ? (
                 <img
                   src={seminar.academy.profile_image}
                   alt={seminar.academy.name}
-                  className="w-full h-full object-cover"
+                  className="h-4 w-4 rounded-lg object-cover"
                 />
               ) : (
-                <Building2 className="w-5 h-5 text-primary" />
+                <span className="h-4 w-4 rounded-full bg-[#FFCC80]" aria-hidden />
               )}
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-muted-foreground">
-                {seminar.academy ? seminar.academy.name : (seminar.author?.user_name || '운영자')}
-              </span>
+              <span className="text-body-md text-app-gray-700">{organizerName}</span>
               {!seminar.academy && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-600">운영자</span>
+                <SeminarTag className="ml-1 bg-app-yellow-bg text-app-coral">운영자</SeminarTag>
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Title */}
-        <h1 className="text-2xl font-bold text-foreground mb-3 leading-tight">
-          {seminar.title}
-        </h1>
+          {/* 날짜 · 장소 · 인원 */}
+          <dl className="mt-6 space-y-2">
+            <DetailRow label="날짜">
+              {formatDate(seminar.date)} {formatTime(seminar.date)}
+            </DetailRow>
+            <DetailRow label="장소">
+              {seminarLocation.name || seminarLocation.address ? (
+                <>
+                  {seminarLocation.name && <span className="block">{seminarLocation.name}</span>}
+                  {seminarLocation.address && (
+                    <span className={seminarLocation.name ? "block text-body-sm text-app-gray-600" : "block"}>
+                      {seminarLocation.address}
+                    </span>
+                  )}
+                </>
+              ) : (
+                "장소 미정"
+              )}
+            </DetailRow>
+            <DetailRow label="인원">
+              {applicationCount}/{capacity}명
+            </DetailRow>
+          </dl>
 
-        {/* Status & D-Day Badges - moved from image */}
-        <div className="flex items-center gap-2 mb-4">
-          <Badge
-            className={`${
-              seminar.status === "recruiting"
-                ? isUrgent
-                  ? "bg-destructive text-destructive-foreground"
-                  : "bg-primary text-primary-foreground"
-                : "bg-muted text-muted-foreground"
-            } px-3 py-1 text-xs font-semibold`}
-          >
-            {seminar.status === "recruiting" ? (isUrgent ? "마감임박" : "모집중") : "마감"}
-          </Badge>
-          {dDay && (
-            <Badge
-              className={`${
-                dDay === "D-Day" || isUrgent
-                  ? "bg-destructive/20 text-destructive border border-destructive/30"
-                  : "bg-secondary text-secondary-foreground"
-              } px-3 py-1 text-xs font-bold`}
+          {/* 모집 현황 진행바 */}
+          <div className="mt-4">
+            <div
+              role="progressbar"
+              aria-label="모집 현황"
+              aria-valuemin={0}
+              aria-valuemax={capacity}
+              aria-valuenow={applicationCount}
+              className="h-1.5 w-full overflow-hidden rounded-full bg-app-gray-100"
             >
-              {dDay}
-            </Badge>
+              <div
+                className="h-full rounded-full bg-app-main transition-all"
+                style={{ width: `${Math.min(100, Math.max(0, fillRate))}%` }}
+              />
+            </div>
+            <p className={`mt-2 text-body-sm ${remainingSpots <= 5 ? "text-app-error-strong" : "text-app-gray-600"}`}>
+              {remainingSpots > 0
+                ? `${remainingSpots}자리 남음${remainingSpots <= 5 ? " - 서두르세요!" : ""}`
+                : "마감되었습니다"}
+            </p>
+          </div>
+
+          {content?.deadline && (
+            <div className="mt-4">
+              <SeminarDeadlineBand deadline={content.deadline} />
+            </div>
           )}
         </div>
 
-        {/* Tags */}
-        {tags.length > 0 && (
-          <div className="flex flex-wrap gap-2 mb-6">
-            {tags.map((tag, idx) => (
-              <span
-                key={idx}
-                className="px-3 py-1.5 bg-secondary/60 text-secondary-foreground text-sm font-medium rounded-full"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
+        <div className="my-[5px] h-[1.2px] bg-app-gray-100" />
 
-        {/* Info Cards */}
-        <div className="grid grid-cols-2 gap-3 mb-6">
-          <div className="bg-card border border-border rounded-xl p-4 shadow-card">
-            <div className="flex items-center gap-2 text-primary mb-2">
-              <Calendar className="w-5 h-5" />
-              <span className="text-xs font-semibold">날짜</span>
-            </div>
-            <p className="text-sm font-bold text-foreground">
-              {formatDate(seminar.date)}
-            </p>
-          </div>
-          <div className="bg-card border border-border rounded-xl p-4 shadow-card">
-            <div className="flex items-center gap-2 text-primary mb-2">
-              <Clock className="w-5 h-5" />
-              <span className="text-xs font-semibold">시간</span>
-            </div>
-            <p className="text-sm font-bold text-foreground">
-              {formatTime(seminar.date)}
-            </p>
-          </div>
-          {(() => {
-            const { name: locName, address: locAddress } = seminarLocation;
-            return (
-              <div className="bg-card border border-border rounded-xl p-4 col-span-2 shadow-card">
-                <div className="flex items-center gap-2 text-primary mb-2">
-                  <MapPin className="w-5 h-5" />
-                  <span className="text-xs font-semibold">장소</span>
-                </div>
-                {locName || locAddress ? (
-                  <div className="space-y-1">
-                    {locName && <p className="text-sm font-bold text-foreground">{locName}</p>}
-                    {locAddress && <p className="text-xs text-muted-foreground">{locAddress}</p>}
-                  </div>
-                ) : (
-                  <p className="text-sm font-medium text-foreground">장소 미정</p>
-                )}
+        <div className="px-5 py-5">
+          {content ? (
+            <SeminarContentSections content={content} />
+          ) : (
+            <section>
+              <h2 className="text-title-lg font-semibold text-app-gray-900">설명회 안내</h2>
+              <div className="mt-3 whitespace-pre-wrap text-body-md leading-[1.5] text-app-gray-900">
+                {seminar.description ? renderBoldText(seminar.description) : "상세 내용이 없습니다."}
               </div>
-            );
-          })()}
-        </div>
+            </section>
+          )}
 
-        {content?.deadline && <SeminarDeadlineBand deadline={content.deadline} />}
-
-        {/* Capacity with Progress */}
-        <div className={`bg-card border border-border rounded-xl p-4 shadow-card ${content ? "mb-8" : "mb-6"}`}>
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2 text-primary">
-              <Users className="w-5 h-5" />
-              <span className="text-xs font-semibold">모집 현황</span>
-            </div>
-            <span className="text-sm font-bold text-foreground">
-              {applicationCount} / {capacity}명
-            </span>
-          </div>
-          <Progress value={fillRate} className="h-2.5 mb-2" />
-          <p className={`text-xs font-medium ${remainingSpots <= 5 ? "text-destructive" : "text-muted-foreground"}`}>
-            {remainingSpots > 0 
-              ? `${remainingSpots}자리 남음${remainingSpots <= 5 ? " - 서두르세요!" : ""}` 
-              : "마감되었습니다"}
-          </p>
-        </div>
-
-        {content ? (
-          <SeminarContentSections content={content} />
-        ) : (
-          <div className="mb-6">
-            <h2 className="font-bold text-foreground text-lg mb-3">설명회 안내</h2>
-            <div className="bg-card border border-border rounded-xl p-5 shadow-card">
-              <div className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
-                {seminar.description
-                  ? seminar.description.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
-                      part.startsWith('**') && part.endsWith('**')
-                        ? <strong key={i}>{part.slice(2, -2)}</strong>
-                        : part
-                    )
-                  : "상세 내용이 없습니다."}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* My Application Status */}
-        {hasApplied && myApplication && (
-          <div className="mb-6">
-            <div className="bg-primary/10 border border-primary/20 rounded-xl p-5">
-              <div className="flex items-center gap-2 text-primary mb-3">
-                <CheckCircle2 className="w-6 h-6" />
-                <span className="font-bold text-lg">신청 완료</span>
-              </div>
-              <p className="text-sm text-foreground">
-                <span className="font-semibold">{myApplication.student_name}</span>
-              </p>
+          {/* My Application Status */}
+          {hasApplied && myApplication && (
+            <div className="mt-6 rounded-lg bg-app-mint px-4 py-4">
+              <p className="text-title-md font-semibold text-app-gray-900">신청 완료</p>
+              <p className="mt-1 text-body-md font-medium text-app-primary-deep">{myApplication.student_name}</p>
               {(seminar as any).completion_message && (
-                <p className="text-sm text-foreground mt-2 whitespace-pre-wrap">
+                <p className="mt-2 whitespace-pre-wrap text-body-md text-app-gray-800">
                   {(seminar as any).completion_message}
                 </p>
               )}
             </div>
-          </div>
-        )}
+          )}
 
-        {content?.footer && <SeminarContentFooter footer={content.footer} />}
+          {content?.footer && (
+            <div className="mt-6">
+              <SeminarContentFooter footer={content.footer} />
+            </div>
+          )}
+        </div>
       </main>
 
       {/* Fixed Bottom Button */}
-      <div className="fixed bottom-0 left-0 right-0 bg-card/95 backdrop-blur-lg border-t border-border p-4 z-50">
-        <div className="max-w-lg mx-auto">
-          {hasApplied ? (
+      <AppBottomBar className="pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        {hasApplied ? (
+          <Button className={PRIMARY_CTA_CLASS} size="lg" disabled>
+            신청 완료
+          </Button>
+        ) : seminar.status === "closed" || remainingSpots <= 0 ? (
+          <Button className={PRIMARY_CTA_CLASS} size="lg" disabled>
+            모집 마감
+          </Button>
+        ) : (
+          <>
+            {content?.cta?.note && (
+              <p className="mb-2 text-center text-body-sm text-app-gray-600">
+                {content.cta.note}
+              </p>
+            )}
             <Button
-              className="w-full h-14 text-base font-semibold"
-              variant="secondary"
-              disabled
+              className={PRIMARY_CTA_CLASS}
+              size="lg"
+              onClick={() => setIsDialogOpen(true)}
             >
-              <CheckCircle2 className="w-5 h-5 mr-2" />
-              신청 완료됨
-            </Button>
-          ) : seminar.status === "closed" || remainingSpots <= 0 ? (
-            <Button className="w-full h-14 text-base font-semibold" size="xl" disabled>
-              모집 마감
-            </Button>
-          ) : (
-            <>
-              {content?.cta?.note && (
-                <p className="mb-2 text-center text-xs font-medium text-muted-foreground">
-                  {content.cta.note}
-                </p>
+              {content?.cta ? (
+                <>
+                  {content.cta.label}
+                  {content.cta.sub && (
+                    <span className="ml-1 text-body-md font-medium opacity-85">· {content.cta.sub}</span>
+                  )}
+                </>
+              ) : (
+                "설명회 신청하기"
               )}
-              <Button
-                className="w-full h-14 text-base font-semibold"
-                size="xl"
-                onClick={() => setIsDialogOpen(true)}
-              >
-                {content?.cta ? (
-                  <>
-                    {content.cta.label}
-                    {content.cta.sub && (
-                      <span className="ml-1 text-sm font-medium opacity-85">· {content.cta.sub}</span>
-                    )}
-                  </>
-                ) : (
-                  "설명회 참가 신청하기"
-                )}
-              </Button>
-            </>
-          )}
-        </div>
-      </div>
+            </Button>
+          </>
+        )}
+      </AppBottomBar>
 
       {/* Application Sheet */}
       <Drawer
@@ -745,52 +718,38 @@ const SeminarDetailPage = () => {
         }}
       >
         <DrawerContent
-          className="max-w-lg mx-auto max-h-[92vh] rounded-t-[22px] border-x-0 border-b-0"
+          className="max-w-lg mx-auto max-h-[92vh] rounded-t-[20px] border-x-0 border-b-0 bg-white"
           overlayClassName="bg-black/45"
         >
           {showCompletionDialog ? (
             <>
-              <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-6 pb-4 text-center">
-                <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
-                  <Check className="h-7 w-7" strokeWidth={3} />
-                </div>
-                <DrawerTitle className="mt-3 text-[22px] font-extrabold tracking-tight">
-                  예약됐어요!
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-5 pb-4 text-left">
+                <DrawerTitle className="text-title-lg font-semibold leading-[26px] tracking-[-0.4px] text-app-gray-900">
+                  설명회 신청 완료
                 </DrawerTitle>
-                <DrawerDescription className="mt-1 text-[13px]">
-                  {shortDate}에 뵙겠습니다
+                <p className="mt-1 text-body-md font-medium text-app-primary-deep">{seminar.title}</p>
+                <DrawerDescription className="text-body-md text-app-gray-800">
+                  시간과 장소를 잘 확인하여 방문해주세요
                 </DrawerDescription>
 
-                <dl className="mt-5 space-y-1.5 rounded-2xl border border-border px-4 py-3 text-left text-[13px] text-muted-foreground">
-                  <div className="flex gap-3">
-                    <dt className="w-10 shrink-0 font-bold text-foreground">일시</dt>
-                    <dd>{formatDate(seminar.date)} {shortTime}</dd>
-                  </div>
+                <dl className="mt-5 space-y-2">
+                  <DetailRow label="일시">{formatDate(seminar.date)} {shortTime}</DetailRow>
                   {(seminarLocation.address || placeName) && (
-                    <div className="flex gap-3">
-                      <dt className="w-10 shrink-0 font-bold text-foreground">장소</dt>
-                      <dd>{seminarLocation.address || placeName}</dd>
-                    </div>
+                    <DetailRow label="장소">{seminarLocation.address || placeName}</DetailRow>
                   )}
-                  <div className="flex gap-3">
-                    <dt className="w-10 shrink-0 font-bold text-foreground">인원</dt>
-                    <dd>학부모 {parentCount} · 학생 {studentCount}</dd>
-                  </div>
+                  <DetailRow label="인원">학부모 {parentCount} · 학생 {studentCount}</DetailRow>
                 </dl>
 
                 {completionMessage && (
-                  <p className="mt-3 rounded-lg bg-muted px-3 py-2.5 text-left text-xs leading-relaxed text-muted-foreground whitespace-pre-wrap">
-                    {completionMessage.split(/(\*\*[^*]+\*\*)/).map((part, i) =>
-                      part.startsWith('**') && part.endsWith('**')
-                        ? <strong key={i} className="text-foreground">{part.slice(2, -2)}</strong>
-                        : part
-                    )}
+                  <p className="mt-4 rounded-lg bg-app-gray-50 px-3 py-2.5 text-body-sm text-app-gray-700 whitespace-pre-wrap">
+                    {renderBoldText(completionMessage, "text-app-gray-900")}
                   </p>
                 )}
               </div>
-              <div className="px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+              <div className="px-5 pt-2 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
                 <Button
-                  className="h-14 w-full rounded-2xl text-base font-bold"
+                  size="lg"
+                  className="w-full rounded-lg bg-app-mint text-title-md font-medium text-app-gray-900 hover:bg-app-mint/80"
                   onClick={() => setIsDialogOpen(false)}
                 >
                   확인
@@ -799,34 +758,34 @@ const SeminarDetailPage = () => {
             </>
           ) : (
             <>
-              <DrawerHeader className="px-5 pt-4 pb-1 text-left sm:text-left">
-                <DrawerTitle className="text-xl font-extrabold tracking-tight">
-                  {shortDate} 설명회 자리 예약
+              <DrawerHeader className="gap-1 px-5 pt-4 pb-2 text-left sm:text-left">
+                <DrawerTitle className="text-title-lg font-semibold leading-[26px] tracking-[-0.4px] text-app-gray-900">
+                  {shortDate} 설명회 신청
                 </DrawerTitle>
-                <DrawerDescription className="text-[13px] font-medium">
+                <DrawerDescription className="text-body-md text-app-gray-600">
                   {["1분이면 끝나요", shortTime, placeName].filter(Boolean).join(" · ")}
                 </DrawerDescription>
               </DrawerHeader>
 
-              <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-3 pb-4 space-y-4">
-                <div className="space-y-1.5">
-                  <Label htmlFor="apply-parent-name" className="block text-[13px] font-bold">
-                    학부모 이름 <span className="text-destructive">*</span>
+              <div className="flex-1 min-h-0 overflow-y-auto px-5 pt-3 pb-6 space-y-5">
+                <div className="space-y-2">
+                  <Label htmlFor="apply-parent-name" className={APPLY_LABEL_CLASS}>
+                    학부모 이름 <span className="text-app-error">*</span>
                   </Label>
                   <Input
                     id="apply-parent-name"
-                    placeholder="이름"
+                    placeholder="학부모 이름을 입력해주세요."
                     autoComplete="name"
                     value={parentName}
                     onChange={(e) => setParentName(e.target.value)}
                     maxLength={50}
-                    className="h-11 rounded-xl"
+                    className={APPLY_INPUT_CLASS}
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="apply-parent-phone" className="block text-[13px] font-bold">
-                    휴대폰 번호 <span className="text-destructive">*</span>
+                <div className="space-y-2">
+                  <Label htmlFor="apply-parent-phone" className={APPLY_LABEL_CLASS}>
+                    휴대폰 번호 <span className="text-app-error">*</span>
                   </Label>
                   <Input
                     id="apply-parent-phone"
@@ -838,14 +797,14 @@ const SeminarDetailPage = () => {
                     onChange={(e) => setParentPhone(formatPhoneNumber(e.target.value))}
                     maxLength={13}
                     readOnly={isPhoneAutoFilled}
-                    className="h-11 rounded-xl read-only:bg-muted/60"
+                    className={`${APPLY_INPUT_CLASS} read-only:bg-app-gray-50`}
                   />
                   {isPhoneAutoFilled && (
                     <div className="flex items-center justify-between gap-2">
-                      <p className="text-xs text-muted-foreground">로그인된 계정의 전화번호가 자동 입력되었습니다.</p>
+                      <p className="text-body-sm text-app-gray-600">로그인된 계정의 전화번호가 자동 입력되었습니다.</p>
                       <button
                         type="button"
-                        className="shrink-0 text-xs text-primary underline underline-offset-2"
+                        className="shrink-0 text-body-sm text-app-primary-dark underline underline-offset-2"
                         onClick={() => setIsPhoneAutoFilled(false)}
                       >
                         직접 입력
@@ -854,11 +813,11 @@ const SeminarDetailPage = () => {
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="block text-[13px] font-bold">
-                    참석 인원 <span className="text-destructive">*</span>
+                <div className="space-y-2">
+                  <Label className={APPLY_LABEL_CLASS}>
+                    참석 인원 <span className="text-app-error">*</span>
                   </Label>
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="space-y-1">
                     <CountStepper
                       label="학부모"
                       value={parentCount}
@@ -874,7 +833,7 @@ const SeminarDetailPage = () => {
                       onChange={setStudentCount}
                     />
                   </div>
-                  <p className="text-[11px] text-muted-foreground">학생과 함께 오시면 학생 +1 · 좌석은 합산</p>
+                  <p className="text-caption-md text-app-gray-600">학생과 함께 오시면 학생 +1 · 좌석은 합산</p>
                 </div>
 
                 {/* Survey Fields from Seminar */}
@@ -893,10 +852,10 @@ const SeminarDetailPage = () => {
 
                 {/* Legacy custom questions fallback */}
                 {seminar.custom_questions && seminar.custom_questions.length > 0 && !((seminar as any).survey_fields?.length > 0) && (
-                  <div className="space-y-4">
+                  <div className="space-y-5">
                     {seminar.custom_questions.map((question, index) => (
-                      <div key={index} className="space-y-1.5">
-                        <Label className="block text-[13px] font-bold whitespace-pre-wrap">
+                      <div key={index} className="space-y-2">
+                        <Label className={`${APPLY_LABEL_CLASS} whitespace-pre-wrap`}>
                           {question}
                         </Label>
                         <Input
@@ -906,25 +865,26 @@ const SeminarDetailPage = () => {
                             ...customAnswers,
                             [question]: e.target.value
                           })}
-                          className="h-11 rounded-xl"
+                          className={APPLY_INPUT_CLASS}
                         />
                       </div>
                     ))}
                   </div>
                 )}
 
-                <p className="rounded-lg bg-muted px-3 py-2 text-xs text-muted-foreground">
+                <p className="rounded-lg bg-app-gray-50 px-3 py-2 text-body-sm text-app-gray-600">
                   신청하시면 확인 연락을 드려요.
                 </p>
               </div>
 
-              <div className="border-t border-border px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+1rem)]">
+              <div className="border-t border-app-gray-100 px-5 pt-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
                 <Button
-                  className="h-14 w-full rounded-2xl text-base font-bold disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100"
+                  size="lg"
+                  className={PRIMARY_CTA_CLASS}
                   onClick={handleApply}
                   disabled={!canSubmit}
                 >
-                  {submitting ? "예약하는 중..." : "예약 완료하기"}
+                  {submitting ? "신청하는 중..." : "신청하기"}
                 </Button>
               </div>
             </>
