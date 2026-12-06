@@ -4,6 +4,7 @@ import { X, Loader2 } from "lucide-react";
 import MaskIcon from "@/components/app/community/MaskIcon";
 import imageIcon from "@/assets/app/common/image.png";
 import { toast } from "sonner";
+import { buildStorageFileName } from "@/lib/storageFileName";
 
 interface MultiImageUploadProps {
   values: string[];
@@ -50,8 +51,7 @@ const MultiImageUpload = ({
 
     try {
       for (const file of validFiles) {
-        const fileExt = file.name.split(".").pop();
-        const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+        const fileName = buildStorageFileName(folder, file);
 
         const { error: uploadError } = await supabase.storage
           .from("academy-assets")

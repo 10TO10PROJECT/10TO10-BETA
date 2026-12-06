@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useBusinessVerification } from "@/hooks/useBusinessVerification";
 import { supabase } from "@/integrations/supabase/client";
 import { logError } from "@/lib/errorLogger";
+import { buildStorageFileName, getSafeFileExtension } from "@/lib/storageFileName";
 import AdminBottomNavigation from "@/components/AdminBottomNavigation";
 import AppHeader from "@/components/app/AppHeader";
 import {
@@ -25,6 +26,9 @@ import {
 import { cn } from "@/lib/utils";
 import fileIcon from "@/assets/app/common/file.png";
 import imageIcon from "@/assets/app/common/image.png";
+
+const MAX_DOCUMENT_BYTES = 10 * 1024 * 1024;
+const ALLOWED_DOCUMENT_EXTENSIONS = ["pdf", "jpg", "jpeg", "png"];
 
 const BusinessVerificationPage = () => {
   const navigate = useNavigate();
@@ -51,13 +55,18 @@ const BusinessVerificationPage = () => {
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 10 * 1024 * 1024) {
-        toast.error("파일 크기는 10MB 이하여야 합니다");
-        return;
-      }
-      setDocumentFile(file);
+    // 같은 파일을 다시 골라도 onChange 가 동작하도록 선택값을 비운다.
+    e.target.value = "";
+    if (!file) return;
+    if (!ALLOWED_DOCUMENT_EXTENSIONS.includes(getSafeFileExtension(file))) {
+      toast.error("PDF, JPG, PNG 파일만 업로드할 수 있습니다");
+      return;
     }
+    if (file.size > MAX_DOCUMENT_BYTES) {
+      toast.error("파일 크기는 10MB 이하여야 합니다");
+      return;
+    }
+    setDocumentFile(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -94,8 +103,8 @@ const BusinessVerificationPage = () => {
       }
 
       // Upload document
-      const fileExt = documentFile.name.split('.').pop();
-      const fileName = `${session.user.id}/${Date.now()}.${fileExt}`;
+      // 폴더명은 RLS 정책상 반드시 본인 user id 여야 한다.
+      const fileName = buildStorageFileName(session.user.id, documentFile);
 
       const { error: uploadError } = await supabase.storage
         .from('verification-documents')
@@ -103,7 +112,12 @@ const BusinessVerificationPage = () => {
 
       if (uploadError) {
         logError('BusinessVerificationPage Upload', uploadError);
-        toast.error("파일 업로드에 실패했습니다");
+        const isPermissionError = /row-level security|unauthorized|403/i.test(uploadError.message);
+        toast.error(
+          isPermissionError
+            ? "업로드 권한이 없습니다. 학원 관리자 계정으로 다시 로그인해주세요"
+            : "파일 업로드에 실패했습니다. 잠시 후 다시 시도해주세요"
+        );
         return;
       }
 
