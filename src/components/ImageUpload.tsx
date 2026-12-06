@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Upload, X, Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { buildStorageFileName } from "@/lib/storageFileName";
 
 interface ImageUploadProps {
   value: string;
@@ -29,8 +30,7 @@ const ImageUpload = ({ value, onChange, folder = "general", className }: ImageUp
 
     setUploading(true);
     try {
-      const fileExt = file.name.split(".").pop();
-      const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).substr(2, 9)}.${fileExt}`;
+      const fileName = buildStorageFileName(folder, file);
 
       const { error: uploadError } = await supabase.storage
         .from("academy-assets")

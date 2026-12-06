@@ -3,6 +3,7 @@ import type { ChangeEvent } from "react";
 import { Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { buildStorageFileName } from "@/lib/storageFileName";
 import MaskIcon from "@/components/app/community/MaskIcon";
 import imageIcon from "@/assets/app/common/image.png";
 
@@ -30,8 +31,7 @@ const ImageAttachStrip = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const uploadFile = async (file: File): Promise<string> => {
-    const fileExt = file.name.split(".").pop();
-    const fileName = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 11)}.${fileExt}`;
+    const fileName = buildStorageFileName(folder, file);
     const { error } = await supabase.storage.from(STORAGE_BUCKET).upload(fileName, file);
     if (error) throw error;
     return supabase.storage.from(STORAGE_BUCKET).getPublicUrl(fileName).data.publicUrl;
