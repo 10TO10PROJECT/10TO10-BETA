@@ -16,6 +16,7 @@ import settingIcon from "@/assets/app/my/setting.png";
 import serviceIcon from "@/assets/app/my/service.png";
 import logoutIcon from "@/assets/app/my/logout.png";
 import { toast } from "sonner";
+import { signOutSession } from "@/lib/session";
 
 const MENU_ICON_CLASS = "h-[22px] w-[22px]";
 
@@ -81,7 +82,7 @@ const StudentMyPage = () => {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await signOutSession();
     toast.success("로그아웃되었습니다");
     navigate("/");
   };

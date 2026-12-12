@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { SESSION_EXPIRED_EVENT } from "@/lib/api/client";
+import { isApiAuthEnabled } from "@/lib/api/config";
+import { hasSession } from "@/lib/session";
 
 /**
  * 앱처럼 로그인한 사용자만 화면을 볼 수 있게 하는 레이아웃 라우트.
@@ -19,11 +22,10 @@ const RequireAuth = () => {
       navigate(`/auth?redirect=${encodeURIComponent(redirect)}`, { replace: true });
     };
 
-    supabase.auth
-      .getSession()
-      .then(({ data: { session } }) => {
+    hasSession()
+      .then((loggedIn) => {
         if (cancelled) return;
-        if (!session) {
+        if (!loggedIn) {
           redirectToLogin();
           return;
         }
@@ -33,14 +35,18 @@ const RequireAuth = () => {
         if (!cancelled) redirectToLogin();
       });
 
+    // 로그아웃하거나 세션이 만료되면 첫 화면으로 보낸다.
+    const goToLanding = () => navigate("/", { replace: true });
+    window.addEventListener(SESSION_EXPIRED_EVENT, goToLanding);
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_OUT") navigate("/", { replace: true });
+      if (!isApiAuthEnabled && event === "SIGNED_OUT") goToLanding();
     });
 
     return () => {
       cancelled = true;
+      window.removeEventListener(SESSION_EXPIRED_EVENT, goToLanding);
       subscription.unsubscribe();
     };
     // 주소가 바뀔 때마다 다시 확인할 필요는 없다. 로그아웃은 위 구독이 처리한다.

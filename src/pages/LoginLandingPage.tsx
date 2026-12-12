@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { getHomePathForUser } from "@/lib/roleHome";
+import { resolveHomePath } from "@/lib/session";
 import mainLogoImage from "@/assets/app/common/mainlogo.png";
 
 /**
@@ -14,13 +13,11 @@ const LoginLandingPage = () => {
   // 앱처럼 이미 로그인한 사용자는 첫 화면을 건너뛰고 역할별 홈으로 간다.
   useEffect(() => {
     let cancelled = false;
-    supabase.auth
-      .getSession()
-      .then(async ({ data: { session } }) => {
-        if (cancelled || !session) return;
-        const homePath = await getHomePathForUser(session.user.id);
-        if (!cancelled) navigate(homePath, { replace: true });
+    resolveHomePath()
+      .then((homePath) => {
+        if (!cancelled && homePath) navigate(homePath, { replace: true });
       })
+      // 확인에 실패하면 첫 화면을 그대로 보여 준다.
       .catch(() => undefined);
     return () => {
       cancelled = true;

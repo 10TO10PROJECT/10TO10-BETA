@@ -17,6 +17,9 @@ import settingIcon from "@/assets/app/my/setting.png";
 import serviceIcon from "@/assets/app/my/service.png";
 import logoutIcon from "@/assets/app/my/logout.png";
 import { toast } from "sonner";
+import { fetchMe, type UserMe } from "@/lib/api/auth";
+import { isApiAuthEnabled } from "@/lib/api/config";
+import { signOutSession } from "@/lib/session";
 
 const MENU_ICON_CLASS = "h-[22px] w-[22px]";
 
@@ -29,6 +32,25 @@ const MyPage = () => {
   const [reservationCount, setReservationCount] = useState(0);
   const [seminarCount, setSeminarCount] = useState(0);
   const [isNicknameDialogOpen, setIsNicknameDialogOpen] = useState(false);
+  // 앱 백엔드로 로그인한 경우의 내 정보. 이 화면의 나머지 메뉴는 아직 Supabase 기준이다.
+  const [apiMe, setApiMe] = useState<UserMe | null>(null);
+
+  useEffect(() => {
+    if (!isApiAuthEnabled) return;
+    let cancelled = false;
+    fetchMe()
+      .then((me) => {
+        if (!cancelled) setApiMe(me);
+      })
+      // 실패하면 로그인하지 않은 상태로 보여 준다. 세션 만료는 공통 처리가 첫 화면으로 보낸다.
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const isLoggedIn = isApiAuthEnabled ? apiMe !== null : Boolean(user);
+  const displayName = (isApiAuthEnabled ? apiMe?.nickname || apiMe?.name : profile?.user_name) || "사용자";
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
@@ -108,7 +130,7 @@ const MyPage = () => {
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await signOutSession();
     toast.success("로그아웃되었습니다");
     navigate("/");
   };
@@ -149,7 +171,7 @@ const MyPage = () => {
     { icon: <UserX className={MENU_ICON_CLASS} strokeWidth={1.75} />, label: "차단 목록 관리", onClick: () => navigate("/p/my/blocked-users") },
     { icon: settingIcon, label: "설정", onClick: () => navigate("/p/settings") },
     { icon: serviceIcon, label: "고객센터", onClick: () => navigate("/p/customer-service") },
-    ...(user ? [{ icon: logoutIcon, label: "로그아웃", isLogout: true, onClick: handleLogout }] : []),
+    ...(isLoggedIn ? [{ icon: logoutIcon, label: "로그아웃", isLogout: true, onClick: handleLogout }] : []),
   ];
 
   return (
@@ -159,13 +181,13 @@ const MyPage = () => {
           <Logo size="sm" showText={false} />
         </div>
         <MyProfileHeader
-          imageUrl={profile?.image_url}
-          name={profile?.user_name || "사용자"}
+          imageUrl={isApiAuthEnabled ? apiMe?.profileImageUrl : profile?.image_url}
+          name={displayName}
           detail={userRole === "parent" ? "학부모 회원" : userRole === "student" ? "학생 회원" : "학원 원장님"}
           onClick={user ? () => navigate("/p/my/profile") : undefined}
           onEditName={user ? () => setIsNicknameDialogOpen(true) : undefined}
           trailing={
-            !user ? (
+            !isLoggedIn ? (
               <Button
                 variant="secondary"
                 size="sm"
