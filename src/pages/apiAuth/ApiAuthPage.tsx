@@ -11,6 +11,8 @@ import ApiSignupFlow from "./ApiSignupFlow";
 type Mode = "login" | "signup";
 
 const NOTICE_UNSUPPORTED = "unsupported";
+// 가입 흐름에서 들어온 온보딩임을 알려 진행률과 완료 문구를 맞춘다.
+const ACADEMY_SIGNUP_ONBOARDING_PATH = "/academy/onboarding?signup=1";
 
 /** 로그인 후 돌아갈 경로. 사이트 안의 경로만 허용한다. */
 function safeRedirect(value: string | null): string | null {
@@ -55,7 +57,7 @@ const ApiAuthPage = () => {
           <div className="flex flex-1 flex-col items-center justify-center text-center">
             <ShieldAlert className="h-12 w-12 text-app-green2" strokeWidth={1.5} />
             <p className="mt-4 text-title-lg font-semibold text-app-gray-900">웹에서 아직 지원하지 않는 계정이에요</p>
-            <p className="mt-2 text-body-md text-app-gray-600">학부모 계정으로 다시 로그인해 주세요.</p>
+            <p className="mt-2 text-body-md text-app-gray-600">학부모 또는 학원 계정으로 다시 로그인해 주세요.</p>
           </div>
           <Button
             className="w-full"
@@ -73,7 +75,13 @@ const ApiAuthPage = () => {
   }
 
   if (mode === "signup") {
-    return <ApiSignupFlow onExit={() => navigate("/")} onDone={() => void goHome(null)} />;
+    return (
+      <ApiSignupFlow
+        onExit={() => navigate("/")}
+        onDone={() => void goHome(null)}
+        onAcademyVerified={() => navigate(ACADEMY_SIGNUP_ONBOARDING_PATH, { replace: true })}
+      />
+    );
   }
 
   return (

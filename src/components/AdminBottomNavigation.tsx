@@ -1,5 +1,7 @@
 import AppBottomNav, { type AppBottomNavItem } from "@/components/app/AppBottomNav";
+import { useApiAcademyChatUnread } from "@/hooks/useApiChatUnread";
 import { useUnreadMessages } from "@/hooks/useUnreadMessages";
+import { isApiAuthEnabled } from "@/lib/api/config";
 import homeIcon from "@/assets/app/tabbar/home.png";
 import chatIcon from "@/assets/app/tabbar/chat.png";
 import communityIcon from "@/assets/app/tabbar/community.png";
@@ -14,9 +16,11 @@ const NAV_ITEMS: AppBottomNavItem[] = [
 ];
 
 const AdminBottomNavigation = () => {
-  const hasUnread = useUnreadMessages(true);
+  // 로그인 방식에 따라 안 읽음 여부를 읽는 곳이 다르다.
+  const legacyUnread = useUnreadMessages(true);
+  const apiUnread = useApiAcademyChatUnread();
 
-  return <AppBottomNav items={NAV_ITEMS} hasUnread={hasUnread} />;
+  return <AppBottomNav items={NAV_ITEMS} hasUnread={isApiAuthEnabled ? apiUnread : legacyUnread} />;
 };
 
 export default AdminBottomNavigation;

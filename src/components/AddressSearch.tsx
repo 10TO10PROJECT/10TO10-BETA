@@ -4,7 +4,7 @@ import { ChevronLeft, MapPin, Search } from "lucide-react";
 import type { DaumPostcodeData } from "@/types/daum-postcode";
 
 const KAKAO_POSTCODE_SCRIPT_URL =
-  "https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
+  "https://t1.kakaocdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js";
 
 // 주변 폼 입력과 같은 규격: 높이 44 · radius 8 · #ECEEF0 테두리 · 14px
 const FIELD_CLASS =

@@ -12,6 +12,7 @@ import ApiAuthPage from "./pages/apiAuth/ApiAuthPage";
 import { isApiAuthEnabled } from "./lib/api/config";
 import { ApiRegionProvider } from "./lib/api/region";
 import { apiParentRoutes } from "./pages/api/routes";
+import { apiAcademyRoutes } from "./pages/api/academyRoutes";
 import HomePage from "./pages/HomePage";
 import ExplorePage from "./pages/ExplorePage";
 import CommunityPage from "./pages/CommunityPage";
@@ -156,7 +157,10 @@ const App = () => {
               {/* 로그인한 사용자만 볼 수 있는 화면 (앱과 동일) */}
               <Route element={<RequireAuth />}>
                 {isApiAuthEnabled ? (
-                  apiParentRoutes
+                  <>
+                    {apiParentRoutes}
+                    {apiAcademyRoutes}
+                  </>
                 ) : (
                   <>
                     {/* Parent Routes (/p prefix) */}
@@ -227,49 +231,54 @@ const App = () => {
                 )}
               </Route>
 
-              {/* Protected Admin Routes */}
-              <Route path="/academy/onboarding" element={<ProtectedAdminRoute><AcademyOnboardingPage /></ProtectedAdminRoute>} />
-              <Route path="/academy/setup" element={<ProtectedAdminRoute><AcademySetupPage /></ProtectedAdminRoute>} />
-              <Route path="/academy/dashboard" element={<ProtectedAdminRoute><AcademyDashboardPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/home" element={<ProtectedAdminRoute><AdminHomePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/consultations" element={<ProtectedAdminRoute><ConsultationManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/reservations" element={<ProtectedAdminRoute><ReservationManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/profile" element={<ProtectedAdminRoute><ProfileManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/profileread" element={<ProtectedAdminRoute><ProfileReadOnlyPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions" element={<ProtectedAdminRoute><AcademySessionListPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/create" element={<ProtectedAdminRoute><AcademySessionCreatePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId/edit" element={<ProtectedAdminRoute><AcademySessionEditPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId" element={<ProtectedAdminRoute><AcademySessionDetailPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId/redeem" element={<ProtectedAdminRoute><AcademySessionRedeemPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId/report" element={<ProtectedAdminRoute><AcademySessionReportPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/seminars" element={<ProtectedAdminRoute><SeminarManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/posts" element={<ProtectedAdminRoute><PostManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/feed-posts" element={<ProtectedAdminRoute><FeedPostManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/chats" element={<ProtectedAdminRoute><AdminChatListPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/chats/:id" element={<ProtectedAdminRoute><AdminChatRoomPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/community" element={<ProtectedAdminRoute><AdminCommunityPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/community/post/:postId" element={<ProtectedAdminRoute><PostDetailPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/verification" element={<ProtectedAdminRoute><BusinessVerificationPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/verification-review" element={<ProtectedAdminRoute><VerificationReviewPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super" element={<ProtectedAdminRoute><SuperAdminPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/settings" element={<ProtectedAdminRoute><SuperAdminSettingsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/users" element={<ProtectedAdminRoute><SuperAdminUsersPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/posts" element={<ProtectedAdminRoute><SuperAdminPostsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/academies" element={<ProtectedAdminRoute><SuperAdminAcademiesPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/academies/create" element={<ProtectedAdminRoute><SuperAdminAcademyCreatePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/academies/:id/edit" element={<ProtectedAdminRoute><SuperAdminAcademyEditPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/community" element={<ProtectedAdminRoute><SuperAdminCommunityPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/seminars" element={<ProtectedAdminRoute><SuperAdminSeminarPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/my" element={<ProtectedAdminRoute><AdminMyPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/my/profile" element={<ProtectedAdminRoute><MyProfilePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/my/blocked-users" element={<ProtectedAdminRoute><BlockedUsersPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/settings" element={<ProtectedAdminRoute><SettingsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/customer-service" element={<ProtectedAdminRoute><CustomerServicePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/members" element={<ProtectedAdminRoute><MemberManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/chat-management" element={<ProtectedAdminRoute><ChatManagementPage /></ProtectedAdminRoute>} />
-              
+              {/* 학원 관리자 화면: 기존 방식(Supabase). 앱 백엔드 방식에서는 아래 RequireAuth 안의 apiAcademyRoutes 를 쓴다. */}
+              {!isApiAuthEnabled && (
+                <>
+                  {/* Protected Admin Routes */}
+                  <Route path="/academy/onboarding" element={<ProtectedAdminRoute><AcademyOnboardingPage /></ProtectedAdminRoute>} />
+                  <Route path="/academy/setup" element={<ProtectedAdminRoute><AcademySetupPage /></ProtectedAdminRoute>} />
+                  <Route path="/academy/dashboard" element={<ProtectedAdminRoute><AcademyDashboardPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/home" element={<ProtectedAdminRoute><AdminHomePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/consultations" element={<ProtectedAdminRoute><ConsultationManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/reservations" element={<ProtectedAdminRoute><ReservationManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/profile" element={<ProtectedAdminRoute><ProfileManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/profileread" element={<ProtectedAdminRoute><ProfileReadOnlyPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions" element={<ProtectedAdminRoute><AcademySessionListPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/create" element={<ProtectedAdminRoute><AcademySessionCreatePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId/edit" element={<ProtectedAdminRoute><AcademySessionEditPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId" element={<ProtectedAdminRoute><AcademySessionDetailPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId/redeem" element={<ProtectedAdminRoute><AcademySessionRedeemPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId/report" element={<ProtectedAdminRoute><AcademySessionReportPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/seminars" element={<ProtectedAdminRoute><SeminarManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/posts" element={<ProtectedAdminRoute><PostManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/feed-posts" element={<ProtectedAdminRoute><FeedPostManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/chats" element={<ProtectedAdminRoute><AdminChatListPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/chats/:id" element={<ProtectedAdminRoute><AdminChatRoomPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/community" element={<ProtectedAdminRoute><AdminCommunityPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/community/post/:postId" element={<ProtectedAdminRoute><PostDetailPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/verification" element={<ProtectedAdminRoute><BusinessVerificationPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/verification-review" element={<ProtectedAdminRoute><VerificationReviewPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super" element={<ProtectedAdminRoute><SuperAdminPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/settings" element={<ProtectedAdminRoute><SuperAdminSettingsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/users" element={<ProtectedAdminRoute><SuperAdminUsersPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/posts" element={<ProtectedAdminRoute><SuperAdminPostsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/academies" element={<ProtectedAdminRoute><SuperAdminAcademiesPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/academies/create" element={<ProtectedAdminRoute><SuperAdminAcademyCreatePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/academies/:id/edit" element={<ProtectedAdminRoute><SuperAdminAcademyEditPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/community" element={<ProtectedAdminRoute><SuperAdminCommunityPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/seminars" element={<ProtectedAdminRoute><SuperAdminSeminarPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/my" element={<ProtectedAdminRoute><AdminMyPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/my/profile" element={<ProtectedAdminRoute><MyProfilePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/my/blocked-users" element={<ProtectedAdminRoute><BlockedUsersPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/settings" element={<ProtectedAdminRoute><SettingsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/customer-service" element={<ProtectedAdminRoute><CustomerServicePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/members" element={<ProtectedAdminRoute><MemberManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/chat-management" element={<ProtectedAdminRoute><ChatManagementPage /></ProtectedAdminRoute>} />
+                </>
+              )}
+
               {/* Super Admin Routes (/super prefix) */}
               <Route path="/super/home" element={<ProtectedSuperAdminRoute><SuperAdminHomePage /></ProtectedSuperAdminRoute>} />
               <Route path="/super/center" element={<ProtectedSuperAdminRoute><SuperAdminCenterPage /></ProtectedSuperAdminRoute>} />

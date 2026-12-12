@@ -58,17 +58,21 @@ interface ApiSignupFlowProps {
   onExit: () => void;
   /** 가입을 마치고 "10to10 시작하기"를 눌렀을 때 */
   onDone: () => void;
+  /** 학원 관리자가 본인인증을 마쳤을 때. 앱처럼 학원 가입 방식 선택으로 이어진다. */
+  onAcademyVerified: () => void;
 }
+
+type SignupUserType = "PARENT" | "ACADEMY_STAFF";
 
 /**
  * 앱과 같은 학부모 가입 흐름:
  * 시작 안내 → 유형 → 약관 → 본인인증 → 인증번호 → 닉네임 → 학교 → 학년 → 완료.
- * 학생 가입은 앱처럼 열려 있지 않다. 학원 관리자는 웹의 학원 화면이 아직 앱 백엔드로
- * 옮겨지지 않아 함께 막아 둔다.
+ * 학원 관리자는 인증번호 확인 뒤 학원 가입 방식 선택(온보딩)으로 넘어간다.
+ * 학생 가입은 앱처럼 열려 있지 않다.
  */
-const ApiSignupFlow = ({ onExit, onDone }: ApiSignupFlowProps) => {
+const ApiSignupFlow = ({ onExit, onDone, onAcademyVerified }: ApiSignupFlowProps) => {
   const [step, setStep] = useState<SignupStep>("start");
-  const [typeChosen, setTypeChosen] = useState(false);
+  const [userType, setUserType] = useState<SignupUserType | null>(null);
   const [terms, setTerms] = useState<TermsAgreement>({ service: false, privacy: false, marketing: false });
   const [name, setName] = useState("");
   const [birthDate, setBirthDate] = useState("");
@@ -161,11 +165,15 @@ const ApiSignupFlow = ({ onExit, onDone }: ApiSignupFlowProps) => {
         phone,
         code,
         ...identity,
-        userType: "PARENT",
+        userType: userType ?? "PARENT",
         termsOfService: terms.service,
         privacyPolicy: terms.privacy,
         marketingAgreed: terms.marketing,
       });
+      if (userType === "ACADEMY_STAFF") {
+        onAcademyVerified();
+        return;
+      }
       setStep("nickname");
     } catch (error) {
       toast.error(apiErrorMessage(error, "인증번호를 확인하지 못했어요."));
@@ -229,7 +237,7 @@ const ApiSignupFlow = ({ onExit, onDone }: ApiSignupFlowProps) => {
         description="가장 본인에게 적합한 유형을 선택해주세요."
         onBack={() => setStep("start")}
         footer={
-          <Button className="w-full" size="lg" disabled={!typeChosen} onClick={() => setStep("terms")}>
+          <Button className="w-full" size="lg" disabled={userType === null} onClick={() => setStep("terms")}>
             다음
           </Button>
         }
@@ -243,18 +251,18 @@ const ApiSignupFlow = ({ onExit, onDone }: ApiSignupFlowProps) => {
             onClick={() => undefined}
           />
           <OptionCard
-            selected={typeChosen}
+            selected={userType === "PARENT"}
             icon={parentIcon}
             title="학부모로 시작하기"
             description="자녀의 학원과 일정을 관리해요"
-            onClick={() => setTypeChosen(true)}
+            onClick={() => setUserType("PARENT")}
           />
           <OptionCard
-            disabled
+            selected={userType === "ACADEMY_STAFF"}
             icon={adminIcon}
             title="학원 관리자로 시작하기"
             description="학원 홍보와 원생 관리가 필요해요"
-            onClick={() => undefined}
+            onClick={() => setUserType("ACADEMY_STAFF")}
           />
         </div>
       </StepFrame>

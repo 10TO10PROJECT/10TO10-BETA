@@ -13,6 +13,12 @@ export default defineConfig(() => ({
         target: "https://api.10to10.ai.kr",
         changeOrigin: true,
       },
+      // 학원 채팅의 실시간 연결(Socket.IO)
+      "/socket.io": {
+        target: "https://api.10to10.ai.kr",
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
   plugins: [react()],
