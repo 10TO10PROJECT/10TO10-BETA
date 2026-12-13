@@ -8,6 +8,11 @@ import { RegionProvider } from "@/contexts/RegionContext";
 import SplashScreen from "./components/SplashScreen";
 import LoginLandingPage from "./pages/LoginLandingPage";
 import AuthPage from "./pages/AuthPage";
+import ApiAuthPage from "./pages/apiAuth/ApiAuthPage";
+import { isApiAuthEnabled } from "./lib/api/config";
+import { ApiRegionProvider } from "./lib/api/region";
+import { apiParentRoutes } from "./pages/api/routes";
+import { apiAcademyRoutes } from "./pages/api/academyRoutes";
 import HomePage from "./pages/HomePage";
 import ExplorePage from "./pages/ExplorePage";
 import CommunityPage from "./pages/CommunityPage";
@@ -99,7 +104,11 @@ import AnnouncementsPage from "./pages/AnnouncementsPage";
 import MyProfilePage from "./pages/MyProfilePage";
 import BlockedUsersPage from "./pages/BlockedUsersPage";
 
-const queryClient = new QueryClient();
+// 앱 백엔드 방식에서는 앱처럼 실패한 조회를 자동으로 다시 시도하지 않는다
+// (다시 시도하면 404 같은 오류 화면이 몇 초씩 늦게 뜬다).
+const queryClient = new QueryClient(
+  isApiAuthEnabled ? { defaultOptions: { queries: { retry: false } } } : undefined,
+);
 
 const App = () => {
   const [showSplash, setShowSplash] = useState(true);
@@ -119,6 +128,7 @@ const App = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <RegionProvider>
+        <ApiRegionProvider>
           <Toaster />
           <Sonner />
           {showSplash && <SplashScreen onComplete={() => setShowSplash(false)} />}
@@ -128,128 +138,147 @@ const App = () => {
               <Route path="/" element={<LoginLandingPage />} />
               {/* 예전 유형 선택(둘러보기) 주소는 첫 화면으로 보낸다. */}
               <Route path="/role-selection" element={<Navigate to="/" replace />} />
-              <Route path="/auth" element={<AuthPage />} />
+              {/* 로그인 방식에 따라 화면이 갈린다: 앱 백엔드 휴대폰 인증 / 기존 Supabase */}
+              <Route path="/auth" element={isApiAuthEnabled ? <ApiAuthPage /> : <AuthPage />} />
               
               {/* QR 체크인: 현장에서 휴대폰 인증으로 바로 로그인·가입하는 흐름이라 로그인 강제에서 제외 */}
               <Route path="/p/check-in" element={<ParentQrScannerPage />} />
               <Route path="/p/check-in/:sessionId/verify" element={<ParentCheckInVerifyPage />} />
               <Route path="/p/check-in/:sessionId/complete" element={<ParentCheckInCompletePage />} />
 
-              {/* 설명회 상세: 외부 공유 링크와 비로그인(게스트) 신청을 위해 로그인 없이 열어 둔다. */}
-              <Route path="/p/seminar/:id" element={<SeminarDetailPage />} />
-              <Route path="/s/seminar/:id" element={<SeminarDetailPage />} />
+              {/* 설명회 상세: 기존 방식에서는 외부 공유 링크와 비로그인(게스트) 신청을 위해 로그인 없이 열어 둔다. */}
+              {!isApiAuthEnabled && (
+                <>
+                  <Route path="/p/seminar/:id" element={<SeminarDetailPage />} />
+                  <Route path="/s/seminar/:id" element={<SeminarDetailPage />} />
+                </>
+              )}
 
               {/* 로그인한 사용자만 볼 수 있는 화면 (앱과 동일) */}
               <Route element={<RequireAuth />}>
-                {/* Parent Routes (/p prefix) */}
-                <Route path="/p/home" element={<HomePage />} />
-                <Route path="/p/explore" element={<ExplorePage />} />
-                <Route path="/p/community" element={<CommunityPage />} />
-                <Route path="/p/community/post/:postId" element={<PostDetailPage />} />
-                <Route path="/p/my" element={<MyPage />} />
-                <Route path="/p/my/profile" element={<MyProfilePage />} />
-                <Route path="/p/my/blocked-users" element={<BlockedUsersPage />} />
-                <Route path="/p/my/classes" element={<MyClassesPage />} />
-                <Route path="/p/my/bookmarks" element={<MyBookmarksPage />} />
-                <Route path="/p/my/reservations" element={<MyReservationsPage />} />
-                <Route path="/p/child-connection" element={<ChildConnectionPage />} />
-                <Route path="/p/settings" element={<SettingsPage />} />
-                <Route path="/p/customer-service" element={<CustomerServicePage />} />
-                <Route path="/p/chats" element={<ChatListPage />} />
-                <Route path="/p/chats/folders" element={<FolderManagementPage />} />
-                <Route path="/p/chats/folders/create" element={<CreateFolderPage />} />
-                <Route path="/p/chats/folders/create/select" element={<ChatRoomSelectPage />} />
-                <Route path="/p/chats/:id" element={<ChatRoomPage />} />
-                <Route path="/p/academy/:id" element={<AcademyDetailPage />} />
-                <Route path="/p/learning-style-test" element={<LearningStyleTest />} />
-                <Route path="/p/learning-style-result" element={<LearningStyleResult />} />
-                <Route path="/p/preference-test" element={<PreferenceTest />} />
-                <Route path="/p/preference-result" element={<PreferenceResult />} />
-                <Route path="/p/agent" element={<AgentPage />} />
-                <Route path="/p/timetable" element={<TimetablePage />} />
-                <Route path="/p/events" element={<EventsPage />} />
-                <Route path="/p/announcements" element={<AnnouncementsPage />} />
-                <Route path="/p/coupons" element={<ParentCouponsPage />} />
-                <Route path="/p/coupons/:couponId" element={<ParentCouponDetailPage />} />
-                <Route path="/p/coupons/:couponId/use" element={<ParentCouponUseCodePage />} />
-                <Route path="/p/coupons/:couponId/complete" element={<ParentCouponUsedPage />} />
+                {isApiAuthEnabled ? (
+                  <>
+                    {apiParentRoutes}
+                    {apiAcademyRoutes}
+                  </>
+                ) : (
+                  <>
+                    {/* Parent Routes (/p prefix) */}
+                    <Route path="/p/home" element={<HomePage />} />
+                    <Route path="/p/explore" element={<ExplorePage />} />
+                    <Route path="/p/community" element={<CommunityPage />} />
+                    <Route path="/p/community/post/:postId" element={<PostDetailPage />} />
+                    <Route path="/p/my" element={<MyPage />} />
+                    <Route path="/p/my/profile" element={<MyProfilePage />} />
+                    <Route path="/p/my/blocked-users" element={<BlockedUsersPage />} />
+                    <Route path="/p/my/classes" element={<MyClassesPage />} />
+                    <Route path="/p/my/bookmarks" element={<MyBookmarksPage />} />
+                    <Route path="/p/my/reservations" element={<MyReservationsPage />} />
+                    <Route path="/p/child-connection" element={<ChildConnectionPage />} />
+                    <Route path="/p/settings" element={<SettingsPage />} />
+                    <Route path="/p/customer-service" element={<CustomerServicePage />} />
+                    <Route path="/p/chats" element={<ChatListPage />} />
+                    <Route path="/p/chats/folders" element={<FolderManagementPage />} />
+                    <Route path="/p/chats/folders/create" element={<CreateFolderPage />} />
+                    <Route path="/p/chats/folders/create/select" element={<ChatRoomSelectPage />} />
+                    <Route path="/p/chats/:id" element={<ChatRoomPage />} />
+                    <Route path="/p/academy/:id" element={<AcademyDetailPage />} />
+                    <Route path="/p/learning-style-test" element={<LearningStyleTest />} />
+                    <Route path="/p/learning-style-result" element={<LearningStyleResult />} />
+                    <Route path="/p/preference-test" element={<PreferenceTest />} />
+                    <Route path="/p/preference-result" element={<PreferenceResult />} />
+                    <Route path="/p/agent" element={<AgentPage />} />
+                    <Route path="/p/timetable" element={<TimetablePage />} />
+                    <Route path="/p/events" element={<EventsPage />} />
+                    <Route path="/p/announcements" element={<AnnouncementsPage />} />
+                    <Route path="/p/coupons" element={<ParentCouponsPage />} />
+                    <Route path="/p/coupons/:couponId" element={<ParentCouponDetailPage />} />
+                    <Route path="/p/coupons/:couponId/use" element={<ParentCouponUseCodePage />} />
+                    <Route path="/p/coupons/:couponId/complete" element={<ParentCouponUsedPage />} />
               
-                {/* Student Routes (/s prefix) */}
-                <Route path="/s/home" element={<StudentHomePage />} />
-                <Route path="/s/explore" element={<ExplorePage />} />
-                <Route path="/s/community" element={<CommunityPage />} />
-                <Route path="/s/community/post/:postId" element={<PostDetailPage />} />
-                <Route path="/s/my" element={<StudentMyPage />} />
-                <Route path="/s/my/profile" element={<MyProfilePage />} />
-                <Route path="/s/my/blocked-users" element={<BlockedUsersPage />} />
-                <Route path="/s/my/classes" element={<MyClassesPage />} />
-                <Route path="/s/my/bookmarks" element={<MyBookmarksPage />} />
-                <Route path="/s/my/reservations" element={<MyReservationsPage />} />
-                <Route path="/s/parent-connection" element={<ParentConnectionPage />} />
-                <Route path="/s/settings" element={<SettingsPage />} />
-                <Route path="/s/customer-service" element={<CustomerServicePage />} />
-                <Route path="/s/chats" element={<ChatListPage />} />
-                <Route path="/s/chats/folders" element={<FolderManagementPage />} />
-                <Route path="/s/chats/folders/create" element={<CreateFolderPage />} />
-                <Route path="/s/chats/folders/create/select" element={<ChatRoomSelectPage />} />
-                <Route path="/s/chats/:id" element={<ChatRoomPage />} />
-                <Route path="/s/academy/:id" element={<AcademyDetailPage />} />
-                <Route path="/s/learning-style-test" element={<LearningStyleTest />} />
-                <Route path="/s/learning-style-result" element={<LearningStyleResult />} />
-                <Route path="/s/preference-test" element={<PreferenceTest />} />
-                <Route path="/s/preference-result" element={<PreferenceResult />} />
-                <Route path="/s/agent" element={<AgentPage />} />
-                <Route path="/s/timetable" element={<TimetablePage />} />
-                <Route path="/s/events" element={<EventsPage />} />
-                <Route path="/s/announcements" element={<AnnouncementsPage />} />
+                    {/* Student Routes (/s prefix) */}
+                    <Route path="/s/home" element={<StudentHomePage />} />
+                    <Route path="/s/explore" element={<ExplorePage />} />
+                    <Route path="/s/community" element={<CommunityPage />} />
+                    <Route path="/s/community/post/:postId" element={<PostDetailPage />} />
+                    <Route path="/s/my" element={<StudentMyPage />} />
+                    <Route path="/s/my/profile" element={<MyProfilePage />} />
+                    <Route path="/s/my/blocked-users" element={<BlockedUsersPage />} />
+                    <Route path="/s/my/classes" element={<MyClassesPage />} />
+                    <Route path="/s/my/bookmarks" element={<MyBookmarksPage />} />
+                    <Route path="/s/my/reservations" element={<MyReservationsPage />} />
+                    <Route path="/s/parent-connection" element={<ParentConnectionPage />} />
+                    <Route path="/s/settings" element={<SettingsPage />} />
+                    <Route path="/s/customer-service" element={<CustomerServicePage />} />
+                    <Route path="/s/chats" element={<ChatListPage />} />
+                    <Route path="/s/chats/folders" element={<FolderManagementPage />} />
+                    <Route path="/s/chats/folders/create" element={<CreateFolderPage />} />
+                    <Route path="/s/chats/folders/create/select" element={<ChatRoomSelectPage />} />
+                    <Route path="/s/chats/:id" element={<ChatRoomPage />} />
+                    <Route path="/s/academy/:id" element={<AcademyDetailPage />} />
+                    <Route path="/s/learning-style-test" element={<LearningStyleTest />} />
+                    <Route path="/s/learning-style-result" element={<LearningStyleResult />} />
+                    <Route path="/s/preference-test" element={<PreferenceTest />} />
+                    <Route path="/s/preference-result" element={<PreferenceResult />} />
+                    <Route path="/s/agent" element={<AgentPage />} />
+                    <Route path="/s/timetable" element={<TimetablePage />} />
+                    <Route path="/s/events" element={<EventsPage />} />
+                    <Route path="/s/announcements" element={<AnnouncementsPage />} />
               
-                {/* Legacy routes - keep for backwards compatibility */}
-                <Route path="/home" element={<HomePage />} />
+                    {/* Legacy routes - keep for backwards compatibility */}
+                    <Route path="/home" element={<HomePage />} />
+                  </>
+                )}
               </Route>
 
-              {/* Protected Admin Routes */}
-              <Route path="/academy/onboarding" element={<ProtectedAdminRoute><AcademyOnboardingPage /></ProtectedAdminRoute>} />
-              <Route path="/academy/setup" element={<ProtectedAdminRoute><AcademySetupPage /></ProtectedAdminRoute>} />
-              <Route path="/academy/dashboard" element={<ProtectedAdminRoute><AcademyDashboardPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/home" element={<ProtectedAdminRoute><AdminHomePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/consultations" element={<ProtectedAdminRoute><ConsultationManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/reservations" element={<ProtectedAdminRoute><ReservationManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/profile" element={<ProtectedAdminRoute><ProfileManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/profileread" element={<ProtectedAdminRoute><ProfileReadOnlyPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions" element={<ProtectedAdminRoute><AcademySessionListPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/create" element={<ProtectedAdminRoute><AcademySessionCreatePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId/edit" element={<ProtectedAdminRoute><AcademySessionEditPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId" element={<ProtectedAdminRoute><AcademySessionDetailPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId/redeem" element={<ProtectedAdminRoute><AcademySessionRedeemPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/sessions/:sessionId/report" element={<ProtectedAdminRoute><AcademySessionReportPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/seminars" element={<ProtectedAdminRoute><SeminarManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/posts" element={<ProtectedAdminRoute><PostManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/feed-posts" element={<ProtectedAdminRoute><FeedPostManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/chats" element={<ProtectedAdminRoute><AdminChatListPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/chats/:id" element={<ProtectedAdminRoute><AdminChatRoomPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/community" element={<ProtectedAdminRoute><AdminCommunityPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/community/post/:postId" element={<ProtectedAdminRoute><PostDetailPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/verification" element={<ProtectedAdminRoute><BusinessVerificationPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/verification-review" element={<ProtectedAdminRoute><VerificationReviewPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super" element={<ProtectedAdminRoute><SuperAdminPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/settings" element={<ProtectedAdminRoute><SuperAdminSettingsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/users" element={<ProtectedAdminRoute><SuperAdminUsersPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/posts" element={<ProtectedAdminRoute><SuperAdminPostsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/academies" element={<ProtectedAdminRoute><SuperAdminAcademiesPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/academies/create" element={<ProtectedAdminRoute><SuperAdminAcademyCreatePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/academies/:id/edit" element={<ProtectedAdminRoute><SuperAdminAcademyEditPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/community" element={<ProtectedAdminRoute><SuperAdminCommunityPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/seminars" element={<ProtectedAdminRoute><SuperAdminSeminarPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/super/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/my" element={<ProtectedAdminRoute><AdminMyPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/my/profile" element={<ProtectedAdminRoute><MyProfilePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/my/blocked-users" element={<ProtectedAdminRoute><BlockedUsersPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/settings" element={<ProtectedAdminRoute><SettingsPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/customer-service" element={<ProtectedAdminRoute><CustomerServicePage /></ProtectedAdminRoute>} />
-              <Route path="/admin/members" element={<ProtectedAdminRoute><MemberManagementPage /></ProtectedAdminRoute>} />
-              <Route path="/admin/chat-management" element={<ProtectedAdminRoute><ChatManagementPage /></ProtectedAdminRoute>} />
-              
+              {/* 학원 관리자 화면: 기존 방식(Supabase). 앱 백엔드 방식에서는 아래 RequireAuth 안의 apiAcademyRoutes 를 쓴다. */}
+              {!isApiAuthEnabled && (
+                <>
+                  {/* Protected Admin Routes */}
+                  <Route path="/academy/onboarding" element={<ProtectedAdminRoute><AcademyOnboardingPage /></ProtectedAdminRoute>} />
+                  <Route path="/academy/setup" element={<ProtectedAdminRoute><AcademySetupPage /></ProtectedAdminRoute>} />
+                  <Route path="/academy/dashboard" element={<ProtectedAdminRoute><AcademyDashboardPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/home" element={<ProtectedAdminRoute><AdminHomePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/consultations" element={<ProtectedAdminRoute><ConsultationManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/reservations" element={<ProtectedAdminRoute><ReservationManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/profile" element={<ProtectedAdminRoute><ProfileManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/profileread" element={<ProtectedAdminRoute><ProfileReadOnlyPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions" element={<ProtectedAdminRoute><AcademySessionListPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/create" element={<ProtectedAdminRoute><AcademySessionCreatePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId/edit" element={<ProtectedAdminRoute><AcademySessionEditPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId" element={<ProtectedAdminRoute><AcademySessionDetailPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId/redeem" element={<ProtectedAdminRoute><AcademySessionRedeemPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/sessions/:sessionId/report" element={<ProtectedAdminRoute><AcademySessionReportPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/seminars" element={<ProtectedAdminRoute><SeminarManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/posts" element={<ProtectedAdminRoute><PostManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/feed-posts" element={<ProtectedAdminRoute><FeedPostManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/chats" element={<ProtectedAdminRoute><AdminChatListPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/chats/:id" element={<ProtectedAdminRoute><AdminChatRoomPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/community" element={<ProtectedAdminRoute><AdminCommunityPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/community/post/:postId" element={<ProtectedAdminRoute><PostDetailPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/verification" element={<ProtectedAdminRoute><BusinessVerificationPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/verification-review" element={<ProtectedAdminRoute><VerificationReviewPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super" element={<ProtectedAdminRoute><SuperAdminPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/settings" element={<ProtectedAdminRoute><SuperAdminSettingsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/users" element={<ProtectedAdminRoute><SuperAdminUsersPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/posts" element={<ProtectedAdminRoute><SuperAdminPostsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/academies" element={<ProtectedAdminRoute><SuperAdminAcademiesPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/academies/create" element={<ProtectedAdminRoute><SuperAdminAcademyCreatePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/academies/:id/edit" element={<ProtectedAdminRoute><SuperAdminAcademyEditPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/community" element={<ProtectedAdminRoute><SuperAdminCommunityPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/seminars" element={<ProtectedAdminRoute><SuperAdminSeminarPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/super/seminars/:seminarId/applicants" element={<ProtectedAdminRoute><SeminarApplicantsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/my" element={<ProtectedAdminRoute><AdminMyPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/my/profile" element={<ProtectedAdminRoute><MyProfilePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/my/blocked-users" element={<ProtectedAdminRoute><BlockedUsersPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/settings" element={<ProtectedAdminRoute><SettingsPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/customer-service" element={<ProtectedAdminRoute><CustomerServicePage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/members" element={<ProtectedAdminRoute><MemberManagementPage /></ProtectedAdminRoute>} />
+                  <Route path="/admin/chat-management" element={<ProtectedAdminRoute><ChatManagementPage /></ProtectedAdminRoute>} />
+                </>
+              )}
+
               {/* Super Admin Routes (/super prefix) */}
               <Route path="/super/home" element={<ProtectedSuperAdminRoute><SuperAdminHomePage /></ProtectedSuperAdminRoute>} />
               <Route path="/super/center" element={<ProtectedSuperAdminRoute><SuperAdminCenterPage /></ProtectedSuperAdminRoute>} />
@@ -275,6 +304,7 @@ const App = () => {
             </Routes>
             </ReleaseNoticeGate>
           </BrowserRouter>
+        </ApiRegionProvider>
         </RegionProvider>
       </TooltipProvider>
     </QueryClientProvider>
